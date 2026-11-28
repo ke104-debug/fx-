@@ -21,7 +21,8 @@ PROMPT = ("あなたはドル円の速報デスク。次の見出しから『今
           "解説 (すでに起きた値動きの説明・相場のまとめ) / 予定 (来週の注目点・見通し・展望) / 過去 (数日以上前の出来事の報道・振り返り・新しく明らかになった過去の事実) / コラム (意見・特集・番組)\n"
           "見出しに書かれていることだけを使い、推測で数字を作らない。迷ったら速報にしない。JSON だけ: "
           '{"items": [{"no": 見出しの番号 (1から), "種類": "速報|解説|予定|過去|コラム", "重要度": 0〜3 (3=介入・政策の驚き・要人の強い発言), '
-          '"影響": -2〜2 (ドル円が上がる=+), "要点": "40字以内"}]}\n\n')
+          '"影響": -2〜2 (ドル円が上がる=+), "時期": "今日|昨日|数日前|それ以前|不明 (出来事そのものが起きた時。記事の日付ではない)", '
+          '"要点": "40字以内"}]}\n\n')
 
 
 def check(st: dict, price: float, now_epoch: int, window_min: int = 40, weekend: bool = False) -> list[tuple[str, str, int]]:
@@ -51,15 +52,18 @@ def check(st: dict, price: float, now_epoch: int, window_min: int = 40, weekend:
             imp, eff, no = int(it.get("重要度", 0)), int(it.get("影響", 0)), int(it.get("no", 0)) - 1
         except Exception:
             continue
-        kind = str(it.get("種類", ""))
-        if imp < 2 or kind != "速報" or not (0 <= no < len(fresh)):
+        kind, when = str(it.get("種類", "")), str(it.get("時期", "不明"))
+        # 出来事そのものが今日のものだけ。過去の出来事が新しく明らかになった場合は、重要度3の時だけ『過去の出来事』と明記して通知 (K008)
+        if imp < 2 or kind != "速報" or not (0 <= no < len(fresh)) or (when != "今日" and imp < 3):
             continue
         x = fresh[no]
         rows.append({"time_utc": f"{now:%Y-%m-%d %H:%M}", "headline_utc": f"{x['time']:%Y-%m-%d %H:%M}", "title": x["title"][:120],
-                     "importance": imp, "effect": eff, "summary": str(it.get("要点", ""))[:60], "price": round(price, 3), "ai": who, "kind": kind})
+                     "importance": imp, "effect": eff, "summary": str(it.get("要点", ""))[:60], "price": round(price, 3), "ai": who, "kind": kind, "when": when})
         arrow = "↑ ドル高・円安の方向" if eff > 0 else "↓ ドル安・円高の方向" if eff < 0 else "向きは不明"
         out.append((f"📰 速報 (重要度{imp}) USD/JPY {price:.3f}",
-                    f"**{it.get('要点', '')}**\n{(x['time'] + JST):%H:%M} {x['title'][:90]}\n━━━━━━━━━━\nAI の読み ({who}): {arrow} (強さ {eff:+d})\n"
+                    f"**{it.get('要点', '')}**\n{x['title'][:90]}\n"
+                    f"🕒 出来事の時期: **{when}**" + (" ⚠️ 過去の出来事が新しく報じられたもの。今起きたことではありません" if when != "今日" else "")
+                    + f" / 記事の時刻 {(x['time'] + JST):%m/%d %H:%M}\n━━━━━━━━━━\nAI の読み ({who}): {arrow} (強さ {eff:+d})\n"
                     "※AI の読みはまだ検証中 (答え合わせを記録しています)。売買の合図ではありません。急変すれば急変の通知と作戦の合図が別に届きます"
                     + ("\n🗓️ 市場は週末で閉まっています。月曜の開始 (日本時間 朝6〜7時) に窓を開けて始まる可能性があります。値段は金曜の終値" if weekend else ""),
                     15105570 if imp >= 3 else 16776960))
@@ -68,6 +72,32 @@ def check(st: dict, price: float, now_epoch: int, window_min: int = 40, weekend:
         os.makedirs(os.path.dirname(LOG), exist_ok=True)
         pd.concat([old, pd.DataFrame(rows)]).to_csv(LOG, index=False)
     return out[:3]
+
+
+def quality(days: int = 7) -> dict:
+    """点検部隊用: 直近の速報の質。新しい出来事か (種類・時期)、通知の後に相場が動いたか (60分の値幅)"""
+    if not os.path.exists(LOG):
+        return {"n": 0}
+    d = pd.read_csv(LOG)
+    d["t"] = pd.to_datetime(d.time_utc, utc=True)
+    d = d[d.t >= pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=days)]
+    new = d[d.t >= pd.Timestamp("2026-11-28 17:52", tz="UTC")]        # 種類・時期を読むようにした後の通知
+    out = {"n": len(d), "no_kind": 0, "old_unlabeled": 0, "moves": []}
+    if len(new):
+        out["no_kind"] = int((new["kind"].astype(str) != "速報").sum()) if "kind" in new else len(new)
+        if "when" in new:
+            out["old_unlabeled"] = int(((new.when.astype(str) != "今日") & (new.importance < 3)).sum())
+    try:
+        import yfinance as yf
+        x = yf.download("USDJPY=X", period="7d", interval="1m", progress=False)
+        x.columns = x.columns.get_level_values(0); x.index = pd.to_datetime(x.index, utc=True)
+        for t in d.t:
+            w = x[(x.index >= t) & (x.index <= t + pd.Timedelta(minutes=60))]
+            if len(w) >= 30:
+                out["moves"].append(float((w.High.max() - w.Low.min()) * 100))
+    except Exception as e:
+        print("速報の質の確認で値段を取れず:", e)
+    return out
 
 
 def score(h1m: pd.DataFrame | None = None) -> list[str]:
@@ -133,8 +163,9 @@ def retest() -> None:
         got = {int(it.get("no", 0)) - 1: it for it in (r.get("items", []) if isinstance(r, dict) else [])}
         for i, t in enumerate(part):
             it = got.get(i, {})
-            ok = it.get("種類") == "速報" and int(it.get("重要度", 0) or 0) >= 2
-            print(f"{'通知する' if ok else '通知しない'} [{it.get('種類', '選ばれず')} 重要度{it.get('重要度', '-')}] {t[:70]}")
+            imp = int(it.get("重要度", 0) or 0)
+            ok = it.get("種類") == "速報" and imp >= 2 and (it.get("時期") == "今日" or imp >= 3)
+            print(f"{'通知する' if ok else '通知しない'} [{it.get('種類', '選ばれず')} 時期 {it.get('時期', '-')} 重要度{it.get('重要度', '-')}] {t[:70]}")
 
 
 if __name__ == "__main__":

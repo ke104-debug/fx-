@@ -198,7 +198,23 @@ def c_live_parts(h):
     return True, f"通知している作戦の部品は監視と同じ環境で動く (15分足 {p.stdout.split()[-1]}本)"
 
 
-LIGHT = {"作戦の部品が動くか": c_live_parts, "合図と作戦の条件": c_signal_rules, "損切り・利確の向き": c_signal_geometry, "見張り中の取引": c_positions,
+def c_news_fresh(h):
+    """速報が『今起きた新しい出来事』か (K008: 解説・予定・コラム・過去の出来事まで速報にしていたのに気づけなかった)。
+    ① 種類が速報以外・時期が今日以外 (表示なし) の通知が無いか ② 通知の後60分の値幅が小さすぎないか (古い・中身の無いニュースの疑い)"""
+    from . import newswatch
+    q = newswatch.quality()
+    bad = []
+    if q.get("no_kind"):
+        bad.append(f"新しい出来事ではない (解説・予定・過去・コラム) のに通知: {q['no_kind']}件")
+    if q.get("old_unlabeled"):
+        bad.append(f"今日の出来事ではないのに、過去の出来事と書かずに通知: {q['old_unlabeled']}件")
+    mv = pd.Series(q.get("moves", []), dtype=float)
+    if len(mv) >= 5 and mv.median() < 8:
+        bad.append(f"通知の後60分の値幅が小さい (中央値 {mv.median():.0f}pips、{len(mv)}件): 相場を動かさないニュースを速報にしている疑い")
+    return not bad, " / ".join(bad) or f"速報 {q.get('n', 0)}件 (7日): 新しい出来事だけ" + (f"、通知後60分の値幅の中央値 {mv.median():.0f}pips" if len(mv) else "")
+
+
+LIGHT = {"作戦の部品が動くか": c_live_parts, "速報は新しい出来事か": c_news_fresh, "合図と作戦の条件": c_signal_rules, "損切り・利確の向き": c_signal_geometry, "見張り中の取引": c_positions,
          "記録の新しさ": c_freshness, "影の運用の記録": c_shadow_alive, "通知している作戦の根拠": c_live_strength,
          "記録ファイルの形": c_csv_shape, "部品の役割": c_roles, "ニュースの読み取り": c_news}
 
@@ -270,7 +286,7 @@ def c_ai_code_review(h):
                       "あなたは FX の通知システムのコードを点検する係。次の変更 (git diff) に、"
                       "①作戦の名前や説明と中身の食い違い ②損切り・利確・売り買いの向きの間違い ③例外を握りつぶして処理が止まっても気づけない所"
                       " ④記録が保存されない所 ⑤未来の情報が混ざる所 ⑥テクニカル指標や AI の予想を、売買の向きを決める主な根拠にしている所"
-                      " (テクニカルは入る時・降りる時の調整役で、向きは検証済みの作戦と流れで決める) があれば挙げる。推測ではなく diff の中の根拠 (ファイル名と内容) を書く。"
+                      " (テクニカルは入る時・降りる時の調整役で、向きは検証済みの作戦と流れで決める) ⑦情報の時刻を確かめていない所 (ニュース・指標・データが『いつの出来事か』を見ずに今の判断に使っている。記事の日付と出来事の日付は別) があれば挙げる。推測ではなく diff の中の根拠 (ファイル名と内容) を書く。"
                       '無ければ空。JSON だけ: {"problems": [{"file": "...", "what": "60字以内", "why": "60字以内"}]}\n\n'
                       f"決まり:\n{rules}\n\n変更:\n{diff[:6000]}")
     if not isinstance(r, dict):
