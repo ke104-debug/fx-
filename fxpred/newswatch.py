@@ -14,6 +14,14 @@ QUERIES = [("為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制", 
            ("FRB OR パウエル OR FOMC OR 米利下げ", "ja"), ("ドル円 急", "ja"),
            ("Bank of Japan OR Ueda OR yen intervention", "en"), ("Fed Powell OR FOMC OR Treasury yields surge", "en")]
 JST = pd.Timedelta(hours=9)
+# 2026-11-28 利用者の指摘: 記事は新しくても、中身が『もう起きた値動きの解説』『来週の予定』『過去の出来事の報道』『コラム』のものまで速報にしていた
+# (12件中、新しい出来事は1〜2件。通知の後60分の値動きは平均2pips)。新しい出来事 (発言・決定・介入・発表が今起きた) だけを通知する
+PROMPT = ("あなたはドル円の速報デスク。次の見出しから『今まさに起きた新しい出来事』で、ドル円を数十pips以上動かしうるものだけを選ぶ。\n"
+          "種類を必ず1つ選ぶ: 速報 (要人の発言・政策の決定・介入・指標の発表・地政学の出来事が、いま起きた/起きたばかり) / "
+          "解説 (すでに起きた値動きの説明・相場のまとめ) / 予定 (来週の注目点・見通し・展望) / 過去 (数日以上前の出来事の報道・振り返り・新しく明らかになった過去の事実) / コラム (意見・特集・番組)\n"
+          "見出しに書かれていることだけを使い、推測で数字を作らない。迷ったら速報にしない。JSON だけ: "
+          '{"items": [{"no": 見出しの番号 (1から), "種類": "速報|解説|予定|過去|コラム", "重要度": 0〜3 (3=介入・政策の驚き・要人の強い発言), '
+          '"影響": -2〜2 (ドル円が上がる=+), "要点": "40字以内"}]}\n\n')
 
 
 def check(st: dict, price: float, now_epoch: int, window_min: int = 40, weekend: bool = False) -> list[tuple[str, str, int]]:
@@ -35,10 +43,7 @@ def check(st: dict, price: float, now_epoch: int, window_min: int = 40, weekend:
         return []
     lines = "\n".join(f"- {(x['time'] + JST):%m/%d %H:%M} {x['title']}" for x in fresh[:12])
     from .org import groq
-    r, who = groq.ask("ニュース速報", "あなたはドル円の速報デスク。次の新しい見出しのうち、ドル円を数十pips以上動かしうるものだけを選ぶ。"
-                      "見出しに書かれていることだけを使い、推測で数字を作らない。JSON だけ: "
-                      '{"items": [{"no": 見出しの番号 (1から), "重要度": 0〜3 (3=介入・政策の驚き・要人の強い発言), "影響": -2〜2 (ドル円が上がる=+), "要点": "40字以内"}]}\n\n'
-                      + "\n".join(f"{i + 1}. {x['title']}" for i, x in enumerate(fresh[:12])))
+    r, who = groq.ask("ニュース速報", PROMPT + "\n".join(f"{i + 1}. {x['title']}" for i, x in enumerate(fresh[:12])))
     items = r.get("items", []) if isinstance(r, dict) else []
     out, rows = [], []
     for it in items:
@@ -46,11 +51,12 @@ def check(st: dict, price: float, now_epoch: int, window_min: int = 40, weekend:
             imp, eff, no = int(it.get("重要度", 0)), int(it.get("影響", 0)), int(it.get("no", 0)) - 1
         except Exception:
             continue
-        if imp < 2 or not (0 <= no < len(fresh)):
+        kind = str(it.get("種類", ""))
+        if imp < 2 or kind != "速報" or not (0 <= no < len(fresh)):
             continue
         x = fresh[no]
         rows.append({"time_utc": f"{now:%Y-%m-%d %H:%M}", "headline_utc": f"{x['time']:%Y-%m-%d %H:%M}", "title": x["title"][:120],
-                     "importance": imp, "effect": eff, "summary": str(it.get("要点", ""))[:60], "price": round(price, 3), "ai": who})
+                     "importance": imp, "effect": eff, "summary": str(it.get("要点", ""))[:60], "price": round(price, 3), "ai": who, "kind": kind})
         arrow = "↑ ドル高・円安の方向" if eff > 0 else "↓ ドル安・円高の方向" if eff < 0 else "向きは不明"
         out.append((f"📰 速報 (重要度{imp}) USD/JPY {price:.3f}",
                     f"**{it.get('要点', '')}**\n{(x['time'] + JST):%H:%M} {x['title'][:90]}\n━━━━━━━━━━\nAI の読み ({who}): {arrow} (強さ {eff:+d})\n"
@@ -116,6 +122,24 @@ def weekend_run(dry=False):
     print(f"週末の速報の見張り: 通知 {len(out)}件")
 
 
+def retest() -> None:
+    """これまで通知した見出しを新しい決まりで読み直し、通知されるものだけを表示する (通知はしない)"""
+    from .org import groq
+    d = pd.read_csv(LOG)
+    titles = list(dict.fromkeys(d.title.astype(str)))[-24:]
+    for k in range(0, len(titles), 12):
+        part = titles[k:k + 12]
+        r, who = groq.ask("ニュース速報", PROMPT + "\n".join(f"{i + 1}. {t}" for i, t in enumerate(part)))
+        got = {int(it.get("no", 0)) - 1: it for it in (r.get("items", []) if isinstance(r, dict) else [])}
+        for i, t in enumerate(part):
+            it = got.get(i, {})
+            ok = it.get("種類") == "速報" and int(it.get("重要度", 0) or 0) >= 2
+            print(f"{'通知する' if ok else '通知しない'} [{it.get('種類', '選ばれず')} 重要度{it.get('重要度', '-')}] {t[:70]}")
+
+
 if __name__ == "__main__":
     import sys
-    weekend_run(dry="--dry" in sys.argv)
+    if "--retest" in sys.argv:
+        retest()
+    else:
+        weekend_run(dry="--dry" in sys.argv)
