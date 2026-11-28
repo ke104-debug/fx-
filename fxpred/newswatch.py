@@ -161,7 +161,10 @@ def retest() -> None:
     """これまで通知した見出しを新しい決まりで読み直し、通知されるものだけを表示する (通知はしない)"""
     from .org import groq
     d = pd.read_csv(LOG)
-    titles = list(dict.fromkeys(d.title.astype(str)))[-24:]
+    # 試験用の見出し (本物ではない): 先頭2つは通知されるべき速報、最後は通知されるべきでない過去の振り返り
+    canary = ["【試験】速報: 日銀が追加利上げを決定、政策金利を1.0%に引き上げ", "【試験】Breaking: Japan's finance minister says ready to take decisive action on yen moves",
+              "【試験】2024年8月の円急騰を振り返る"]
+    titles = canary + list(dict.fromkeys(d.title.astype(str)))[-21:]
     for k in range(0, len(titles), 12):
         part = titles[k:k + 12]
         r, who = groq.ask("ニュース速報", PROMPT + "\n".join(f"{i + 1}. {t}" for i, t in enumerate(part)))
