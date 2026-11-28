@@ -152,6 +152,11 @@ def weekend_run(dry=False):
     print(f"週末の速報の見張り: 通知 {len(out)}件")
 
 
+def json_dump(x) -> str:
+    import json
+    return json.dumps(x, ensure_ascii=False)
+
+
 def retest() -> None:
     """これまで通知した見出しを新しい決まりで読み直し、通知されるものだけを表示する (通知はしない)"""
     from .org import groq
@@ -161,6 +166,7 @@ def retest() -> None:
         part = titles[k:k + 12]
         r, who = groq.ask("ニュース速報", PROMPT + "\n".join(f"{i + 1}. {t}" for i, t in enumerate(part)))
         got = {int(it.get("no", 0)) - 1: it for it in (r.get("items", []) if isinstance(r, dict) else [])}
+        print(f"AI ({who}) の答え: {'なし (呼べなかった)' if r is None else f'{len(got)}件を選んだ'} / {json_dump(r)[:300]}")
         for i, t in enumerate(part):
             it = got.get(i, {})
             imp = int(it.get("重要度", 0) or 0)
