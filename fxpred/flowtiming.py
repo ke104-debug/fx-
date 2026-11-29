@@ -84,3 +84,20 @@ def words(f: dict) -> str:
     w = lambda x: "上" if x == 1 else "下"
     al = {1: "上でそろう → 押し目で買う形を探す", -1: "下でそろう → 戻りで売る形を探す", 0: "大きな流れと中くらいの流れがそろわない → 入らない"}[f["aligned"]]
     return f"大きな流れ (3日) {w(f['big'])} / 中くらい (半日) {w(f['mid'])} / 15分足 {w(f['small'])} → {al}"
+
+
+def good_state(d: pd.DataFrame, side: np.ndarray | None = None) -> np.ndarray:
+    """ボリンジャーバンド・移動平均線で見た『状態が良い』足 (K009、23年で本隊の合図の成績が約3倍)。研究と通知で同じ関数を使う。
+    スクイーズ中 (20本・2σのバンドの幅が直近5日の下位10%) / バンドウォーク (直近5本中4本以上が±1σの外、合図と同じ側) /
+    パーフェクトオーダー (5>20>75本線が並び、3本とも合図の向きに傾く)。side が無ければスクイーズだけを見る"""
+    c = d.Close
+    m20, sd = c.rolling(20).mean(), c.rolling(20).std()
+    bw = 4 * sd / m20
+    sq = (bw.rolling(PER_DAY * 5).rank(pct=True) <= 0.1).values
+    if side is None:
+        return sq
+    m5, m75 = c.rolling(5).mean(), c.rolling(75).mean()
+    walk_up = ((c > m20 + sd).rolling(5).sum() >= 4).values; walk_dn = ((c < m20 - sd).rolling(5).sum() >= 4).values
+    po_up = ((m5 > m20) & (m20 > m75) & (m5.diff() > 0) & (m20.diff() > 0) & (m75.diff() > 0)).values
+    po_dn = ((m5 < m20) & (m20 < m75) & (m5.diff() < 0) & (m20.diff() < 0) & (m75.diff() < 0)).values
+    return sq | np.where(side > 0, walk_up | po_up, np.where(side < 0, walk_dn | po_dn, False))

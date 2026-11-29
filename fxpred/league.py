@@ -18,6 +18,8 @@ ORGS = {
     "短めの流れ (2日+半日)": dict(big=2.0, mid=0.5, exit="追いかけ", fund=False, r23="+0.108R (作る+0.08/確かめ+0.14)"),
     "金利の向きも見る (3日+半日)": dict(big=3.0, mid=0.5, exit="追いかけ", fund=True, r23="+0.111R (作る+0.11/確かめ+0.11・回数は半分)"),
     "利確を固定 (3日+半日・損1:利2)": dict(big=3.0, mid=0.5, exit="固定", fund=False, r23="+0.052R (0.8pipsだとマイナス)"),
+    "状態が良い時だけ (3日+半日・ボリンジャー/移動平均線)": dict(big=3.0, mid=0.5, exit="追いかけ", fund=False, state=True,
+                                                     r23="+0.166R (作る+0.15/確かめ+0.18・回数は半分)"),
     "日足の流れ (20日+1日)": dict(big=20.0, mid=1.0, exit="追いかけ", fund=False, r23="+0.076R (0.8pipsだとマイナス)"),
 }
 EXITS = {"追いかけ": dict(sl=1.0, tp=0, trail=2.0, be=1.0, hold=96), "固定": dict(sl=1.0, tp=2.0, trail=0, be=0, hold=48)}
@@ -41,8 +43,12 @@ def record(d: pd.DataFrame, now: pd.Timestamp):
     t = d.index[-1]
     rows, us2 = [], None
     for name, o in ORGS.items():
-        s = int(ft.trendline_signal(d.iloc[-1500:], big=o["big"], mid=o["mid"])[-1])
+        dd = d.iloc[-1500:]
+        sg = ft.trendline_signal(dd, big=o["big"], mid=o["mid"])
+        s = int(sg[-1])
         if not s:
+            continue
+        if o.get("state") and not ft.good_state(dd, sg)[-1]:
             continue
         if o["fund"]:
             us2 = _us2_dir() if us2 is None else us2
