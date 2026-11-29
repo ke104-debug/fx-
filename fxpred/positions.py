@@ -47,12 +47,13 @@ def weekend_note(now_epoch: int) -> tuple[str, str, int] | None:
             "週末をまたがずに決済するか、損切りの位置を見直すことをおすすめします。", 16776960)
 
 
-def add(side: int, entry: float, stop: float, target: float, key: str, t_epoch: int, atr: float | None = None):
+def add(side: int, entry: float, stop: float, target: float, key: str, t_epoch: int, atr: float | None = None, silent: bool = False):
     ps = load()
     tr = TRAIL.get(key) if atr else None
     ps.append({"id": f"{key}-{t_epoch}", "side": side, "entry": round(entry, 3), "stop": round(stop, 3), "target": round(target, 3),
                "key": key, "opened": t_epoch, "expire": t_epoch + HOLD_H.get(key, 48) * 3600 * (tr["hold_x"] if tr else 1),
-               "half_sent": False, "risk0": round(abs(entry - stop), 4), **({"mode": "trail", "atr": round(atr, 4), "best": round(entry, 3), "risk": abs(entry - stop)} if tr else {})})
+               "half_sent": False, "risk0": round(abs(entry - stop), 4), **({"mode": "trail", "atr": round(atr, 4), "best": round(entry, 3), "risk": abs(entry - stop)} if tr else {}),
+               **({"silent": True} if silent else {})})   # silent: 別の組織と同じ合図をまとめて通知した時の片方 (記録だけ)
     save(ps)
 
 
@@ -64,6 +65,11 @@ def _record(p, px, why, t):
            "risk_pips": round((p.get("risk0") or p.get("risk") or abs(p["entry"] - p["stop"])) * 100, 1)}
     old = _pd.read_csv(CLOSED) if os.path.exists(CLOSED) else _pd.DataFrame()
     _pd.concat([old, _pd.DataFrame([row])]).to_csv(CLOSED, index=False)
+
+
+def _emit(p, out, msg):
+    if not p.get("silent"):
+        out.append(msg)
 
 
 def check(bars: list[tuple], save_state: bool = True) -> list[tuple[str, str, int]]:
@@ -107,12 +113,12 @@ def check(bars: list[tuple], save_state: bool = True) -> list[tuple[str, str, in
                        "利確ラインに到達しました。" if why == "利確" else
                        "保有期限です。損益にかかわらず決済を推奨します。")
                     + "\n※注文で損切り・利確を入れていれば自動で決済済みです")
-            out.append((title, body, 5763719 if why in ("利確", "追いかけの決済") else 15548997 if why == "損切り" else 9807270))
+            _emit(p, out, (title, body, 5763719 if why in ("利確", "追いかけの決済") else 15548997 if why == "損切り" else 9807270))
             if save_state:
                 _record(p, px, why, t)
             continue
         if moved is not None:
-            out.append((f"🔼 損切りの引き上げ USD/JPY ({word} {e:.2f})",
+            _emit(p, out, (f"🔼 損切りの引き上げ USD/JPY ({word} {e:.2f})",
                         f"**損切りを {moved:.2f} へ**（現在 {c:.2f}、{side * (c - e) * 100:+.0f} pips）\n"
                         f"利確は置かずに伸ばす取引です。最も伸びた値から {TRAIL[p['key']]['atr']:.0f}ATR 後ろに損切りを付いていかせます。\n"
                         f"この損切りで決済されても {side * (moved - e) * 100:+.0f} pips です。", 3447003))
@@ -120,7 +126,7 @@ def check(bars: list[tuple], save_state: bool = True) -> list[tuple[str, str, in
         prog = side * (c - e) / max(abs(tgt - e), 1e-9)
         if not trail and prog >= 0.5 and not p.get("half_sent"):
             # 2026-11-27: 以前は「損切りを建値に移す」と勧めていたが、急変に付いていくでは成績が下がる (+0.21R → +0.18R) ので勧めない
-            out.append((f"🔵 含み益 USD/JPY ({word} {e:.2f})",
+            _emit(p, out, (f"🔵 含み益 USD/JPY ({word} {e:.2f})",
                         f"**現在 {c:.2f}**（{side * (c - e) * 100:+.0f} pips、利確 {tgt:.2f} まで{(1 - prog) * 100:.0f}%）\n"
                         f"損切りは動かさず、利確 {tgt:.2f} か期限まで待つのが検証どおりです (途中で建値に動かすと23年の成績が下がる)。", 3447003))
             p["half_sent"] = True

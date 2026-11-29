@@ -55,6 +55,21 @@ def _stats(key):
         return None
 
 
+def org_label(key: str | None) -> str:
+    """その作戦がどの組織のものか (config/orgs.json)。両方の組織にあれば【組織A・B 共通】"""
+    if not key:
+        return ""
+    try:
+        import json, os
+        o = json.load(open(os.path.join(os.path.dirname(__file__), "..", "config", "orgs.json")))["orgs"]
+    except Exception:
+        return ""
+    names = [v["name"] for v in o.values() if key in v["keys"]]
+    if len(names) >= 2:
+        return "【" + "・".join([names[0]] + [n.replace("組織", "") for n in names[1:]]) + " 共通】"
+    return f"【{names[0]}】" if names else ""
+
+
 def signal(side: int, entry: float, stop: float, target: float | None, conf: int, reasons: list[str],
            cautions: list[str], valid: str, no_trade: list[str] | None = None, key: str | None = None,
            state: str | None = None) -> tuple[str, str]:
@@ -77,7 +92,7 @@ def signal(side: int, entry: float, stop: float, target: float | None, conf: int
     if no_trade:
         title = f"⚪ 見送り推奨 USD/JPY ({word}の条件は成立)"
     else:
-        title = f"{mark} {word} USD/JPY 信頼度 {conf}%"
+        title = f"{org_label(key)}{mark} {word} USD/JPY 信頼度 {conf}%"
     lo, hi = sorted((entry - 0.05, entry + 0.05))
     rr = abs(target - entry) / max(abs(entry - stop), 1e-9)
     lines = [

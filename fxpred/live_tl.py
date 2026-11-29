@@ -58,15 +58,27 @@ def check(st: dict, now_epoch: int, price: float, dry=False) -> list[tuple[str, 
             league.record(d, now)
     except Exception as e:
         print("競争リーグのエラー:", e)
+    sent = {}
     for key, o in ORGS.items():
         try:
-            out += _entry(key, o, d, now, price, active, dry)
+            a_key = next(iter(sent), None)          # 先に通知した組織 (組織A)
+            same = a_key is not None and sent[a_key][0] == int(ft.trendline_signal(d, big=o["big"], mid=o["mid"])[-1])
+            msgs = _entry(key, o, d, now, price, active, dry, silent=same)
+            if msgs and same:
+                # 同じ時・同じ向き → 1通にまとめる (利用者の指示: 被った通知として通知)
+                side, idx = sent[a_key]
+                t, b, col = out[idx]
+                t = t.replace(f"【{ORGS[a_key]['name']}】", "【組織A・B 共通】", 1)
+                out[idx] = (t, b + f"\n━━━━━━━━━━\n🤝 {o['name']} (流れ {o['big']:g}日+{o['mid']:g}日) も同じ合図。2つの組織の判断が一致", col)
+            elif msgs:
+                sent[key] = (int(ft.trendline_signal(d, big=o["big"], mid=o["mid"])[-1]), len(out))
+                out += msgs
         except Exception as e:
             print(f"({o['name']}) 流れ×タイミングのエラー:", e)
     return out
 
 
-def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, active: bool, dry: bool) -> list:
+def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, active: bool, dry: bool, silent: bool = False) -> list:
     """入る合図 (最後に確定した15分足)。組織ごとに同じ手順・同じ関門"""
     from . import flowtiming as ft, fmt, positions, scan, signal_audit
     f = ft.flow_state(d, o["big"], o["mid"])
@@ -96,11 +108,10 @@ def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, 
     state = "good" if ft.good_state(d, sig)[-1] else "other"      # ボリンジャー・移動平均線で見た状態 → 信頼度 (K009)
     title, body = fmt.signal(s, price, stop, None, 0, reasons, cautions, f"{(now + pd.Timedelta(hours=9)):%m/%d %H:%M} から15分以内", None,
                              key=key, state=state)
-    title = f"【{o['name']}】" + title
     if not dry:
         scan.log_signal(now.floor("min"), key, {"side": s, "entry": price, "stop": stop, "target": None}, 28, "買い" if s == 1 else "売り",
                         sent=True, conditions=f"流れ×タイミング ({o['name']})")
-        positions.add(s, price, stop, price + s * 50.0, key, int(now.timestamp()), atr=a)
+        positions.add(s, price, stop, price + s * 50.0, key, int(now.timestamp()), atr=a, silent=silent)
         try:   # 2つの組織の競争: 通知した時の相場の環境 (環境別の成績・得意分野の認定に使う)
             from .org import rivalry
             rivalry.record_env(key, pd.Timestamp(int(now.timestamp()), unit="s", tz="UTC"), d, state)
