@@ -71,19 +71,20 @@ def trendline_signal(d: pd.DataFrame, w=W, maxd=MAXD, big=None, mid=None) -> np.
     return out
 
 
-def flow_state(d: pd.DataFrame) -> dict:
+def flow_state(d: pd.DataFrame, big=None, mid=None) -> dict:
     """今の流れ (大・中・細かい)"""
     i = len(d) - 1
     small = 1 if d.ema20.iat[i] > d.ema50.iat[i] else -1
-    up, up4 = flows(d)
+    up, up4 = flows(d, big, mid)
     return {"big": 1 if up[i] else -1, "mid": 1 if up4[i] else -1, "small": small,
-            "aligned": int(trend(d)[i])}
+            "aligned": int(trend(d, big, mid)[i]), "big_days": big or BIG_DAYS, "mid_days": mid or MID_DAYS}
 
 
 def words(f: dict) -> str:
     w = lambda x: "上" if x == 1 else "下"
     al = {1: "上でそろう → 押し目で買う形を探す", -1: "下でそろう → 戻りで売る形を探す", 0: "大きな流れと中くらいの流れがそろわない → 入らない"}[f["aligned"]]
-    return f"大きな流れ (3日) {w(f['big'])} / 中くらい (半日) {w(f['mid'])} / 15分足 {w(f['small'])} → {al}"
+    dd = lambda x: "半日" if x == 0.5 else f"{x:g}日"
+    return f"大きな流れ ({dd(f.get('big_days', BIG_DAYS))}) {w(f['big'])} / 中くらい ({dd(f.get('mid_days', MID_DAYS))}) {w(f['mid'])} / 15分足 {w(f['small'])} → {al}"
 
 
 def good_state(d: pd.DataFrame, side: np.ndarray | None = None) -> np.ndarray:

@@ -48,7 +48,7 @@ def memo(h: pd.DataFrame, res: dict | None = None) -> list[str]:
 
 
 # ファンダメンタルズの添え書き (2026-11-27): 米2年金利の20日の動きと合図の向き。23年: 同じ向きの方が良かった作戦がある (止める条件にはしない)
-FUND_STATS = {"SF": ("+0.25R", "+0.18R"), "TL": ("+0.12R", "+0.11R"), "TF": ("+0.34R", "+0.48R")}
+FUND_STATS = {"SF": ("+0.25R", "+0.18R"), "TL": ("+0.12R", "+0.11R"), "TLB": ("+0.12R", "+0.11R"), "TF": ("+0.34R", "+0.48R")}
 
 
 def fundamentals_note(side: int, key: str) -> str:

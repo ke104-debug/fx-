@@ -17,7 +17,7 @@ from . import dailyplan as dp
 from . import edge
 
 SIGNALS = os.path.join(dp.J, "signals.csv")
-HOLD_H = {"H3": 14, "H4": 48, "H5": 24, "S": 72, "SF": 24, "TF": 24 * 30, "TL": 24}
+HOLD_H = {"H3": 14, "H4": 48, "H5": 24, "S": 72, "SF": 24, "TF": 24 * 30, "TL": 24, "TLB": 24}
 
 
 def evaluate_signals(h: pd.DataFrame) -> pd.DataFrame:
@@ -186,6 +186,12 @@ def review(h: pd.DataFrame, days: int, monthly: bool) -> tuple[str, str]:
             lines += ["", "**夜の復習で何度も出た仮説 (直近4週間)**"] + [f"・{x}" for x in nightly.weekly_hypotheses()]
         except Exception as e:
             print("仮説のまとめのエラー:", e)
+        try:   # 2つの組織 (A・B) の競争 (利用者の構想 2026-11-29)
+            from .org import rivalry
+            lines += ["", "**2つの組織の競争 (組織A・組織B)**"] + rivalry.report()
+        except Exception as e:
+            lines += ["", "**2つの組織の競争 (組織A・組織B)**", f"・⚠️ エラーで作れませんでした ({str(e)[:60]})"]
+            print("2つの組織の競争のエラー:", e)
         try:   # 組織の競争リーグ (ボスAIが入れ替えを提案する)
             from . import league
             league.settle()

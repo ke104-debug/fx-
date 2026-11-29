@@ -41,6 +41,11 @@ def context() -> str:
     except Exception:
         pass
     try:
+        from . import rivalry
+        parts += ["## 2つの組織の競争 (組織A・B)", "\n".join(rivalry.report())]
+    except Exception:
+        pass
+    try:
         from .. import league
         parts += ["## 組織の競争リーグ", "\n".join(league.table())]
     except Exception:

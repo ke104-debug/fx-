@@ -6,6 +6,9 @@ import numpy as np
 import pandas as pd
 
 KEY = "TL"
+# 2つの組織 (利用者の構想 2026-11-29: 少し違う組織をもう一つ用意し、両方からチャンスを通知して成果を競わせる)。
+# 違いは流れの長さだけ (どちらも23年で作る・確かめる両方プラス)。同じ合図でも組織ごとに別々に通知する (利用者の指示)
+ORGS = {"TL": dict(name="組織A", big=3.0, mid=0.5), "TLB": dict(name="組織B", big=5.0, mid=1.0)}
 
 
 def _bars15() -> pd.DataFrame | None:
@@ -55,35 +58,52 @@ def check(st: dict, now_epoch: int, price: float, dry=False) -> list[tuple[str, 
             league.record(d, now)
     except Exception as e:
         print("競争リーグのエラー:", e)
-    # 入る合図 (最後に確定した15分足)
-    sig = ft.trendline_signal(d)
+    for key, o in ORGS.items():
+        try:
+            out += _entry(key, o, d, now, price, active, dry)
+        except Exception as e:
+            print(f"({o['name']}) 流れ×タイミングのエラー:", e)
+    return out
+
+
+def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, active: bool, dry: bool) -> list:
+    """入る合図 (最後に確定した15分足)。組織ごとに同じ手順・同じ関門"""
+    from . import flowtiming as ft, fmt, positions, scan, signal_audit
+    f = ft.flow_state(d, o["big"], o["mid"])
+    sig = ft.trendline_signal(d, big=o["big"], mid=o["mid"])
     s = int(sig[-1])
-    print(f"(流れ×タイミング) {ft.words(f)} / 合図 {s}")
-    if not s or not active or KEY not in scan.notify_keys():
-        return out
+    print(f"({o['name']} 流れ×タイミング) {ft.words(f)} / 合図 {s}")
+    if not s or not active or key not in scan.notify_keys():
+        return []
     a = float(d.atr.iat[-1]); c = float(d.Close.iat[-1])
     stop = c - s * 1.0 * a
     if abs(price - c) > 0.5 * a:      # 足の確定から大きく動いた後なら入らない (遅れに弱い)
-        scan.log_signal(now.floor("min"), KEY, {"side": s, "entry": price, "stop": stop, "target": None}, 0, "見送り(動いた後)", sent=False, conditions="遅れ")
-        return out
-    if any(p.get("key") == KEY and p["side"] == s for p in positions.load()):
-        return out
-    blk, notes = signal_audit.gate(s, key=KEY)
+        if not dry:
+            scan.log_signal(now.floor("min"), key, {"side": s, "entry": price, "stop": stop, "target": None}, 0, "見送り(動いた後)", sent=False, conditions="遅れ")
+        return []
+    if any(p.get("key") == key and p["side"] == s for p in positions.load()):
+        return []
+    blk, notes = signal_audit.gate(s, key=key)
     cb, ct = signal_audit.cost_gate(price, stop)
     if blk or cb:
-        print("(流れ×タイミング) 止めた:", notes if blk else ct)
+        print(f"({o['name']}) 止めた:", notes if blk else ct)
         if not dry:
-            scan.log_signal(now.floor("min"), KEY, {"side": s, "entry": price, "stop": stop, "target": None}, 0, "見送り(関門)", sent=False, conditions="関門")
-        return out
+            scan.log_signal(now.floor("min"), key, {"side": s, "entry": price, "stop": stop, "target": None}, 0, "見送り(関門)", sent=False, conditions="関門")
+        return []
     from .org import infodesk
-    reasons = [f"流れ: {ft.words(f)}", "押し目 (戻り) のトレンド転換ラインを15分足で抜けた", infodesk.fundamentals_note(s, KEY)]
-    cautions = ["新しい作戦 (試し)。量は小さめに", f"15分以内に入る。{c + s * 0.5 * a:.3f} より不利なら見送り (遅れるほど成績が下がる)", ct] + notes
+    reasons = [f"流れ: {ft.words(f)}", "押し目 (戻り) のトレンド転換ラインを15分足で抜けた", infodesk.fundamentals_note(s, "TL")]
+    cautions = [f"15分以内に入る。{c + s * 0.5 * a:.3f} より不利なら見送り (遅れるほど成績が下がる)", ct] + notes
     state = "good" if ft.good_state(d, sig)[-1] else "other"      # ボリンジャー・移動平均線で見た状態 → 信頼度 (K009)
     title, body = fmt.signal(s, price, stop, None, 0, reasons, cautions, f"{(now + pd.Timedelta(hours=9)):%m/%d %H:%M} から15分以内", None,
-                             key=KEY, state=state)
+                             key=key, state=state)
+    title = f"【{o['name']}】" + title
     if not dry:
-        scan.log_signal(now.floor("min"), KEY, {"side": s, "entry": price, "stop": stop, "target": None}, 28, "買い" if s == 1 else "売り",
-                        sent=True, conditions="流れ×タイミング")
-        positions.add(s, price, stop, price + s * 50.0, KEY, int(now.timestamp()), atr=a)
-    out.append((title, body, 5763719))
-    return out
+        scan.log_signal(now.floor("min"), key, {"side": s, "entry": price, "stop": stop, "target": None}, 28, "買い" if s == 1 else "売り",
+                        sent=True, conditions=f"流れ×タイミング ({o['name']})")
+        positions.add(s, price, stop, price + s * 50.0, key, int(now.timestamp()), atr=a)
+        try:   # 2つの組織の競争: 通知した時の相場の環境 (環境別の成績・得意分野の認定に使う)
+            from .org import rivalry
+            rivalry.record_env(key, pd.Timestamp(int(now.timestamp()), unit="s", tz="UTC"), d, state)
+        except Exception as e:
+            print("競争の記録のエラー:", e)
+    return [(title, body, 5763719 if key == "TL" else 3447003)]
