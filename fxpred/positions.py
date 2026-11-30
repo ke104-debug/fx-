@@ -67,9 +67,22 @@ def _record(p, px, why, t):
     _pd.concat([old, _pd.DataFrame([row])]).to_csv(CLOSED, index=False)
 
 
+def _user_closed() -> set:
+    """利用者が自分ではもう決済した、システムの合図の取引 (config/user_closed.json)。見張り・記録は続け、通知に『決済済み・記録用』と書く"""
+    try:
+        import json as _j
+        return set(_j.load(open(os.path.join(os.path.dirname(__file__), "..", "config", "user_closed.json"))).get("ids", []))
+    except Exception:
+        return set()
+
+
 def _emit(p, out, msg):
-    if not p.get("silent"):
-        out.append(msg)
+    if p.get("silent"):
+        return
+    if p["id"] in _user_closed():
+        t, b, c = msg
+        msg = (f"【記録用・あなたは決済済み】{t}", "※あなたはこの取引をすでに決済しています。下は『通知どおり持ち続けていたら』の記録です。操作は不要です。\n" + b, c)
+    out.append(msg)
 
 
 def check(bars: list[tuple], save_state: bool = True) -> list[tuple[str, str, int]]:
