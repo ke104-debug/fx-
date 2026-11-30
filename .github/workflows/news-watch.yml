@@ -13,7 +13,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: fx-quick       # 5分監視と同じ状態 (見た見出し) を使うので、同時に動かさない
+  group: ${{ inputs.retest && 'news-retest' || 'fx-quick' }}   # 5分監視と同じ状態 (見た見出し) を使うので同時に動かさない。読み直しの試験は別 (状態を使わない)
   cancel-in-progress: false
 jobs:
   news:
