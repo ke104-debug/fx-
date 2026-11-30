@@ -1,6 +1,12 @@
 """Groq (無料枠) を補助のAIとして使う。ルールや重みは変えない (意見を記録・通知に添えるだけ)。
 
-試用期間: UNTIL (2026-12-25) まで。過ぎたら自動で呼ばない (続けるかは利用者と相談)。
+期限: なし (2026-11-30 利用者の指示: 試用期間の期限は撤廃。利用者が停止を指示するまで使い続ける)。
+1日の上限は800回 (DAY_CAP)。使う順番 (2026-11-30 利用者の指示):
+ 1. 急ぎの仕事 (URGENT): ニュース速報・Gemini の失敗時の肩代わり・合図ごとの反対意見など。自分の確保分を超えても、空いている枠からいつでも使える
+ 2. 既存の定期の仕事 (REGULAR): 相談役・監査の補助・点検の補助など。自分の確保分 (JOBS) まで
+ 3. 量の多い新しい仕事 (それ以外の仕事名): 1日の切り替わりの前 (UTC 21時〜24時) に、その日の残りの枠だけ。急ぎの仕事の確保分の残りには手を付けない。
+    1分ごとの上限に引っかからないよう、呼ぶ間を BULK_GAP 秒あける
+使用は仕事ごとに journal/groq_usage.csv に残し、週次の見直しで報告する
 費用を出さない決まり:
 - キー (GitHub の Secret `GROQ_API_KEY`) が無ければ何もしない。支払い方法を登録しない前提 (無料枠を超えたら失敗するだけ)
 - Groq は返事のヘッダーに「今日の残りの回数・上限」を返すので、それを覚えて、残りが2割を切ったら呼ばない。仕事ごとにも1日の上限
@@ -16,9 +22,17 @@ import pandas as pd
 
 API = "https://api.groq.com/openai/v1"
 BUDGET = os.getenv("FX_GROQ_BUDGET", "state/groq_budget.json")
-UNTIL = pd.Timestamp("2026-12-25", tz="UTC")
-JOBS = {"統括補佐": 12, "反対意見": 16, "相談役": 50, "監査の補助": 4, "検証の補助": 2, "調査": 380, "5分監視": 300, "夜の復習": 2, "仮説のまとめ": 1, "指標の報告": 10, "点検の補助": 4, "ニュース速報": 200, "ニュースの読み取り": 40, "ボスとの会話": 40}
-DAY_CAP = 800   # 利用者の指示: 無料枠 (1日1,000回) を大いに使ってよい。2割は予備に残す
+USAGE = os.path.join(os.path.dirname(__file__), "..", "..", "journal", "groq_usage.csv")
+# 既存の仕事の確保分 (1日)。実際の使用に合わせて見直す (週次の見直しが journal/groq_usage.csv から提案する)
+# 2026-11-30: 『調査』380→150 (実際は1日100前後)、『5分監視』300→0 (統廃合で休止中)
+JOBS = {"ニュース速報": 200, "ニュースの読み取り": 40, "反対意見": 16, "統括補佐": 12,
+        "相談役": 50, "監査の補助": 4, "点検の補助": 4, "検証の補助": 2, "夜の復習": 2, "仮説のまとめ": 1, "指標の報告": 10,
+        "調査": 150, "ボスとの会話": 40, "5分監視": 0}
+URGENT = ("ニュース速報", "ニュースの読み取り", "反対意見", "統括補佐")
+REGULAR = tuple(k for k in JOBS if k not in URGENT)
+DAY_CAP = 800        # 利用者の指示 (2026-11-30): 1日の上限は800回
+BULK_HOURS = (21, 22, 23)   # 量の多い新しい仕事は、1日の切り替わり (UTC 0時) の前だけ
+BULK_GAP = 3.0       # 量の多い仕事は、呼ぶ間を3秒あける (1分ごとの上限に引っかからないよう)
 
 
 def _day():
@@ -34,6 +48,18 @@ def _load():
         b = {"day": _day(), "count": 0, "by": {}, "errors": 0, "exhausted": {}, "model": b.get("model"), "limits": {}}
     if not isinstance(b.get("exhausted"), dict):      # 以前の形式 (1分の上限でも1日止めていた) は捨てる
         b["exhausted"] = {}
+    # 今日の回数は、リポジトリに残る記録 (journal/groq_usage.csv) からも数え、多い方を使う。
+    # 2026-11-30: 5分監視はキャッシュに state/quick.json しか保存せず、ここの回数が毎回0に戻っていた (1日の上限が効いていなかった)
+    try:
+        if os.path.exists(USAGE):
+            u = pd.read_csv(USAGE)
+            u = u[(u.outcome == "ok") & (u.time_utc.astype(str).str[:10] == _day())]
+            if len(u) > b["count"]:
+                b["count"] = len(u)
+            for j, n in u.job.value_counts().items():
+                b["by"][j] = max(b["by"].get(j, 0), int(n))
+    except Exception as e:
+        print("Groq の使用の記録を読めない:", e)
     return b
 
 
@@ -72,14 +98,29 @@ def models() -> list[str]:
     return ids
 
 
+def tier(job: str) -> int:
+    return 1 if job in URGENT else 2 if job in REGULAR else 3
+
+
+def _urgent_left(b) -> int:
+    """急ぎの仕事の確保分のうち、今日まだ使っていない回数 (量の多い仕事が食わないように取っておく)"""
+    return sum(max(JOBS[j] - b["by"].get(j, 0), 0) for j in URGENT)
+
+
 def allowed(job: str) -> bool:
-    if not os.getenv("GROQ_API_KEY") or pd.Timestamp.now(tz="UTC") >= UNTIL:
+    if not os.getenv("GROQ_API_KEY"):
         return False
     b = _load()
-    if b["by"].get(job, 0) >= JOBS.get(job, 4):
+    if b["count"] >= DAY_CAP:
         return False
-    if b["count"] >= DAY_CAP and job != "統括補佐":     # 合図の最終確認だけは上限の後も (残り2割の手前まで)
+    t = tier(job)
+    if t == 2 and b["by"].get(job, 0) >= JOBS.get(job, 0):
         return False
+    if t == 3:
+        if pd.Timestamp.now(tz="UTC").hour not in BULK_HOURS:
+            return False
+        if b["count"] + _urgent_left(b) >= DAY_CAP:
+            return False
     lim = b.get("limits", {}).get(b.get("model") or "", {})
     if lim.get("limit") and lim.get("remaining") is not None and lim["remaining"] < 0.2 * lim["limit"]:
         return False
@@ -91,12 +132,31 @@ def status() -> str:
     lim = b.get("limits", {}).get(b.get("model") or "", {})
     left = f"残り {lim.get('remaining')}/{lim.get('limit')}回" if lim.get("limit") else "残り不明"
     return (f"Groq 今日 {b['count']}回 ({(b.get('model') or '-').split('/')[-1]} {left}・失敗 {b.get('errors', 0)}回"
-            + f"・試用は {UNTIL:%m/%d} まで)")
+            + f"・1日の上限 {DAY_CAP}回)")
+
+
+def _log(job: str, model: str, outcome: str):
+    """仕事ごとの使用の記録 (週次の見直しで800回の使い道を報告する)"""
+    try:
+        new = not os.path.exists(USAGE)
+        os.makedirs(os.path.dirname(USAGE), exist_ok=True)
+        with open(USAGE, "a") as f:
+            if new:
+                f.write("time_utc,job,tier,model,outcome\n")
+            f.write(f"{pd.Timestamp.now(tz='UTC'):%Y-%m-%d %H:%M},{job},{tier(job)},{model.replace(',', ' ')},{outcome}\n")
+    except Exception as e:
+        print("Groq の使用の記録に失敗:", e)
 
 
 def call(job: str, prompt: str, as_json=True) -> dict | str | None:
     if not allowed(job):
         return None
+    if tier(job) == 3:          # 量の多い仕事は間をあける
+        import time as _t
+        b0 = _load()
+        gap = _t.time() - b0.get("last_bulk", 0)
+        if gap < BULK_GAP:
+            _t.sleep(BULK_GAP - gap)
     b = _load()
     try:
         ms = models()
@@ -122,12 +182,16 @@ def call(job: str, prompt: str, as_json=True) -> dict | str | None:
             b["by"][job] = b["by"].get(job, 0) + 1
             if job not in BULK:
                 b["model"] = m
+            if tier(job) == 3:
+                import time as _t
+                b["last_bulk"] = _t.time()
             try:   # 返事のヘッダーから、今日の残りの回数と上限を覚える
                 b.setdefault("limits", {})[m] = {"limit": int(hd.get("x-ratelimit-limit-requests") or hd.get("X-Ratelimit-Limit-Requests")),
                                                  "remaining": int(hd.get("x-ratelimit-remaining-requests") or hd.get("X-Ratelimit-Remaining-Requests"))}
             except Exception:
                 pass
             _save(b)
+            _log(job, m, "ok")
             return json.loads(txt) if as_json else txt.strip()
         except urllib.error.HTTPError as e:
             if e.code == 429:
@@ -148,6 +212,7 @@ def call(job: str, prompt: str, as_json=True) -> dict | str | None:
     b = _load()
     b["errors"] = b.get("errors", 0) + 1
     _save(b)
+    _log(job, "-", "fail")
     print(f"Groq ({job}) を呼べませんでした:", " / ".join(errs) or "モデルなし")
     return None
 
@@ -159,3 +224,29 @@ def ask(job: str, prompt: str, as_json=True):
         return r, "Groq"
     from . import gem
     return gem.call(job, prompt, as_json), "Gemini"
+
+
+def usage_report(days: int = 7) -> list[str]:
+    """週次の見直し: 直近 days 日で、1日800回の枠をどの仕事にどれだけ使ったか。確保分の見直しの提案つき"""
+    if not os.path.exists(USAGE):
+        return ["Groq の使い道: まだ記録なし"]
+    d = pd.read_csv(USAGE)
+    d["t"] = pd.to_datetime(d.time_utc, utc=True)
+    d = d[d.t >= pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=days)]
+    if d.empty:
+        return ["Groq の使い道: 直近の記録なし"]
+    d["day"] = d.t.dt.strftime("%Y-%m-%d")
+    ok = d[d.outcome == "ok"]
+    nday = max(d.day.nunique(), 1)
+    per = ok.groupby(ok.job).size().sort_values(ascending=False)
+    daily_peak = ok.groupby(["job", "day"]).size().groupby("job").max()
+    tot = ok.groupby("day").size()
+    out = [f"Groq の使い道 (直近{days}日・{nday}日分): 1日平均 {len(ok) / nday:.0f}回 / 上限 {DAY_CAP}回 (最多の日 {tot.max()}回)、失敗 {int((d.outcome != 'ok').sum())}回"]
+    names = {1: "急ぎ", 2: "定期", 3: "量の多い新しい仕事"}
+    for job, n in per.items():
+        cap = JOBS.get(job)
+        peak = int(daily_peak.get(job, 0))
+        sug = int(round(peak * 1.2 + 1))
+        note = "" if cap is None else (f"・確保 {cap}回 → 提案 {sug}回" if abs(sug - cap) >= max(5, 0.3 * cap) else f"・確保 {cap}回")
+        out.append(f"・{job} ({names[tier(job)]}): 1日平均 {n / nday:.0f}回 (枠の {n / nday / DAY_CAP:.0%})・最多の日 {peak}回{note}")
+    return out

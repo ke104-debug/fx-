@@ -28,4 +28,4 @@ jobs:
           git config user.name "ai-fx-bot"
           git config user.email "ai-fx-bot@users.noreply.github.com"
           python -m fxpred.org.boss_chat
-          bash tools/save.sh "ボスAIとの会話" journal/boss_chat.csv
+          bash tools/save.sh "ボスAIとの会話" journal/boss_chat.csv journal/groq_usage.csv
