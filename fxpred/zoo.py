@@ -82,7 +82,8 @@ def gen(O, H, L, C, A, sig, cost, dead, sl, tp, trail, be, hold, stack):
 
 def trades(d: pd.DataFrame, sig, ex: dict, stack=False, flat_cost=None, miss=None) -> pd.DataFrame:
     """合図 → 取引の表 (entry_ns, exit_ns, R, rk = 損切り幅/値段)。rk×倍率 = 1回の損切りで失う資金の割合"""
-    s = np.asarray(sig, dtype=np.int64).copy()
+    # 合図は +1 / -1 / 0 だけ (2026-11-30: 欠けた値 (NaN) を整数にした -9.2e18 が合図に混ざり、2004年が10の19乗円になった誤りの再発防止)
+    s = np.sign(np.nan_to_num(np.asarray(sig, dtype=float), nan=0.0, posinf=0.0, neginf=0.0)).astype(np.int64)
     s[np.isin(d.jst_h.values, (5, 6, 7))] = 0                           # ロールオーバーの時間には入らない
     from . import costs
     mult = np.array([costs.DEFAULT.get(h, 1.0) for h in range(24)])
@@ -202,7 +203,7 @@ def families(d: pd.DataFrame, tf: str):
     # 5 勢い (時系列モメンタム): N日の騰落の向きが変わった時
     for nd in (1, 5, 20, 60):
         n = max(nd * pd_, 2); mo = np.sign(c - c.shift(n))
-        out.append((f"勢い{nd}日", np.where(mo != mo.shift(1), mo, 0).astype(int)))
+        out.append((f"勢い{nd}日", np.nan_to_num(np.where(mo != mo.shift(1), mo, 0))))
     # 6 大きな足に付いていく (急変)
     rz = dl / dl.rolling(max(20 * pd_, 50)).std()
     for z in (2.5, 3.5, 5.0):
@@ -232,7 +233,7 @@ def families(d: pd.DataFrame, tf: str):
         out.append(("東京の値幅をロンドンで抜ける", np.where(lon & (c.values > th), 1, np.where(lon & (c.values < tl), -1, 0))))
         ny = (jh == 22) | (jh == 23)
         mo3 = np.sign(c - c.shift(max(pd_ // 8, 1))).values
-        out.append(("NYの始まりの勢い", np.where(ny, mo3, 0).astype(int)))
+        out.append(("NYの始まりの勢い", np.nan_to_num(np.where(ny, mo3, 0))))
         wk = d.wd.values; first = (wk == 0) & (np.r_[True, wk[:-1] != 0])
         gap = (d.Open - c.shift(1)).values
         out.append(("週明けの窓埋め", np.where(first & (gap > 0), -1, np.where(first & (gap < 0), 1, 0))))
