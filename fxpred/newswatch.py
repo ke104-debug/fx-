@@ -22,7 +22,20 @@ PROMPT = ("あなたはドル円の速報デスク。次の見出しから『今
           "見出しに書かれていることだけを使い、推測で数字を作らない。迷ったら速報にしない。JSON だけ: "
           '{"items": [{"no": 見出しの番号 (1から), "種類": "速報|解説|予定|過去|コラム", "重要度": 0〜3 (3=介入・政策の驚き・要人の強い発言), '
           '"影響": -2〜2 (ドル円が上がる=+), "時期": "今日|昨日|数日前|それ以前|不明 (出来事そのものが起きた時。記事の日付ではない)", '
-          '"要点": "40字以内"}]}\n\n')
+          '"話題": "同じ出来事なら同じになる短い名前 (例: 植田総裁講演・12月利上げ示唆)", "要点": "40字以内"}]}\n\n')
+# 2026-11-30 利用者の指示『多すぎる。チャートに影響を及ぼしそうなものだけ』: 1日で72件 (ほとんどが植田総裁の講演の言い換え)、通知後60分の値幅は普段と同じ。
+# → 重要度3 (政策の驚き・介入・要人の強い発言) だけ通知し、同じ話題は12時間に1回 (新しい事実がある時だけ続報)
+NOTIFY_IMP = 3
+TOPIC_HOURS = 12
+
+
+def _topic_note(st: dict, now: pd.Timestamp) -> str:
+    tp = [t for t in st.get("news_topics", []) if now - pd.Timestamp(t["t"]) <= pd.Timedelta(hours=TOPIC_HOURS)]
+    st["news_topics"] = tp
+    if not tp:
+        return ""
+    return ("すでに通知した話題 (この話題の続報・言い換え・解説は選ばない。決定・数字・新しい発言など新しい事実がある時だけ選び、要点にその新しい事実を書く):\n"
+            + "\n".join(f"- {t['topic']} ({t['summary']})" for t in tp[-15:]) + "\n\n")
 
 
 def check(st: dict, price: float, now_epoch: int, window_min: int = 40, weekend: bool = False) -> list[tuple[str, str, int]]:
@@ -44,7 +57,7 @@ def check(st: dict, price: float, now_epoch: int, window_min: int = 40, weekend:
         return []
     lines = "\n".join(f"- {(x['time'] + JST):%m/%d %H:%M} {x['title']}" for x in fresh[:12])
     from .org import groq
-    r, who = groq.ask("ニュース速報", PROMPT + "\n".join(f"{i + 1}. {x['title']}" for i, x in enumerate(fresh[:12])))
+    r, who = groq.ask("ニュース速報", PROMPT + _topic_note(st, now) + "\n".join(f"{i + 1}. {x['title']}" for i, x in enumerate(fresh[:12])))
     items = r.get("items", []) if isinstance(r, dict) else []
     out, rows = [], []
     for it in items:
@@ -54,11 +67,17 @@ def check(st: dict, price: float, now_epoch: int, window_min: int = 40, weekend:
             continue
         kind, when = str(it.get("種類", "")), str(it.get("時期", "不明"))
         # 出来事そのものが今日のものだけ。過去の出来事が新しく明らかになった場合は、重要度3の時だけ『過去の出来事』と明記して通知 (K008)
-        if imp < 2 or kind != "速報" or not (0 <= no < len(fresh)) or (when != "今日" and imp < 3):
+        topic = str(it.get("話題", ""))[:40]
+        if kind != "速報" or not (0 <= no < len(fresh)) or (when != "今日" and imp < 3):
             continue
+        known = any(topic and (topic in t["topic"] or t["topic"] in topic) for t in st.get("news_topics", []))
+        notify_it = imp >= NOTIFY_IMP and not known
         x = fresh[no]
         rows.append({"time_utc": f"{now:%Y-%m-%d %H:%M}", "headline_utc": f"{x['time']:%Y-%m-%d %H:%M}", "title": x["title"][:120],
-                     "importance": imp, "effect": eff, "summary": str(it.get("要点", ""))[:60], "price": round(price, 3), "ai": who, "kind": kind, "when": when})
+                     "importance": imp, "effect": eff, "summary": str(it.get("要点", ""))[:60], "price": round(price, 3), "ai": who, "kind": kind, "when": when, "topic": topic, "notified": notify_it})
+        if not notify_it:
+            continue                       # 記録だけ (答え合わせに使う)。通知はしない
+        st.setdefault("news_topics", []).append({"t": f"{now}", "topic": topic or x["title"][:30], "summary": str(it.get("要点", ""))[:40]})
         arrow = "↑ ドル高・円安の方向" if eff > 0 else "↓ ドル安・円高の方向" if eff < 0 else "向きは不明"
         out.append((f"📰 速報 (重要度{imp}) USD/JPY {price:.3f}",
                     f"**{it.get('要点', '')}**\n{x['title'][:90]}\n"
@@ -81,6 +100,8 @@ def quality(days: int = 7) -> dict:
     d = pd.read_csv(LOG)
     d["t"] = pd.to_datetime(d.time_utc, utc=True)
     d = d[d.t >= pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=days)]
+    if "notified" in d:                                                 # 記録だけの見出しは通知していないので除く
+        d = d[d.notified.astype(str) != "False"]
     new = d[d.t >= pd.Timestamp("2026-11-28 17:52", tz="UTC")]        # 種類・時期を読むようにした後の通知
     out = {"n": len(d), "no_kind": 0, "old_unlabeled": 0, "moves": []}
     if len(new):
@@ -177,9 +198,35 @@ def retest() -> None:
             print(f"{'通知する' if ok else '通知しない'} [{it.get('種類', '選ばれず')} 時期 {it.get('時期', '-')} 重要度{it.get('重要度', '-')}] {t[:70]}")
 
 
+def replay() -> None:
+    """これまでの速報を時刻の順に新しい決まりで読み直す (話題の記憶つき)。通知される件数を確かめる (通知はしない)"""
+    from .org import groq
+    d = pd.read_csv(LOG); d["t"] = pd.to_datetime(d.time_utc, utc=True)
+    d = d[d.t >= pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=3)].drop_duplicates("title")
+    st, n = {}, 0
+    for t, g in d.groupby(d.t.dt.floor("30min")):
+        titles = list(g.title.astype(str))[:12]
+        r, who = groq.ask("ニュース速報", PROMPT + _topic_note(st, t) + "\n".join(f"{i + 1}. {x}" for i, x in enumerate(titles)))
+        for it in (r.get("items", []) if isinstance(r, dict) else []):
+            try:
+                imp, no = int(it.get("重要度", 0)), int(it.get("no", 0)) - 1
+            except Exception:
+                continue
+            topic = str(it.get("話題", ""))[:40]
+            if it.get("種類") != "速報" or not (0 <= no < len(titles)) or (it.get("時期") != "今日" and imp < 3):
+                continue
+            known = any(topic and (topic in x["topic"] or x["topic"] in topic) for x in st.get("news_topics", []))
+            if imp >= NOTIFY_IMP and not known:
+                n += 1; st.setdefault("news_topics", []).append({"t": f"{t}", "topic": topic, "summary": str(it.get("要点", ""))[:40]})
+                print(f"通知する {(t + JST):%m/%d %H:%M} [{topic}] {titles[no][:60]}")
+    print(f"見出し {len(d)}件 → 通知 {n}件")
+
+
 if __name__ == "__main__":
     import sys
-    if "--retest" in sys.argv:
+    if "--replay" in sys.argv:
+        replay()
+    elif "--retest" in sys.argv:
         retest()
     else:
         weekend_run(dry="--dry" in sys.argv)

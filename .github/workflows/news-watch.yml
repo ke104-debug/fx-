@@ -41,7 +41,7 @@ jobs:
         run: |
           git config user.name "ai-fx-bot"
           git config user.email "ai-fx-bot@users.noreply.github.com"
-          if [ "${{ inputs.retest }}" = "true" ]; then python -m fxpred.newswatch --retest; exit 0; fi
+          if [ "${{ inputs.retest }}" = "true" ]; then python -m fxpred.newswatch --retest; python -m fxpred.newswatch --replay; exit 0; fi
           python -m fxpred.newswatch || echo "速報の見張りのエラー"
           bash tools/save.sh "記録を更新 (週末の速報の見張り) $(date -u +%Y-%m-%dT%H:%MZ)" journal
         env:
