@@ -4,7 +4,9 @@ import os, sys, time, pickle
 import numpy as np, pandas as pd
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 from fxpred import m1data, zoo
-i, N = int(sys.argv[1]), int(sys.argv[2]); limit = int(sys.argv[3]) if len(sys.argv) > 3 else None
+args = [a for a in sys.argv[1:] if not a.startswith("--")]
+KEEP_ALL = "--keep-all" in sys.argv          # 第2弾: 全部の作戦の取引の表を残す (候補選びに未来の情報を入れないため)
+i, N = int(args[0]), int(args[1]); limit = int(args[2]) if len(args) > 2 else None
 groups = sorted({(tf, fam) for tf, fam, *_ in zoo.specs()})
 mine = [g for k, g in enumerate(groups) if k % N == i][:limit]
 specs = [s for s in zoo.specs() if (s[0], s[1]) in set(mine)]
@@ -36,7 +38,7 @@ for tf, fam, f, exn, stack in specs:
                      "avgR": float(t.R.mean()), **r})
         g = float(np.exp(np.log(np.maximum(v, 0.05) / 5).mean()) * 5); hit = int((v >= 100).sum())
         best = max(best or (0, 0), (hit, g))
-    if best[0] >= 1 or best[1] >= 6.0:
+    if KEEP_ALL or best[0] >= 1 or best[1] >= 6.0:
         keep[name] = t.astype({"R": "float32", "rk": "float32"})
 os.makedirs("out", exist_ok=True)
 pd.DataFrame(rows).to_pickle(f"out/zoo_{i}.pkl"); pickle.dump(keep, open(f"out/trades_{i}.pkl", "wb"))
