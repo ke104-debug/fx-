@@ -132,7 +132,12 @@ def _load_issues() -> pd.DataFrame:
         for c in COLS:
             if c not in d:
                 d[c] = ""
-        return d[COLS].astype(str)
+        d = d[COLS].astype(str)
+        # 同じ点検の『未解決』が複数行になっていたら最後の1行だけ残す (2026-11-30: 監視と毎時の分析の保存がぶつかって3行になっていた)
+        op = d[d.status == "未解決"]
+        dup = op.index[op.duplicated("check", keep="last")]
+        d.loc[dup, ["status", "resolved_utc"]] = ["重複 (まとめた)", pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%d %H:%M")]
+        return d
     except Exception:
         return pd.DataFrame(columns=COLS, dtype=str)
 

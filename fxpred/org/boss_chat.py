@@ -18,6 +18,7 @@ def _tail(name, n, cols=None):
         d = d[cols] if cols else d
         return d.tail(n).to_csv(index=False)[:2500]
     except Exception as e:
+        print(f"ボスとの会話: {name} を読めない:", e)
         return f"(読めない: {str(e)[:40]})"
 
 

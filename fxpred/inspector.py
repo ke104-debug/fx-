@@ -72,7 +72,8 @@ def c_positions(h):
     bad = []
     now = int(_now().timestamp())
     for p in positions.load():
-        if p["side"] * (p["entry"] - p["stop"]) < 0 and p.get("key") != "U":
+        trailed = p.get("mode") == "trail" and p.get("moved_t")      # 追いかけで建値より先へ引き上げた損切り (利益を守る) は正常
+        if p["side"] * (p["entry"] - p["stop"]) < 0 and p.get("key") != "U" and not trailed:
             bad.append(f"{p['id']} 損切りが逆側")
         if p.get("expire") and now > p["expire"] + 3 * 3600:
             bad.append(f"{p['id']} 期限を3時間以上過ぎても見張りが残っている")
@@ -173,12 +174,14 @@ def c_news(h):
         g = g[(g.job == "ニュース") & (pd.to_datetime(g.time_utc, utc=True) >= _now() - pd.Timedelta(hours=24))]
     except Exception as e:
         return False, f"記録を読めない ({str(e)[:40]})"
-    ok = int((g.outcome == "ok").sum())
-    if len(g) >= 4 and ok / len(g) < 0.5:
-        return False, f"ニュースの読み取りが24時間で {ok}/{len(g)}回しか成功していない (Gemini の混雑など)"
+    # 1回の読み取りでモデルを3つまで試し、だめなら Groq で読む。モデルごとの失敗ではなく『その回に読めたか』で数える (2026-11-30)
+    rnd = g.assign(r=pd.to_datetime(g.time_utc, utc=True).dt.floor("5min")).groupby("r").outcome.apply(lambda x: (x == "ok").any())
+    ok, n = int(rnd.sum()), len(rnd)
+    if n >= 4 and ok / n < 0.5:
+        return False, f"ニュースの読み取りが24時間で {ok}/{n}回しか成功していない (Gemini・Groq とも)"
     if ok == 0:
         return False, "ニュースの読み取りが24時間で1回も成功していない"
-    return True, f"ニュースの読み取り: 24時間で {ok}/{len(g)}回成功"
+    return True, f"ニュースの読み取り: 24時間で {ok}/{n}回成功 (試したモデルの延べ {len(g)}回)"
 
 
 def c_live_parts(h):

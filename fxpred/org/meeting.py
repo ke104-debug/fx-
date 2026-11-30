@@ -177,7 +177,15 @@ def decide(ops: list[dict], w: dict | None = None) -> dict:
         g["score"] = g["sum"] / g["w"] if g["w"] else None
     caution = any(o.get("caution") for o in ops)
     verdict = "買い寄り" if overall >= 0.25 else "売り寄り" if overall <= -0.25 else "中立"
-    return {"overall": round(overall, 3), "verdict": verdict, "depts": dept, "caution": caution}
+    # 2026-11-30 ボスAIの台帳『一方向の偏り』(96回中100%売り寄り): 重みを持つ根拠が実質1つ (米2年金利の勢いのグループ) だけで向きを決めていた。
+    # 独立した根拠 (似た担当のグループは1つと数える) が2つ未満なら向きを出さない
+    gi = {n: k for k, g in enumerate(grp) for n in g}
+    src = lambda n: "米国の金利" if any(w in n for w in ("2年金利", "利上げ織り込み", "金利差", "10年金利")) else gi.get(n, n)   # 同じ米金利から作った材料は1つ
+    indep = {src(o["name"]) for g in dept.values() for o in g["voters"]}
+    single = len(indep) < 2
+    if single and verdict != "中立":
+        verdict = "中立"
+    return {"overall": round(overall, 3), "verdict": verdict, "depts": dept, "caution": caution, "single_basis": single}
 
 
 def plans(hours=3) -> list[dict]:
