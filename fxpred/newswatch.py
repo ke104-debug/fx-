@@ -31,6 +31,13 @@ NOTIFY_IMP = 3
 TOPIC_HOURS = 12
 
 
+def _same(a: str, b: str) -> bool:
+    """話題の名前が似ているか (2文字ずつの重なり)。AI が同じ出来事に別の名前を付けても重ねて通知しない"""
+    g = lambda x: {x[i:i + 2] for i in range(len(x) - 1)}
+    A, B = g(a), g(b)
+    return bool(A and B) and (a in b or b in a or len(A & B) / len(A | B) >= 0.3)
+
+
 def _topic_note(st: dict, now: pd.Timestamp) -> str:
     tp = [t for t in st.get("news_topics", []) if now - pd.Timestamp(t["t"]) <= pd.Timedelta(hours=TOPIC_HOURS)]
     st["news_topics"] = tp
@@ -72,7 +79,7 @@ def check(st: dict, price: float, now_epoch: int, window_min: int = 40, weekend:
         topic = str(it.get("話題", ""))[:40]
         if kind != "速報" or not (0 <= no < len(fresh)) or (when != "今日" and imp < 3):
             continue
-        known = bool(it.get("既出")) or any(topic and (topic in t["topic"] or t["topic"] in topic) for t in st.get("news_topics", []))
+        known = bool(it.get("既出")) or any(topic and _same(topic, t["topic"]) for t in st.get("news_topics", []))
         notify_it = imp >= NOTIFY_IMP and not known
         x = fresh[no]
         rows.append({"time_utc": f"{now:%Y-%m-%d %H:%M}", "headline_utc": f"{x['time']:%Y-%m-%d %H:%M}", "title": x["title"][:120],
@@ -217,7 +224,7 @@ def replay() -> None:
             topic = str(it.get("話題", ""))[:40]
             if it.get("種類") != "速報" or not (0 <= no < len(titles)) or (it.get("時期") != "今日" and imp < 3):
                 continue
-            known = bool(it.get("既出")) or any(topic and (topic in x["topic"] or x["topic"] in topic) for x in st.get("news_topics", []))
+            known = bool(it.get("既出")) or any(topic and _same(topic, x["topic"]) for x in st.get("news_topics", []))
             if imp >= NOTIFY_IMP and not known:
                 n += 1; st.setdefault("news_topics", []).append({"t": f"{t}", "topic": topic, "summary": str(it.get("要点", ""))[:40]})
                 print(f"通知する {(t + JST):%m/%d %H:%M} [{topic}] {titles[no][:60]}")
