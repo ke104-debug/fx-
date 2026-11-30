@@ -269,6 +269,12 @@ def discipline(dry=False) -> tuple[list[dict], list[tuple[str, str, str]]]:
     try:
         skew = []
         o = pd.read_csv(os.path.join(ROOT, "journal", "org.csv"), usecols=["time_utc", "verdict"]).tail(96)
+        try:   # 直した後の記録だけで判断する (config/boss_resets.json。直す前の記録で督促し続けないため)
+            since = json.load(open(os.path.join(ROOT, "config", "boss_resets.json"))).get("ボス: 一方向の偏り|方向の会議", {}).get("since_utc")
+            if since:
+                o = o[o.time_utc >= since]
+        except Exception:
+            pass
         v = o.verdict[o.verdict.isin(["買い寄り", "売り寄り"])]
         if len(v) >= 30 and v.value_counts(normalize=True).iat[0] >= 0.9:
             skew.append(f"方向の会議: {len(v)}回中 {v.value_counts(normalize=True).iat[0]:.0%} が {v.value_counts().index[0]}")
