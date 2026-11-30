@@ -62,7 +62,9 @@ def trades(d, sig, key, sl=1.0, tp=0.0, trail=2.0, be=1.0, hold=96, cost=0.002, 
         ex_i, R = each(O, H, L, C, A, idx, s[idx], sl, tp, trail, be, hold, cost)
     else:
         idx, ex_i, _, R = ex.run(O, H, L, C, A, s, np.ones(len(d), bool), sl, tp, trail, be, hold, cost, False)
-    return pd.DataFrame({"time": d.index[np.minimum(idx + 1, len(d) - 1)], "exit_time": d.index[ex_i], "key": key, "R": R,
+    bar = pd.Series(d.index[1:] - d.index[:-1]).mode().iat[0]          # 足の長さ
+    # 決済は決済した足の終わり (組織4の指摘 #1: 足の始まりで計上すると、その足の途中に次の取引が25倍の枠を使えてしまう)
+    return pd.DataFrame({"time": d.index[np.minimum(idx + 1, len(d) - 1)], "exit_time": d.index[ex_i] + bar, "key": key, "R": R,
                          "risk_pips": A[idx] * sl * 100, "price": C[idx]})
 
 
