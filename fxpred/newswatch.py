@@ -22,7 +22,9 @@ PROMPT = ("あなたはドル円の速報デスク。次の見出しから『今
           "見出しに書かれていることだけを使い、推測で数字を作らない。迷ったら速報にしない。JSON だけ: "
           '{"items": [{"no": 見出しの番号 (1から), "種類": "速報|解説|予定|過去|コラム", "重要度": 0〜3 (3=介入・政策の驚き・要人の強い発言), '
           '"影響": -2〜2 (ドル円が上がる=+), "時期": "今日|昨日|数日前|それ以前|不明 (出来事そのものが起きた時。記事の日付ではない)", '
-          '"話題": "同じ出来事なら同じになる短い名前 (例: 植田総裁講演・12月利上げ示唆)", "要点": "40字以内"}]}\n\n')
+          '"話題": "同じ出来事なら同じになる短い名前 (例: 植田総裁講演・12月利上げ示唆)。すでに通知した話題と同じ出来事なら、その名前をそのまま書く", '
+          '"既出": true/false (すでに通知した話題と同じ出来事で、新しい事実が無いなら true), "要点": "40字以内"}]}\n'
+          "予定・見通し (来週の指標・証言・会合の予告) は速報ではない。同じ人の同じ講演・会見は1つの出来事。\n\n")
 # 2026-11-30 利用者の指示『多すぎる。チャートに影響を及ぼしそうなものだけ』: 1日で72件 (ほとんどが植田総裁の講演の言い換え)、通知後60分の値幅は普段と同じ。
 # → 重要度3 (政策の驚き・介入・要人の強い発言) だけ通知し、同じ話題は12時間に1回 (新しい事実がある時だけ続報)
 NOTIFY_IMP = 3
@@ -70,7 +72,7 @@ def check(st: dict, price: float, now_epoch: int, window_min: int = 40, weekend:
         topic = str(it.get("話題", ""))[:40]
         if kind != "速報" or not (0 <= no < len(fresh)) or (when != "今日" and imp < 3):
             continue
-        known = any(topic and (topic in t["topic"] or t["topic"] in topic) for t in st.get("news_topics", []))
+        known = bool(it.get("既出")) or any(topic and (topic in t["topic"] or t["topic"] in topic) for t in st.get("news_topics", []))
         notify_it = imp >= NOTIFY_IMP and not known
         x = fresh[no]
         rows.append({"time_utc": f"{now:%Y-%m-%d %H:%M}", "headline_utc": f"{x['time']:%Y-%m-%d %H:%M}", "title": x["title"][:120],
@@ -215,7 +217,7 @@ def replay() -> None:
             topic = str(it.get("話題", ""))[:40]
             if it.get("種類") != "速報" or not (0 <= no < len(titles)) or (it.get("時期") != "今日" and imp < 3):
                 continue
-            known = any(topic and (topic in x["topic"] or x["topic"] in topic) for x in st.get("news_topics", []))
+            known = bool(it.get("既出")) or any(topic and (topic in x["topic"] or x["topic"] in topic) for x in st.get("news_topics", []))
             if imp >= NOTIFY_IMP and not known:
                 n += 1; st.setdefault("news_topics", []).append({"t": f"{t}", "topic": topic, "summary": str(it.get("要点", ""))[:40]})
                 print(f"通知する {(t + JST):%m/%d %H:%M} [{topic}] {titles[no][:60]}")
