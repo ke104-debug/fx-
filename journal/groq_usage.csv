@@ -33,3 +33,4 @@ time_utc,job,tier,model,outcome
 2026-11-30 21:11,ニュース速報,1,openai/gpt-oss-120b,ok
 2026-11-30 21:32,ニュース速報,1,qwen/qwen3.8-27b,ok
 2026-11-30 21:48,ニュース速報,1,qwen/qwen3.8-27b,ok
+2026-11-30 22:13,ニュース速報,1,qwen/qwen3.8-27b,ok
