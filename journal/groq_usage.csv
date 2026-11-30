@@ -14,3 +14,4 @@ time_utc,job,tier,model,outcome
 2026-11-30 19:28,ニュース速報,1,qwen/qwen3.8-27b,ok
 2026-11-30 19:29,点検の補助,2,openai/gpt-oss-120b,ok
 2026-11-30 19:33,ニュース速報,1,qwen/qwen3.8-27b,ok
+2026-11-30 19:39,ニュース速報,1,openai/gpt-oss-120b,ok
