@@ -55,6 +55,8 @@ jobs:
           while :; do
             t0=$(date +%s)
             python -m fxpred.quick || echo "5分監視のエラー (次の回で続ける)"
+            # AI の研究室 (別のプロセス・最長100秒。失敗しても5分監視は続ける。通知・売買には使わない)
+            timeout 100 python -m fxpred.ai_lab || echo "AI の研究室は今回やめた"
             bash tools/save.sh "記録を更新 (5分監視) $(date -u +%Y-%m-%dT%H:%MZ)" journal
             [ $(( $(date +%s) + 300 )) -gt $end ] && break
             python3 fxpred/market.py >/dev/null || break   # 市場が閉まっていれば1回で終える (手動で起動した時など)

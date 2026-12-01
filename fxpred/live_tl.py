@@ -52,12 +52,12 @@ def check(st: dict, now_epoch: int, price: float, dry=False) -> list[tuple[str, 
         if prev["mid"] != f["mid"]:
             ch.append(f"中くらいの流れ (半日) が {'上→下' if f['mid'] == -1 else '下→上'}")
         out.append((f"🔄 流れの変化 USD/JPY {price:.3f}", " / ".join(ch) + f"\n今の流れ: {ft.words(f)}", 9807270))
-    try:   # AI の流れの見立て (記録と採点だけ。通知・売買には使わない)
-        from . import ai_flow
-        if active:
-            ai_flow.record(st, d, now, dry=dry)
+    try:   # 取った15分足を、別のプロセスの AI の研究室のために書き出すだけ (読み取り専用の共有。取得を増やさない)
+        import os as _os
+        _os.makedirs("state/shared", exist_ok=True)
+        d.to_pickle("state/shared/bars15.pkl")
     except Exception as e:
-        print("AI の流れの見立ての記録に失敗:", e)
+        print("15分足の書き出しに失敗:", e)
     try:   # 組織の競争リーグ (紙の上の取引を記録するだけ。通知しない)
         from . import league
         if not dry:

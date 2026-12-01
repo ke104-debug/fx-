@@ -204,6 +204,8 @@ def call(job: str, prompt: str, as_json=True) -> dict | str | None:
     ms = [m for m in ms if used.get(m, 0) < lim.get(m, 1000) * share]
     if tier(job) == 3 or job in BULK:
         ms.sort(key=lambda m: -(lim.get(m, 1000) - used.get(m, 0)))
+        if os.getenv("GROQ_MODEL") in ms:          # モデルを指定した呼び出し (AI の研究室のモデル比べ) はそれを先に
+            ms.remove(os.environ["GROQ_MODEL"]); ms.insert(0, os.environ["GROQ_MODEL"])
     else:
         ms = ([b["model"]] if b.get("model") in ms else []) + ms
     ms = [m for m in ms if m not in _resting(b)]
