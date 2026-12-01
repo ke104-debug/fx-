@@ -84,7 +84,7 @@ def c_positions(h):
 
 def c_user_watch(h):
     """利用者の取引が本当に見張られているか (K010・M023: 登録した取引が上書きで消え、見張りが止まっていたのに誰も気づかなかった)。
-    ① 登録 (journal/u_positions.csv) したのに決済も期限も来ていない取引が、見張りの一覧 (positions.json そのもの) にあるか
+    ① 登録 (journal/positions_log.csv) したのに決済も期限も来ていない取引が、見張りの一覧 (positions.json そのもの) にあるか
     ② 見張りの一覧の取引が、最近見張られているか (市場が開いている間、最後の確認から20分以内)"""
     import csv as _csv, json as _j, time as _t
     from . import positions

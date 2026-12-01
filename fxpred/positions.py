@@ -14,12 +14,12 @@ TRAIL = {"S": dict(after_r=1.0, atr=2.0, hold_x=3), "H3": dict(after_r=1.0, atr=
          "TL": dict(after_r=1.0, atr=2.0, hold_x=1), "TLB": dict(after_r=1.0, atr=2.0, hold_x=1)}   # TL: 1R で建値・2ATR (15分足) で追いかけ・24時間 (検証どおり)
 
 
-UREG = os.path.join(os.path.dirname(__file__), "..", "journal", "u_positions.csv")
+UREG = os.path.join(os.path.dirname(__file__), "..", "journal", "positions_log.csv")   # 全部の取引の登録・決済 (行を足すだけ)
 RESTORED: list[str] = []      # 見張りの一覧から消えていて、load() が戻した取引 (5分監視がすぐ知らせる)
 
 
 def _u_register(event: str, p: dict):
-    """利用者の取引の登録・決済を、行を足すだけの記録 (journal/u_positions.csv) にも残す。
+    """取引の登録・決済を、行を足すだけの記録 (journal/positions_log.csv) にも残す (2026-12-01: 利用者の取引だけでなく全部の取引)。
     2026-12-01 M023: 『自分の取引を登録』で positions.json に足した取引が、4分後に5分監視が保存した古い positions.json で上書きされ、
     見張りから消えていた (保存がぶつかった時に監視側を優先する決まりのため)。行を足すだけの CSV は両方の行が残る (union merge)"""
     import csv
@@ -48,9 +48,11 @@ def load() -> list[dict]:
                     d = json.loads(r["data"])
                     if d.get("expire", 0) > time.time():
                         ps.append(d); have.add(r["id"])
-                        if r["id"] not in RESTORED:
+                        if d.get("key") == "U" and r["id"] not in RESTORED:
                             RESTORED.append(r["id"])
-            ps = [p for p in ps if not (p.get("key") == "U" and p["id"] in closed_ids)]
+                        else:
+                            print(f"見張りの一覧から消えていた取引を戻した: {r['id']}")
+            ps = [p for p in ps if p["id"] not in closed_ids]
     except Exception as e:
         print("利用者の取引の記録を読めない:", e)
     return ps
@@ -93,8 +95,7 @@ def add(side: int, entry: float, stop: float, target: float, key: str, t_epoch: 
                "half_sent": False, "risk0": round(abs(entry - stop), 4), **({"mode": "trail", "atr": round(atr, 4), "best": round(entry, 3), "risk": abs(entry - stop)} if tr else {}),
                **({"silent": True} if silent else {})})   # silent: 別の組織と同じ合図をまとめて通知した時の片方 (記録だけ)
     save(ps)
-    if key == "U":
-        _u_register("register", ps[-1])
+    _u_register("register", ps[-1])     # 全部の取引 (2026-12-01: 11:30 の流れ×タイミングの買いも上書きで消えていた)
 
 
 def _record(p, px, why, t):
@@ -105,6 +106,10 @@ def _record(p, px, why, t):
            "risk_pips": round((p.get("risk0") or p.get("risk") or abs(p["entry"] - p["stop"])) * 100, 1)}
     old = _pd.read_csv(CLOSED) if os.path.exists(CLOSED) else _pd.DataFrame()
     _pd.concat([old, _pd.DataFrame([row])]).to_csv(CLOSED, index=False)
+    try:
+        _u_register("close", p)
+    except Exception as e:
+        print("取引の決済の記録に失敗:", e)
 
 
 def _user_closed() -> set:

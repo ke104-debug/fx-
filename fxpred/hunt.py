@@ -19,7 +19,7 @@ import pandas as pd
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 J = lambda *p: os.path.join(ROOT, *p)
 SNAP = os.getenv("FX_HUNT_STATE", "state/hunt.json")
-APPEND_ONLY = ["signals.csv", "closed.csv", "news_alerts.csv", "org.csv", "boss.csv", "research.csv", "u_positions.csv",
+APPEND_ONLY = ["signals.csv", "closed.csv", "news_alerts.csv", "org.csv", "boss.csv", "research.csv", "positions_log.csv",
                "groq_usage.csv", "gemini_usage.csv", "notify_log.csv", "user_views.csv", "diagnoses.csv", "shadow.csv", "rivalry_env.csv"]
 
 
@@ -145,7 +145,7 @@ def c_ai_review(h=None):
         "## 直近24時間の合図 (signals.csv)", _tail("signals.csv"),
         "## 見張り中の取引 (positions.json)", json.dumps(raw, ensure_ascii=False)[:2000],
         "## 直近の決済 (closed.csv)", _tail("closed.csv", 10, 24 * 7),
-        "## 利用者の取引の登録 (u_positions.csv)", _tail("u_positions.csv", 10, 24 * 7),
+        "## 取引の登録・決済の記録 (positions_log.csv)", _tail("positions_log.csv", 15, 24 * 7),
         "## 点検部隊の直近の結果 (inspector.csv)", _tail("inspector.csv", 40, 3),
         "## ボスの未解決の台帳 (issues.csv)", _tail("issues.csv", 10, 24 * 30),
         "## 速報 (news_alerts.csv)", _tail("news_alerts.csv", 10)])

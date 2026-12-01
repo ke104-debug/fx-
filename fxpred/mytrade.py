@@ -74,7 +74,6 @@ def close(price: str = "") -> str:
     p = mine[-1]
     px = float(price) if price and price.strip() else float(_bars().Close.iat[-1])
     positions._record(p, px, "自分で決済", int(time.time()))
-    positions._u_register("close", p)
     positions.save([q for q in ps if q["id"] != p["id"]])
     pips = p["side"] * (px - p["entry"]) * 100
     body = f"{'買い' if p['side'] == 1 else '売り'} {p['entry']:.3f} → {px:.3f} ({pips:+.0f}pips)。見張りを終えました"
