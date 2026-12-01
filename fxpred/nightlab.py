@@ -131,6 +131,11 @@ def run(force_train=False):
         from . import league
         league.settle()
         lines += league.table()
+        try:
+            from . import ai_flow
+            lines += ai_flow.score()
+        except Exception as e:
+            print("AI の流れの見立ての採点に失敗:", e)
     except Exception as e:
         print("競争リーグの採点のエラー:", e)
     try:

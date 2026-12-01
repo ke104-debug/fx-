@@ -250,7 +250,7 @@ def c_news_fresh(h):
 
 from .hunt import c_record_loss, c_reconcile, c_watch_canary, c_ai_review   # 項目に頼らない問題探し (K011)
 
-LIGHT = {"記録の消え方": c_record_loss, "合図・見張り・決済の突き合わせ": c_reconcile, "見張りの通し試験": c_watch_canary,
+LIGHT = {"AI の全体の見直し (問題探し)": c_ai_review, "記録の消え方": c_record_loss, "合図・見張り・決済の突き合わせ": c_reconcile, "見張りの通し試験": c_watch_canary,
          "作戦の部品が動くか": c_live_parts, "速報は新しい出来事か": c_news_fresh, "合図と作戦の条件": c_signal_rules, "損切り・利確の向き": c_signal_geometry, "見張り中の取引": c_positions, "利用者の取引の見張り": c_user_watch,
          "記録の新しさ": c_freshness, "影の運用の記録": c_shadow_alive, "通知している作戦の根拠": c_live_strength,
          "記録ファイルの形": c_csv_shape, "部品の役割": c_roles, "ニュースの読み取り": c_news}
@@ -334,7 +334,7 @@ def c_ai_code_review(h):
     return not probs, (f"AI ({who}) の指摘: " + txt) if probs else f"AI ({who}) の点検で指摘なし"
 
 
-DEEP = {"AI の全体の見直し (問題探し)": c_ai_review, "5分監視の途切れ": c_monitor_gaps, "実行ログのエラー": c_log_errors, "コードの変更の点検 (AI)": c_ai_code_review}
+DEEP = {"5分監視の途切れ": c_monitor_gaps, "実行ログのエラー": c_log_errors, "コードの変更の点検 (AI)": c_ai_code_review}
 
 
 def known_checks() -> list[dict]:
