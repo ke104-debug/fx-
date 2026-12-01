@@ -520,3 +520,9 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-01 13:20,AIの研究室,3,allam-2-7b,ok,6996
 2026-12-01 13:25,AIの研究室,3,openai/gpt-oss-20b,ok,994
 2026-12-01 13:25,AIの研究室,3,allam-2-7b,ok,6999
+2026-12-01 13:30,AIの研究室,3,openai/gpt-oss-120b,ok,999
+2026-12-01 13:30,AIの研究室,3,qwen/qwen3.8-27b,ok,999
+2026-12-01 13:30,AIの研究室,3,openai/gpt-oss-20b,ok,996
+2026-12-01 13:30,AIの研究室,3,allam-2-7b,ok,6999
+2026-12-01 13:30,AIの研究室,3,openai/gpt-oss-20b,ok,995
+2026-12-01 13:30,AIの研究室,3,allam-2-7b,ok,6998
