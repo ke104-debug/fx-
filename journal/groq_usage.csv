@@ -98,3 +98,4 @@ time_utc,job,tier,model,outcome
 2026-12-01 04:19,調査,2,openai/gpt-oss-120b,ok
 2026-12-01 04:19,調査,2,openai/gpt-oss-120b,ok
 2026-12-01 04:19,調査,2,openai/gpt-oss-120b,ok
+2026-12-01 04:38,ニュース速報,1,qwen/qwen3.8-27b,ok
