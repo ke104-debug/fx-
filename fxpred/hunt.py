@@ -94,7 +94,8 @@ def c_all_records(h=None):
             stopped = not ((t >= prev) & (t < prev + pd.Timedelta(hours=1))).any()
             if stopped:
                 bad.append(f"{f}: いつもは {(prev + pd.Timedelta(hours=9)):%H}時台 (日本時間) に増えるのに今日は増えていない (過去{len(days)}営業日のうち{hit}日は増えた)")
-        if len(gaps) >= 20:
+        usual_now = len(days) >= 3 and hit >= 0.6 * len(days)     # 直前の1時間に、いつも増えている記録か
+        if len(gaps) >= 20 and usual_now:
             lim = max(gaps.max() * 2, pd.Timedelta(hours=1))
             if now - t.iat[-1] > lim and not stopped:
                 stopped = True
@@ -295,14 +296,16 @@ def c_watch_canary(h=None):
         P.RESTORED.clear()
 
 
-def _tail(f, n=15, since_h=24):
+def _tail(f, n=15, since_h=24, maxc=900):
     p = J("journal", f)
     if not os.path.exists(p):
         return "(なし)"
     d = pd.read_csv(p, dtype=str)
     if "time_utc" in d:
         d = d[pd.to_datetime(d.time_utc, utc=True, errors="coerce") >= pd.Timestamp.now(tz="UTC") - pd.Timedelta(hours=since_h)]
-    return d.tail(n).to_csv(index=False)[:2500]
+    if f == "inspector.csv" and "ok" in d:
+        d = d[d.ok.astype(str) == "False"]          # 点検の結果は NG だけ (量を抑える)
+    return d.tail(n).to_csv(index=False)[-maxc:]   # 新しい方を残す
 
 
 def c_ai_review(h=None):
@@ -313,15 +316,19 @@ def c_ai_review(h=None):
     bundle = "\n\n".join([
         "## 記録の約束 (誤検知を防ぐ)\n- positions_log.csv の time_utc は『書いた時刻』。実際の決済の時刻は closed.csv の closed (と close の closed_utc)。"
         "12/01 08:43 の TL-1796092200・TLB-1796092200 の close は、見張りから消えた取引 (M023) を後から閉じた記録で、実際の決済は 04:07\n"
-        "- groq_usage.csv の remaining 列は 12/01 に追加 (古い行は空)",
+        "- groq_usage.csv の remaining 列は 12/01 に追加 (古い行は空)\n"
+        "- 同じ時刻に同じ題の『損切りの引き上げ』が並ぶのは、あなたの取引と組織の合図が同じ値段で入った時 (12/01 13:04 の2通がそれ。以後は題に【あなたの取引】等が付く)",
         "## 直近24時間に送った通知 (notify_log.csv)", _tail("notify_log.csv", 40),
         "## 直近24時間の合図 (signals.csv)", _tail("signals.csv"),
-        "## 見張り中の取引 (positions.json)", json.dumps(raw, ensure_ascii=False)[:2000],
+        "## 見張り中の取引 (positions.json)", json.dumps([{k: q.get(k) for k in ("id", "side", "entry", "stop", "expire", "silent")} for q in raw], ensure_ascii=False)[:900],
         "## 直近の決済 (closed.csv)", _tail("closed.csv", 10, 24 * 7),
         "## 取引の登録・決済の記録 (positions_log.csv)", _tail("positions_log.csv", 15, 24 * 7),
         "## 点検部隊の直近の結果 (inspector.csv)", _tail("inspector.csv", 40, 3),
         "## ボスの未解決の台帳 (issues.csv)", _tail("issues.csv", 10, 24 * 30),
-        "## 速報 (news_alerts.csv)", _tail("news_alerts.csv", 10)])
+        "## 速報 (news_alerts.csv)", _tail("news_alerts.csv", 6, 24, 600)])
+    # 2026-12-02 ボスの台帳: 記録をまとめて渡す量が大きくなりすぎ、Groq に断られていた (413: 1分あたりの量の上限 6〜8千トークン)。
+    # → 各記録は新しい方から決まった量だけ、全体は 5000字まで
+    bundle = bundle[:5000]
     r, who = groq.ask("点検の全体の見直し",
                       "あなたは FX の通知システムの点検係。決まった項目の確認ではなく、次の記録全体から『おかしな所』を探す: "
                       "記録どうしの矛盾 (合図を送ったのに見張りが無い、決済したのに見張りに残る、時刻の順番がおかしい)、"
@@ -343,7 +350,7 @@ def c_ai_review(h=None):
         v, _ = groq.ask("点検の全体の見直し",
                         "次の『指摘』は『根拠』と記録から本当に言えるか、厳しく確かめる。根拠の中の取引の番号が指摘と同じ取引を指しているか、"
                         "時刻・値・状態が指摘どおりかを見る。少しでも食い違えば false。JSON だけ: {\"ok\": true/false, \"why\": \"40字以内\"}\n\n"
-                        f"指摘: {p.get('what', '')}\n根拠: {ev}\n\n記録:\n{bundle[:6000]}")
+                        f"指摘: {p.get('what', '')}\n根拠: {ev}\n\n記録:\n{bundle[:3500]}")
         if isinstance(v, dict) and v.get("ok") is True:
             kept.append(p)
     probs = kept

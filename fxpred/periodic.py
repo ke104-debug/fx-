@@ -186,6 +186,12 @@ def review(h: pd.DataFrame, days: int, monthly: bool) -> tuple[str, str]:
             lines += ["", "**夜の復習で何度も出た仮説 (直近4週間)**"] + [f"・{x}" for x in nightly.weekly_hypotheses()]
         except Exception as e:
             print("仮説のまとめのエラー:", e)
+        try:   # 指標・速報で得た分とそれ以外の分 (2026-12-02 利用者の指摘 K013: ニュース・指標の急な動きによる偶然の利益と分けて見る)
+            from . import luck
+            lines += ["", "**指標・速報で得た分とそれ以外の分**"] + [f"・{x}" for x in luck.report(days)]
+        except Exception as e:
+            lines += ["", "**指標・速報で得た分とそれ以外の分**", f"・⚠️ エラーで作れませんでした ({str(e)[:60]})"]
+            print("指標・速報の分け方のエラー:", e)
         try:   # Groq の使い道 (利用者の指示 2026-11-30: 800回をどの仕事にどれだけ使ったか)
             from .org import groq as _gq
             lines += ["", "**Groq の使い道**"] + _gq.usage_report()
