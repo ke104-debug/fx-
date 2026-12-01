@@ -20,7 +20,7 @@ ROOT = os.path.join(os.path.dirname(__file__), "..")
 J = lambda *p: os.path.join(ROOT, *p)
 SNAP = os.getenv("FX_HUNT_STATE", "state/hunt.json")
 APPEND_ONLY = ["signals.csv", "closed.csv", "news_alerts.csv", "org.csv", "boss.csv", "research.csv", "positions_log.csv",
-               "groq_usage.csv", "gemini_usage.csv", "notify_log.csv", "user_views.csv", "diagnoses.csv", "shadow.csv", "rivalry_env.csv"]
+               "groq_usage.csv", "gemini_usage.csv", "notify_log.csv", "user_views.csv", "diagnoses.csv", "shadow.csv", "rivalry_env.csv", "headline_db.csv", "ai_flow.csv"]
 
 
 def _rows(f):
