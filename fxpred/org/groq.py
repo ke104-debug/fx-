@@ -1,7 +1,8 @@
 """Groq (無料枠) を補助のAIとして使う。ルールや重みは変えない (意見を記録・通知に添えるだけ)。
 
 期限: なし (2026-11-30 利用者の指示: 試用期間の期限は撤廃。利用者が停止を指示するまで使い続ける)。
-1日の上限は800回 (DAY_CAP)。使う順番 (2026-11-30 利用者の指示):
+1日の上限 (2026-12-01 利用者の指示): Groq の本当の上限 (モデルごとの1日の上限の合計) の8割を自由に使い、2割は緊急用に残す。
+使う順番 (2026-11-30 利用者の指示):
  1. 急ぎの仕事 (URGENT): ニュース速報・Gemini の失敗時の肩代わり・合図ごとの反対意見など。自分の確保分を超えても、空いている枠からいつでも使える
  2. 既存の定期の仕事 (REGULAR): 相談役・監査の補助・点検の補助など。自分の確保分 (JOBS) まで
  3. 量の多い新しい仕事 (それ以外の仕事名): 1日の切り替わりの前 (UTC 21時〜24時) に、その日の残りの枠だけ。急ぎの仕事の確保分の残りには手を付けない。
@@ -30,9 +31,12 @@ JOBS = {"ニュース速報": 200, "ニュースの読み取り": 40, "反対意
         "調査": 150, "ボスとの会話": 40, "5分監視": 0, "点検の全体の見直し": 24, "流れの見立て": 100}
 URGENT = ("ニュース速報", "ニュースの読み取り", "反対意見", "統括補佐")
 REGULAR = tuple(k for k in JOBS if k not in URGENT)
-DAY_CAP = 800        # 利用者の指示 (2026-11-30): 1日の上限は800回
+# モデルごとの1日の上限 (Groq が返事のヘッダーで知らせる値で上書きする。2026-12-01 に調べた値)
+MODEL_LIMITS = {"openai/gpt-oss-120b": 1000, "qwen/qwen3.8-27b": 1000, "openai/gpt-oss-20b": 1000, "allam-2-7b": 7000}
+FREE_SHARE = 0.8     # 利用者の指示: 8割は自由に使ってよい
+DAY_CAP = int(sum(MODEL_LIMITS.values()) * FREE_SHARE)    # 起動時の目安。実際は _caps() でモデルの上限から計算
 BULK_HOURS = (21, 22, 23)   # (旧) 量の多い仕事の時間帯。2026-12-01 からは下の『ならし』で一日中使う
-EMERGENCY = 150      # 利用者の指示 (2026-12-01): 緊急用の枠。急ぎの仕事 (速報・Gemini の肩代わり・反対意見) のために常に残す
+EMERGENCY = 0        # (旧) 固定の緊急用の枠。2026-12-01 からは本当の上限の2割 (_caps)
 # 量の多い仕事 (3) は、緊急用を除いた枠 (650回) を一日にならして使う: その時刻までに使ってよい量 = 650 × (経過した時間+1)/24。
 # 日付が変わる前の3時間 (UTC 21〜24時) は、緊急用を50回まで減らして残りを使い切る
 BULK_GAP = 3.0       # 量の多い仕事は、呼ぶ間を3秒あける (1分ごとの上限に引っかからないよう)
@@ -110,28 +114,50 @@ def _urgent_left(b) -> int:
     return sum(max(JOBS[j] - b["by"].get(j, 0), 0) for j in URGENT)
 
 
+def _limits(b) -> dict:
+    """モデルごとの1日の上限 (Groq が知らせた値があればそれ)"""
+    lim = dict(MODEL_LIMITS)
+    for m, v in b.get("limits", {}).items():
+        if v.get("limit"):
+            lim[m] = int(v["limit"])
+    return lim
+
+
+def _caps(b) -> tuple[int, int]:
+    """(自由に使える上限 = 本当の上限の8割, 本当の上限)"""
+    tot = sum(_limits(b).values())
+    return int(tot * FREE_SHARE), tot
+
+
+def _model_used(b) -> dict:
+    """今日のモデルごとの使用回数 (journal/groq_usage.csv から)"""
+    try:
+        u = pd.read_csv(USAGE)
+        u = u[(u.outcome == "ok") & (u.time_utc.astype(str).str[:10] == _day())]
+        return u.model.value_counts().to_dict()
+    except Exception:
+        return {}
+
+
 def allowed(job: str) -> bool:
     if not os.getenv("GROQ_API_KEY"):
         return False
     b = _load()
-    if b["count"] >= DAY_CAP:
-        return False
+    free, total = _caps(b)
     t = tier(job)
+    if t == 1:                       # 急ぎの仕事は緊急用の2割も使える
+        return b["count"] < total * 0.98
+    if b["count"] >= free:           # それ以外は8割まで (2割は緊急用に残す)
+        return False
     if t == 2 and b["by"].get(job, 0) >= JOBS.get(job, 0):
         return False
-    if t == 3:
+    if t == 3:                       # 量の多い仕事は、8割を一日にならして使う (朝に使い切らない)
         now = pd.Timestamp.now(tz="UTC")
-        keep = 50 if now.hour in BULK_HOURS else EMERGENCY
-        pace = (DAY_CAP - EMERGENCY) * min(1.0, (now.hour + now.minute / 60 + 1) / 24)
+        pace = free * min(1.0, (now.hour + now.minute / 60 + 1) / 24)
         if now.hour in BULK_HOURS:
-            pace = DAY_CAP - keep
-        if b["count"] >= min(pace, DAY_CAP - keep):
+            pace = free
+        if b["count"] >= pace:
             return False
-    if t == 2 and b["count"] >= DAY_CAP - EMERGENCY:      # 定期の仕事も緊急用には手を付けない
-        return False
-    lim = b.get("limits", {}).get(b.get("model") or "", {})
-    if lim.get("limit") and lim.get("remaining") is not None and lim["remaining"] < 0.2 * lim["limit"]:
-        return False
     return True
 
 
@@ -140,7 +166,7 @@ def status() -> str:
     lim = b.get("limits", {}).get(b.get("model") or "", {})
     left = f"残り {lim.get('remaining')}/{lim.get('limit')}回" if lim.get("limit") else "残り不明"
     return (f"Groq 今日 {b['count']}回 ({(b.get('model') or '-').split('/')[-1]} {left}・失敗 {b.get('errors', 0)}回"
-            + f"・1日の上限 {DAY_CAP}回)")
+            + f"・自由に使える上限 {_caps(b)[0]}回 / 本当の上限 {_caps(b)[1]}回)")
 
 
 def _log(job: str, model: str, outcome: str, remaining=""):
@@ -171,9 +197,13 @@ def call(job: str, prompt: str, as_json=True) -> dict | str | None:
     except Exception as e:
         print("Groq のモデル一覧を取れませんでした:", str(e)[:100])
         ms = [b["model"]] if b.get("model") else []
-    if job in BULK:
-        small = [m for m in ms if any(k in m.lower() for k in ("instant", "8b", "mini", "small", "scout"))]
-        ms = small + [m for m in ms if m not in small]
+    # モデルの選び方 (2026-12-01): 各モデルの1日の上限の8割 (急ぎは98%) を超えたモデルは使わない。
+    # 量の多い仕事は残りの多いモデルから (言語は気にしない: 利用者の指示)。それ以外は賢い順 (最後に使ったモデルを先に)
+    lim, used = _limits(b), _model_used(b)
+    share = 0.98 if tier(job) == 1 else FREE_SHARE
+    ms = [m for m in ms if used.get(m, 0) < lim.get(m, 1000) * share]
+    if tier(job) == 3 or job in BULK:
+        ms.sort(key=lambda m: -(lim.get(m, 1000) - used.get(m, 0)))
     else:
         ms = ([b["model"]] if b.get("model") in ms else []) + ms
     ms = [m for m in ms if m not in _resting(b)]
@@ -249,7 +279,9 @@ def usage_report(days: int = 7) -> list[str]:
     per = ok.groupby(ok.job).size().sort_values(ascending=False)
     daily_peak = ok.groupby(["job", "day"]).size().groupby("job").max()
     tot = ok.groupby("day").size()
-    out = [f"Groq の使い道 (直近{days}日・{nday}日分): 1日平均 {len(ok) / nday:.0f}回 / 上限 {DAY_CAP}回 (緊急用 {EMERGENCY}回を常に残す・最多の日 {tot.max()}回)、失敗 {int((d.outcome != 'ok').sum())}回"]
+    free, total = _caps(_load())
+    out = [f"Groq の使い道 (直近{days}日・{nday}日分): 1日平均 {len(ok) / nday:.0f}回 / 自由に使える上限 {free}回 (本当の上限 {total}回の8割。2割は緊急用)・最多の日 {tot.max()}回、失敗 {int((d.outcome != 'ok').sum())}回"]
+    out.append("・モデル別 (1日平均): " + " / ".join(f"{m.split('/')[-1]} {n / nday:.0f}回" for m, n in ok.model.value_counts().items()))
     if "remaining" in d and pd.to_numeric(d.remaining, errors="coerce").notna().any():
         out.append(f"・Groq が返した今日の残り (最後の記録): {int(pd.to_numeric(d.remaining, errors='coerce').dropna().iat[-1])}回")
     names = {1: "急ぎ", 2: "定期", 3: "量の多い新しい仕事"}
@@ -258,5 +290,5 @@ def usage_report(days: int = 7) -> list[str]:
         peak = int(daily_peak.get(job, 0))
         sug = int(round(peak * 1.2 + 1))
         note = "" if cap is None else (f"・確保 {cap}回 → 提案 {sug}回" if abs(sug - cap) >= max(5, 0.3 * cap) else f"・確保 {cap}回")
-        out.append(f"・{job} ({names[tier(job)]}): 1日平均 {n / nday:.0f}回 (枠の {n / nday / DAY_CAP:.0%})・最多の日 {peak}回{note}")
+        out.append(f"・{job} ({names[tier(job)]}): 1日平均 {n / nday:.0f}回 (枠の {n / nday / free:.0%})・最多の日 {peak}回{note}")
     return out
