@@ -49,8 +49,13 @@ def load() -> list[dict]:
                     d = json.loads(r["data"])
                     if d.get("expire", 0) > time.time():
                         ps.append(d); have.add(r["id"])
-                        if d.get("key") == "U" and r["id"] not in RESTORED:
+                        # 登録から15分以内 = 5分監視が新しい登録を初めて拾っただけ (同時の保存で一覧が上書きされても、次の回に必ずここで入る)。
+                        # 警報はそれより古い取引が消えていた時だけ (2026-12-01 20:26 の警報は、20:19 の登録を初めて拾った時の誤報だった)
+                        fresh = time.time() - float(d.get("opened", 0)) < 15 * 60
+                        if d.get("key") == "U" and r["id"] not in RESTORED and not fresh:
                             RESTORED.append(r["id"])
+                        elif fresh:
+                            print(f"新しく登録された取引を見張りに入れた: {r['id']}")
                         else:
                             print(f"見張りの一覧から消えていた取引を戻した: {r['id']}")
             ps = [p for p in ps if p["id"] not in closed_ids]
