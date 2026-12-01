@@ -5,6 +5,7 @@ import os
 
 import numpy as np
 import pandas as pd
+from fxpred import jlog as _jlog   # 記録は最後に足すだけ (前の行に触らない)
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 J = os.path.join(ROOT, "journal")
@@ -117,7 +118,7 @@ def run(h: pd.DataFrame, now=None) -> dict:
         row = {"date": res["date"], "facts": " | ".join(facts), "good": " | ".join(good), "bad": " | ".join(bad), "ai": res.get("ai", "")}
         old = pd.read_csv(p) if os.path.exists(p) else pd.DataFrame()
         if not len(old) or res["date"] not in set(old.date.astype(str)):
-            pd.concat([old, pd.DataFrame([row])]).to_csv(p, index=False)
+            _jlog.append(p, pd.DataFrame([row]))
     except Exception:
         pass
     return res

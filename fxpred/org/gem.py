@@ -12,6 +12,7 @@ import os
 import time
 
 import pandas as pd
+from fxpred import jlog as _jlog   # 記録は最後に足すだけ (前の行に触らない)
 
 
 def _append(path, df):
@@ -19,7 +20,7 @@ def _append(path, df):
     if os.path.exists(path):
         old = pd.read_csv(path)
         if list(old.columns) != list(df.columns):
-            pd.concat([old, df], ignore_index=True).to_csv(path, index=False)
+            _jlog.append(path, df)
             return
     df.to_csv(path, mode="a", header=not os.path.exists(path), index=False)
 

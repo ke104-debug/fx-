@@ -11,6 +11,7 @@ import pandas as pd
 
 from . import analysts as an, data as dt
 from .. import specialists as sp
+from fxpred import jlog as _jlog   # 記録は最後に足すだけ (前の行に触らない)
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 W_PATH = os.path.join(ROOT, "config", "org_weights.json")
@@ -427,7 +428,7 @@ def log(h: pd.DataFrame) -> dict:
         old = pd.read_csv(LOG)
         if row["time_utc"] in set(old.time_utc):
             return res
-        pd.concat([old, pd.DataFrame([row])]).to_csv(LOG, index=False)
+        _jlog.append(LOG, pd.DataFrame([row]))
     else:
         pd.DataFrame([row]).to_csv(LOG, index=False)
     return res

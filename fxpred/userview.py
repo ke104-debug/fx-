@@ -5,6 +5,7 @@
 import os
 
 import pandas as pd
+from fxpred import jlog as _jlog   # 記録は最後に足すだけ (前の行に触らない)
 
 PATH = os.path.join(os.path.dirname(__file__), "..", "journal", "user_views.csv")
 COLS = ["time_utc", "bias", "upper", "lower", "price", "scenario", "source"]
@@ -15,7 +16,7 @@ def add(bias: str, upper: float | None, lower: float | None, scenario: str, pric
     row = {"time_utc": f"{t:%Y-%m-%d %H:%M}", "bias": bias, "upper": upper, "lower": lower, "price": price,
            "scenario": scenario[:300], "source": source}
     old = pd.read_csv(PATH) if os.path.exists(PATH) else pd.DataFrame(columns=COLS)
-    pd.concat([old, pd.DataFrame([row])]).to_csv(PATH, index=False)
+    _jlog.append(PATH, pd.DataFrame([row]))
     return row
 
 

@@ -8,6 +8,7 @@ import os
 
 import numpy as np
 import pandas as pd
+from fxpred import jlog as _jlog   # 記録は最後に足すだけ (前の行に触らない)
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 LOG = os.path.join(ROOT, "journal", "ai_flow.csv")
@@ -45,7 +46,7 @@ def record(st: dict, d: pd.DataFrame, now: pd.Timestamp, dry=False) -> None:
            "view": str(r.get("見立て", ""))[:6], "conf": r.get("確信", ""), "reason": str(r.get("理由", ""))[:60].replace(",", " "), "result": ""}
     old = pd.read_csv(LOG) if os.path.exists(LOG) else pd.DataFrame()
     os.makedirs(os.path.dirname(LOG), exist_ok=True)
-    pd.concat([old, pd.DataFrame([row])]).to_csv(LOG, index=False)
+    _jlog.append(LOG, pd.DataFrame([row]))
 
 
 def score(d: pd.DataFrame | None = None) -> list[str]:

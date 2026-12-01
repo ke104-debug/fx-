@@ -6,6 +6,7 @@ import json
 import os
 
 import pandas as pd
+from fxpred import jlog as _jlog   # 記録は最後に足すだけ (前の行に触らない)
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 J = lambda *p: os.path.join(ROOT, *p)
@@ -68,7 +69,7 @@ def ask(question: str, asker: str = "利用者", req: str = "") -> str:
     row = {"time_utc": f"{pd.Timestamp.now(tz='UTC'):%Y-%m-%d %H:%M}", "asker": asker, "question": question[:300],
            "answer": ans[:1500], "ai": who, "req": req[:40]}
     old = pd.read_csv(LOG, dtype=str) if os.path.exists(LOG) else pd.DataFrame()
-    pd.concat([old, pd.DataFrame([row])]).to_csv(LOG, index=False)
+    _jlog.append(LOG, pd.DataFrame([row]))
     return f"ボスAI ({who}): {ans}"
 
 

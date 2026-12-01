@@ -7,6 +7,7 @@ import os
 import time
 
 import pandas as pd
+from fxpred import jlog as _jlog   # 記録は最後に足すだけ (前の行に触らない)
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 LOG = os.path.join(ROOT, "journal", "news_alerts.csv")
@@ -75,7 +76,7 @@ def classify_queue(st: dict, batch: int = 12, max_calls: int = 2) -> int:
             rows.append({"time_utc": x["t"], "title": x["title"], "query": x["q"], **{k: it.get(k, "") for k in ("種類", "時期", "主体", "話題", "重要度", "影響", "通貨")}})
         if rows:
             old = pd.read_csv(HL_DB) if os.path.exists(HL_DB) else pd.DataFrame()
-            pd.concat([old, pd.DataFrame(rows)]).to_csv(HL_DB, index=False)
+            _jlog.append(HL_DB, pd.DataFrame(rows))
         del q_[:batch]
         n += 1
     return n
@@ -139,7 +140,7 @@ def check(st: dict, price: float, now_epoch: int, window_min: int = 40, weekend:
     if rows:
         old = pd.read_csv(LOG) if os.path.exists(LOG) else pd.DataFrame()
         os.makedirs(os.path.dirname(LOG), exist_ok=True)
-        pd.concat([old, pd.DataFrame(rows)]).to_csv(LOG, index=False)
+        _jlog.append(LOG, pd.DataFrame(rows))
     return out[:3]
 
 

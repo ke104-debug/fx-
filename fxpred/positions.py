@@ -4,6 +4,7 @@
 import json
 import os
 import time
+from fxpred import jlog as _jlog   # 記録は最後に足すだけ (前の行に触らない)
 
 PATH = os.path.join(os.path.dirname(__file__), "..", "journal", "positions.json")
 CLOSED = os.path.join(os.path.dirname(__file__), "..", "journal", "closed.csv")
@@ -105,7 +106,7 @@ def _record(p, px, why, t):
            "result": why, "opened": time.strftime("%Y-%m-%d %H:%M", time.gmtime(p["opened"])), "closed": time.strftime("%Y-%m-%d %H:%M", time.gmtime(t)),
            "risk_pips": round((p.get("risk0") or p.get("risk") or abs(p["entry"] - p["stop"])) * 100, 1)}
     old = _pd.read_csv(CLOSED) if os.path.exists(CLOSED) else _pd.DataFrame()
-    _pd.concat([old, _pd.DataFrame([row])]).to_csv(CLOSED, index=False)
+    _jlog.append(CLOSED, _pd.DataFrame([row]))
     try:
         _u_register("close", {**p, "closed_utc": row["closed"], "result": row["result"]})   # 書いた時刻と別に、実際の決済の時刻を残す
     except Exception as e:
