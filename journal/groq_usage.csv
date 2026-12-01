@@ -915,3 +915,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-01 23:20,調査,2,qwen/qwen3.8-27b,ok,994
 2026-12-01 23:20,調査,2,qwen/qwen3.8-27b,ok,993
 2026-12-01 23:20,調査,2,qwen/qwen3.8-27b,ok,992
+2026-12-01 23:20,見出しの分類,3,qwen/qwen3.8-27b,ok,991
