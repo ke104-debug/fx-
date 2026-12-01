@@ -1,0 +1,16 @@
+name: Groq の上限を調べる
+# 使えるモデルと、モデルごとの1日の上限を調べる (手動。各モデルに1回だけ短く呼ぶ)
+on:
+  workflow_dispatch: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: python tools/groq_limits.py
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
