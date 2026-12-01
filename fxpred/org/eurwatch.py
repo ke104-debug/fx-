@@ -14,6 +14,7 @@ import os
 
 import numpy as np
 import pandas as pd
+from fxpred import jlog as _jlog   # 記録は最後に足すだけ (前の行に触らない)
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 LOG = os.path.join(ROOT, "journal", "eur_shadow.csv")
@@ -99,7 +100,7 @@ def run(dry=False) -> list[dict]:
                      "atr": round(a, 5), "result_r": ""})
     if rows and not dry:
         os.makedirs(os.path.dirname(LOG), exist_ok=True)
-        pd.concat([old, pd.DataFrame(rows)]).to_csv(LOG, index=False)
+        _jlog.append(LOG, pd.DataFrame(rows))
     return rows
 
 

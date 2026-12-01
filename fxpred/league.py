@@ -7,6 +7,7 @@ import os
 
 import numpy as np
 import pandas as pd
+from fxpred import jlog as _jlog   # 記録は最後に足すだけ (前の行に触らない)
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 LOG = os.path.join(ROOT, "journal", "league.csv")
@@ -63,7 +64,7 @@ def record(d: pd.DataFrame, now: pd.Timestamp):
             rows = [r for r in rows if (r["time_utc"], r["org"]) not in have]
         if rows:
             os.makedirs(os.path.dirname(LOG), exist_ok=True)
-            pd.concat([old, pd.DataFrame(rows)]).to_csv(LOG, index=False)
+            _jlog.append(LOG, pd.DataFrame(rows))
     return rows
 
 

@@ -12,6 +12,7 @@ import os
 
 import numpy as np
 import pandas as pd
+from fxpred import jlog as _jlog   # 記録は最後に足すだけ (前の行に触らない)
 
 
 def _append(path, df):
@@ -19,7 +20,7 @@ def _append(path, df):
     if os.path.exists(path):
         old = pd.read_csv(path)
         if list(old.columns) != list(df.columns):
-            pd.concat([old, df], ignore_index=True).to_csv(path, index=False)
+            _jlog.append(path, df)
             return
     df.to_csv(path, mode="a", header=not os.path.exists(path), index=False)
 
@@ -146,7 +147,7 @@ def run(h: pd.DataFrame, now=None) -> dict:
     old = _read("nightly_review.csv")
     if not len(old) or day not in set(old.date.astype(str)):
         os.makedirs(J, exist_ok=True)
-        pd.concat([old, pd.DataFrame([row])]).to_csv(REVIEW, index=False)
+        _jlog.append(REVIEW, pd.DataFrame([row]))
         hy = [{"date": day, "by": who, "hypothesis": str(x)[:150]} for who, r in (("Gemini", out["gemini"]), ("Groq", out["groq"]))
               for x in (r.get("仮説") or []) if str(x).strip()]
         if hy:

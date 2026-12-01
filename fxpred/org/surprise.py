@@ -6,6 +6,7 @@ import os
 
 import numpy as np
 import pandas as pd
+from fxpred import jlog as _jlog   # 記録は最後に足すだけ (前の行に触らない)
 
 PATH = os.path.join(os.path.dirname(__file__), "..", "..", "journal", "events.csv")
 
@@ -46,7 +47,7 @@ def record(now=None) -> list[dict]:
         rows.append(row)
     if rows:
         os.makedirs(os.path.dirname(PATH), exist_ok=True)
-        pd.concat([old, pd.DataFrame(rows)]).to_csv(PATH, index=False)
+        _jlog.append(PATH, pd.DataFrame(rows))
     return rows
 
 

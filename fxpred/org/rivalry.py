@@ -10,6 +10,7 @@ import os
 
 import numpy as np
 import pandas as pd
+from fxpred import jlog as _jlog   # 記録は最後に足すだけ (前の行に触らない)
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 J = lambda *p: os.path.join(ROOT, *p)
@@ -26,7 +27,7 @@ def record_env(key: str, t: pd.Timestamp, d: pd.DataFrame, state: str) -> None:
     atr_rank = float(d.atr.rank(pct=True).iat[-1])                                                        # 60日の中での値幅の位置
     row = {"key": key, "opened": f"{t:%Y-%m-%d %H:%M}", "state": state, "er3d": round(er, 3), "atr_rank": round(atr_rank, 2)}
     old = pd.read_csv(ENV) if os.path.exists(ENV) else pd.DataFrame()
-    pd.concat([old, pd.DataFrame([row])]).to_csv(ENV, index=False)
+    _jlog.append(ENV, pd.DataFrame([row]))
 
 
 def trades() -> pd.DataFrame:

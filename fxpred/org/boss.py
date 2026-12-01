@@ -14,6 +14,7 @@ import os
 
 import numpy as np
 import pandas as pd
+from fxpred import jlog as _jlog   # 記録は最後に足すだけ (前の行に触らない)
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 LOG = os.path.join(ROOT, "journal", "boss.csv")
@@ -115,7 +116,7 @@ def log(b: dict, res: dict):
     if len(old) and (old.time_utc == row["time_utc"]).any():
         return
     os.makedirs(os.path.dirname(LOG), exist_ok=True)
-    pd.concat([old, pd.DataFrame([row])]).to_csv(LOG, index=False)
+    _jlog.append(LOG, pd.DataFrame([row]))
 
 
 # ---------------------------------------------------------------- 未解決の問題の管理 (2026-11-27 利用者の指摘 K006)
