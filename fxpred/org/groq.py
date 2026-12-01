@@ -31,7 +31,10 @@ JOBS = {"ニュース速報": 200, "ニュースの読み取り": 40, "反対意
 URGENT = ("ニュース速報", "ニュースの読み取り", "反対意見", "統括補佐")
 REGULAR = tuple(k for k in JOBS if k not in URGENT)
 DAY_CAP = 800        # 利用者の指示 (2026-11-30): 1日の上限は800回
-BULK_HOURS = (21, 22, 23)   # 量の多い新しい仕事は、1日の切り替わり (UTC 0時) の前だけ
+BULK_HOURS = (21, 22, 23)   # (旧) 量の多い仕事の時間帯。2026-12-01 からは下の『ならし』で一日中使う
+EMERGENCY = 150      # 利用者の指示 (2026-12-01): 緊急用の枠。急ぎの仕事 (速報・Gemini の肩代わり・反対意見) のために常に残す
+# 量の多い仕事 (3) は、緊急用を除いた枠 (650回) を一日にならして使う: その時刻までに使ってよい量 = 650 × (経過した時間+1)/24。
+# 日付が変わる前の3時間 (UTC 21〜24時) は、緊急用を50回まで減らして残りを使い切る
 BULK_GAP = 3.0       # 量の多い仕事は、呼ぶ間を3秒あける (1分ごとの上限に引っかからないよう)
 
 
@@ -117,10 +120,15 @@ def allowed(job: str) -> bool:
     if t == 2 and b["by"].get(job, 0) >= JOBS.get(job, 0):
         return False
     if t == 3:
-        if pd.Timestamp.now(tz="UTC").hour not in BULK_HOURS:
+        now = pd.Timestamp.now(tz="UTC")
+        keep = 50 if now.hour in BULK_HOURS else EMERGENCY
+        pace = (DAY_CAP - EMERGENCY) * min(1.0, (now.hour + now.minute / 60 + 1) / 24)
+        if now.hour in BULK_HOURS:
+            pace = DAY_CAP - keep
+        if b["count"] >= min(pace, DAY_CAP - keep):
             return False
-        if b["count"] + _urgent_left(b) >= DAY_CAP:
-            return False
+    if t == 2 and b["count"] >= DAY_CAP - EMERGENCY:      # 定期の仕事も緊急用には手を付けない
+        return False
     lim = b.get("limits", {}).get(b.get("model") or "", {})
     if lim.get("limit") and lim.get("remaining") is not None and lim["remaining"] < 0.2 * lim["limit"]:
         return False
@@ -135,15 +143,15 @@ def status() -> str:
             + f"・1日の上限 {DAY_CAP}回)")
 
 
-def _log(job: str, model: str, outcome: str):
+def _log(job: str, model: str, outcome: str, remaining=""):
     """仕事ごとの使用の記録 (週次の見直しで800回の使い道を報告する)"""
     try:
         new = not os.path.exists(USAGE)
         os.makedirs(os.path.dirname(USAGE), exist_ok=True)
         with open(USAGE, "a") as f:
             if new:
-                f.write("time_utc,job,tier,model,outcome\n")
-            f.write(f"{pd.Timestamp.now(tz='UTC'):%Y-%m-%d %H:%M},{job},{tier(job)},{model.replace(',', ' ')},{outcome}\n")
+                f.write("time_utc,job,tier,model,outcome,remaining\n")
+            f.write(f"{pd.Timestamp.now(tz='UTC'):%Y-%m-%d %H:%M},{job},{tier(job)},{model.replace(',', ' ')},{outcome},{remaining}\n")
     except Exception as e:
         print("Groq の使用の記録に失敗:", e)
 
@@ -191,7 +199,7 @@ def call(job: str, prompt: str, as_json=True) -> dict | str | None:
             except Exception:
                 pass
             _save(b)
-            _log(job, m, "ok")
+            _log(job, m, "ok", b.get("limits", {}).get(m, {}).get("remaining", ""))   # Groq が返す、そのモデルの今日の残り
             return json.loads(txt) if as_json else txt.strip()
         except urllib.error.HTTPError as e:
             if e.code == 429:
@@ -241,7 +249,9 @@ def usage_report(days: int = 7) -> list[str]:
     per = ok.groupby(ok.job).size().sort_values(ascending=False)
     daily_peak = ok.groupby(["job", "day"]).size().groupby("job").max()
     tot = ok.groupby("day").size()
-    out = [f"Groq の使い道 (直近{days}日・{nday}日分): 1日平均 {len(ok) / nday:.0f}回 / 上限 {DAY_CAP}回 (最多の日 {tot.max()}回)、失敗 {int((d.outcome != 'ok').sum())}回"]
+    out = [f"Groq の使い道 (直近{days}日・{nday}日分): 1日平均 {len(ok) / nday:.0f}回 / 上限 {DAY_CAP}回 (緊急用 {EMERGENCY}回を常に残す・最多の日 {tot.max()}回)、失敗 {int((d.outcome != 'ok').sum())}回"]
+    if "remaining" in d and pd.to_numeric(d.remaining, errors="coerce").notna().any():
+        out.append(f"・Groq が返した今日の残り (最後の記録): {int(pd.to_numeric(d.remaining, errors='coerce').dropna().iat[-1])}回")
     names = {1: "急ぎ", 2: "定期", 3: "量の多い新しい仕事"}
     for job, n in per.items():
         cap = JOBS.get(job)

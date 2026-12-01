@@ -136,7 +136,7 @@ def _tail(f, n=15, since_h=24):
 
 
 def c_ai_review(h=None):
-    """AI の全体の見直し (毎晩): 決まった項目ではなく、矛盾・抜け・止まり・おかしな数字を探す。根拠の無い指摘は捨てる"""
+    """AI の全体の見直し (毎時): 決まった項目ではなく、矛盾・抜け・止まり・おかしな数字を探す。根拠の無い指摘は捨てる"""
     from .org import groq
     from . import positions
     raw = json.load(open(positions.PATH)) if os.path.exists(positions.PATH) else []
@@ -158,5 +158,21 @@ def c_ai_review(h=None):
     if r is None:
         return False, "AI の全体の見直しを呼べなかった (Groq・Gemini とも)"
     probs = [p for p in (r.get("problems", []) if isinstance(r, dict) else []) if str(p.get("evidence", "")).strip()]
+    # 2026-12-01 ボスの台帳: 『決済済みの TL が見張りに残る』と言いながら、根拠に挙げた見張りの取引は別の TF だった (誤検知)。
+    # → ① 根拠に書いた取引の番号・値が記録に実在するか機械で確かめる ② 別の AI の呼び出しで、指摘が根拠と食い違っていないか確かめ直す
+    import re as _re
+    kept = []
+    for p in probs[:6]:
+        ev = str(p.get("evidence", ""))
+        ids = _re.findall(r"[A-Z]{1,3}-\d{9,}", ev)
+        if any(i not in bundle for i in ids):
+            continue                                  # 記録に無い番号を根拠にしている
+        v, _ = groq.ask("点検の全体の見直し",
+                        "次の『指摘』は『根拠』と記録から本当に言えるか、厳しく確かめる。根拠の中の取引の番号が指摘と同じ取引を指しているか、"
+                        "時刻・値・状態が指摘どおりかを見る。少しでも食い違えば false。JSON だけ: {\"ok\": true/false, \"why\": \"40字以内\"}\n\n"
+                        f"指摘: {p.get('what', '')}\n根拠: {ev}\n\n記録:\n{bundle[:6000]}")
+        if isinstance(v, dict) and v.get("ok") is True:
+            kept.append(p)
+    probs = kept
     return not probs, (" / ".join(f"要確認 (AI {who}): {p.get('what', '')} [根拠 {p.get('evidence', '')}]" for p in probs[:4])
                        or f"AI ({who}) の全体の見直しで矛盾・抜けは見つからず")

@@ -47,6 +47,40 @@ def _topic_note(st: dict, now: pd.Timestamp) -> str:
             + "\n".join(f"- {t['topic']} ({t['summary']})" for t in tp[-15:]) + "\n\n")
 
 
+HL_DB = os.path.join(ROOT, "journal", "headline_db.csv")
+
+
+def classify_queue(st: dict, batch: int = 12, max_calls: int = 2) -> int:
+    """見出しの分類 (Groq の量の多い仕事。2026-12-01 利用者の指示: 緊急用を残して枠をできる限り使う)。
+    見た見出しを全部、指標・ニュースへの反応の研究 (組織4) や通貨の強弱 (組織7) に使える形に分けて journal/headline_db.csv に残す。
+    通知・売買には使わない。枠の『ならし』で止められたら、順番待ちに残して次の回に回す"""
+    from .org import groq
+    n = 0
+    q_ = st.get("hl_queue", [])
+    while q_ and n < max_calls and groq.allowed("見出しの分類"):
+        part = q_[:batch]
+        r = groq.call("見出しの分類", "ドル円に関係する見出しを1つずつ分類する。見出しに書かれていることだけを使う。JSON だけ: "
+                      '{"items": [{"no": 番号, "種類": "速報|解説|予定|過去|コラム", "時期": "今日|昨日|数日前|それ以前|不明", '
+                      '"主体": "日銀|FRB|財務省|日本政府|米政府|市場|企業|海外|その他", "話題": "20字以内", "重要度": 0〜3, '
+                      '"影響": -2〜2 (ドル円が上がる=+), "通貨": "円|ドル|両方|他"}]}\n\n'
+                      + "\n".join(f"{i + 1}. {x['title']}" for i, x in enumerate(part)))
+        if not isinstance(r, dict):
+            break
+        rows = []
+        for it in r.get("items", []):
+            try:
+                x = part[int(it.get("no", 0)) - 1]
+            except Exception:
+                continue
+            rows.append({"time_utc": x["t"], "title": x["title"], "query": x["q"], **{k: it.get(k, "") for k in ("種類", "時期", "主体", "話題", "重要度", "影響", "通貨")}})
+        if rows:
+            old = pd.read_csv(HL_DB) if os.path.exists(HL_DB) else pd.DataFrame()
+            pd.concat([old, pd.DataFrame(rows)]).to_csv(HL_DB, index=False)
+        del q_[:batch]
+        n += 1
+    return n
+
+
 def check(st: dict, price: float, now_epoch: int, window_min: int = 40, weekend: bool = False) -> list[tuple[str, str, int]]:
     from . import specialists as sp
     seen = set(st.get("news_seen", []))
@@ -58,9 +92,16 @@ def check(st: dict, price: float, now_epoch: int, window_min: int = 40, weekend:
             if k in seen:
                 continue
             seen.add(k)
+            q_ = st.setdefault("hl_queue", [])            # 見出しの分類 (量の多い仕事) の順番待ち: 新しく見た見出しは全部
+            q_.append({"t": f"{x['time']:%Y-%m-%d %H:%M}", "title": x["title"][:150], "q": q})
             if now - x["time"] <= pd.Timedelta(minutes=window_min):
                 fresh.append(x)
     st["news_seen"] = list(seen)[-400:]
+    st["hl_queue"] = st.get("hl_queue", [])[-200:]
+    try:
+        classify_queue(st)
+    except Exception as e:
+        print("見出しの分類の失敗:", e)
     if not fresh or not st.get("news_primed"):
         st["news_primed"] = True          # 初回は今ある見出しを覚えるだけ (古いものを速報にしない)
         return []
