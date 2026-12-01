@@ -127,8 +127,16 @@ def run(h: pd.DataFrame, now=None) -> dict:
     out = {"date": day, "facts": F}
     try:
         from .org import gem, groq
-        g = gem.call("夜の復習", PROMPT + "\n".join(F))
         q = groq.call("夜の復習", PROMPT + "\n".join(F))
+        # 2026-12-01 ボスの台帳『実行ログのエラー』: Gemini が一時的に混雑 (503) すると1回で諦めて失敗を記録していた。
+        # 1日1回の仕事なので、90秒待って1回だけやり直す。それでもだめで Groq の答えがあれば、Groq の仮説だけで続ける (失敗にしない)
+        g = gem.call("夜の復習", PROMPT + "\n".join(F), quiet=True)
+        if g is None:
+            import time as _t
+            _t.sleep(90)
+            g = gem.call("夜の復習", PROMPT + "\n".join(F), quiet=isinstance(q, dict))
+            if g is None and isinstance(q, dict):
+                print("夜の復習: Gemini は混雑が続いたため、今夜は Groq の仮説だけで続ける")
         out["gemini"], out["groq"] = (g if isinstance(g, dict) else {}), (q if isinstance(q, dict) else {})
     except Exception as e:
         print("夜の復習の AI のエラー:", e)

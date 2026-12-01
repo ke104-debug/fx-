@@ -226,7 +226,7 @@ def status() -> str:
             + (" (無料枠の上限に達したため停止中)" if b.get("blocked") else ""))
 
 
-def call(job: str, prompt: str, as_json=True, temperature=0.2) -> dict | str | None:
+def call(job: str, prompt: str, as_json=True, temperature=0.2, quiet=False) -> dict | str | None:
     """Gemini に1回たずねる。無料枠の管理を通し、呼べなければ None"""
     if not allowed(job):
         print(f"Gemini ({job}) は無料枠の管理で見送り: {status()}")
@@ -273,6 +273,9 @@ def call(job: str, prompt: str, as_json=True, temperature=0.2) -> dict | str | N
                 exhausted(m)          # このモデルは今日の枠を使い切った → 次のモデルへ (1分の上限なら次の回に回す)
             errs.append(f"{m.split('/')[-1]}: {str(e)[:80]}")
             continue
-    print(f"Gemini ({job}) を呼べませんでした:", " / ".join(errs) or "候補のモデルなし")
+    if quiet:   # 呼ぶ側がやり直す・代わりを用意する時は、失敗の記録 (点検部隊が数える) を出さない
+        print(f"Gemini ({job}) は今回だめ (呼ぶ側でやり直す):", " / ".join(errs) or "候補のモデルなし")
+    else:
+        print(f"Gemini ({job}) を呼べませんでした:", " / ".join(errs) or "候補のモデルなし")
     note(job, ok=False, quota=not usable(cands))     # 全部のモデルが使い切った時だけ、その日は止める
     return None
