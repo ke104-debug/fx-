@@ -141,6 +141,9 @@ def c_ai_review(h=None):
     from . import positions
     raw = json.load(open(positions.PATH)) if os.path.exists(positions.PATH) else []
     bundle = "\n\n".join([
+        "## 記録の約束 (誤検知を防ぐ)\n- positions_log.csv の time_utc は『書いた時刻』。実際の決済の時刻は closed.csv の closed (と close の closed_utc)。"
+        "12/01 08:43 の TL-1796092200・TLB-1796092200 の close は、見張りから消えた取引 (M023) を後から閉じた記録で、実際の決済は 04:07\n"
+        "- groq_usage.csv の remaining 列は 12/01 に追加 (古い行は空)",
         "## 直近24時間に送った通知 (notify_log.csv)", _tail("notify_log.csv", 40),
         "## 直近24時間の合図 (signals.csv)", _tail("signals.csv"),
         "## 見張り中の取引 (positions.json)", json.dumps(raw, ensure_ascii=False)[:2000],

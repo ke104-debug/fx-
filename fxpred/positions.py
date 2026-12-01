@@ -107,7 +107,7 @@ def _record(p, px, why, t):
     old = _pd.read_csv(CLOSED) if os.path.exists(CLOSED) else _pd.DataFrame()
     _pd.concat([old, _pd.DataFrame([row])]).to_csv(CLOSED, index=False)
     try:
-        _u_register("close", p)
+        _u_register("close", {**p, "closed_utc": row["closed"], "result": row["result"]})   # 書いた時刻と別に、実際の決済の時刻を残す
     except Exception as e:
         print("取引の決済の記録に失敗:", e)
 
