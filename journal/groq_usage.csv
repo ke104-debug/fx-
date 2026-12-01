@@ -144,3 +144,10 @@ time_utc,job,tier,model,outcome
 2026-12-01 09:01,流れの見立て,2,qwen/qwen3.8-27b,ok
 2026-12-01 09:06,ニュース速報,1,qwen/qwen3.8-27b,ok
 2026-12-01 09:16,流れの見立て,2,qwen/qwen3.8-27b,ok
+2026-12-01 09:19,点検の全体の見直し,2,qwen/qwen3.8-27b,ok
+2026-12-01 09:19,ニュースの読み取り,1,openai/gpt-oss-120b,ok
+2026-12-01 09:19,調査,2,openai/gpt-oss-120b,ok
+2026-12-01 09:19,調査,2,openai/gpt-oss-120b,ok
+2026-12-01 09:20,調査,2,qwen/qwen3.8-27b,ok
+2026-12-01 09:20,調査,2,qwen/qwen3.8-27b,ok
+2026-12-01 09:20,調査,2,qwen/qwen3.8-27b,ok
