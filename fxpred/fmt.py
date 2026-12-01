@@ -76,7 +76,21 @@ def signal(side: int, entry: float, stop: float, target: float | None, conf: int
     # 信頼度 = その作戦の23年の勝率 (2026-11-27 K003: 以前の点数は2.8年のデータで決めた配点で、テクニカルを予想に使っていた)
     ss = _stats(key) if key else None
     conf_note = ""
+    conf_word = "信頼度"
+    ev_line = None
+    src = None
     if ss:
+        src = ((ss.get("states") or {}).get(state) if state else None) or ss
+    if src and "nolose" in src:
+        # 2026-12-01 利用者の指示 (1+2): 勝率は低く出るが、損切りを建値に上げるので『負けない割合』と『1回平均の期待値』で示す
+        conf_word = "負けない割合"
+        conf = int(round(src["nolose"] * 100))
+        sp = abs(entry - stop) * 100
+        conf_note = (f"（勝ち {src['win']:.0%}・建値付近で終わる {src['nolose'] - src['win']:.0%}・損切り {src['lose']:.0%}。"
+                     f"{src.get('label', '23年')}の23年 {src['n']}回、作る期間 {src['nolose_build']:.0%}・確かめる期間 {src['nolose_check']:.0%}）")
+        ev_line = (f"**期待値　: 1回平均 {src['R']:+.2f}R**（今回の損切り幅 {sp:.0f}pips なら 約 {src['R'] * sp:+.1f}pips。"
+                   f"勝つ時は平均 {src['winR']:+.1f}R = 約 {src['winR'] * sp:+.0f}pips で、小さい損を取り返す形）")
+    elif ss:
         sub = (ss.get("states") or {}).get(state) if state else None   # 状態ごとの成績がある作戦は、その状態の勝率 (K009)
         if sub:
             conf = int(round(sub["win"] * 100))
@@ -92,7 +106,7 @@ def signal(side: int, entry: float, stop: float, target: float | None, conf: int
     if no_trade:
         title = f"⚪ 見送り推奨 USD/JPY ({word}の条件は成立)"
     else:
-        title = f"{org_label(key)}{mark} {word} USD/JPY 信頼度 {conf}%"
+        title = f"{org_label(key)}{mark} {word} USD/JPY {conf_word} {conf}%"
     lo, hi = sorted((entry - 0.05, entry + 0.05))
     rr = abs(target - entry) / max(abs(entry - stop), 1e-9)
     lines = [
@@ -100,7 +114,8 @@ def signal(side: int, entry: float, stop: float, target: float | None, conf: int
         f"**エントリー: {lo:.2f} 〜 {hi:.2f}**",
         f"**損切り　: {stop:.2f}**（{pips(entry, stop, side):+d} pips）",
         (f"**利確　　: 置かない (伸ばす)**" if key in ("S", "TF", "TL", "TLB") else f"**利確　　: {target:.2f}**（{pips(entry, target, side):+d} pips）"),
-        f"**信頼度　: {conf}%**　損益比 1 : {rr:.1f}" + conf_note,
+        (f"**負けない割合: {conf}%**" + conf_note) if ev_line else (f"**信頼度　: {conf}%**　損益比 1 : {rr:.1f}" + conf_note),
+        *([ev_line] if ev_line else []),
         f"**遅れた時: {entry + side * max(0.05, 0.3 * abs(entry - stop)):.2f} より不利なら入らない**（通知から60分を過ぎたら見送り）",
         "━━━━━━━━━━",
     ]
