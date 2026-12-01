@@ -116,3 +116,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-01 07:49,2026-12-01 07:40,米銀がFRBから650億ドルを借り入れ、資金調達圧力が高まる,2,1,米銀がFRBから650億ドル借り入れ、資金調達圧力高まる,159.775,Groq,速報,今日,米銀FRB借り入れ急増,False
 2026-12-01 08:04,2026-12-01 07:49,ドル円が１５９．６０付近へと一時下落、日銀１２月利上げ公算大との報道で＝ロンドン為替 -,2,-1,日銀12月利上げ公算大報道でドル円159.60円へ下落,159.764,Groq,速報,今日,日銀12月利上げ公算大報道,False
 2026-12-01 13:46,2026-12-01 13:37,BlackRock turns bullish on US equities for 2027 with AI adoption boosting earnings outlook,3,0,BlackRockが2027年のUSエコノベリストをお手伝うことを述べ、AIの活用が経済性的な積み上がりのお手伝う,159.874,Groq,速報,不明,,True
+2026-12-01 16:06,2026-12-01 16:02,Treasury yields above 5% as ISM data keeps Fed hike bets alive,1,1,ISM指数が公表され、米国債利回りが5%超え、ドル円上昇期待,160.325,Groq,速報,今日,ISMデータ,False
