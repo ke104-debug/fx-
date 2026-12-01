@@ -120,3 +120,6 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-01 16:53,2026-12-01 16:25,"米国10月の求人件数が773万9,000件と約2年半ぶり高水準、解雇は底打ちでFRBの追加利上げに道筋",2,1,10月求人件数高水準、解雇底打ちで利上げ期待,160.413,Groq,速報,今日,10月求人件数,False
 2026-12-01 23:15,2026-12-01 23:00,植田総裁講演、12月利上げ示唆だけじゃない「これからが正念場」の重さ（愛宕伸康）,3,-1,植田総裁が12月利上げ示唆、円高期待,160.764,Groq,速報,今日,植田総裁講演,True
 2026-12-01 23:15,2026-12-01 23:14,"The yen falls below the 160 threshold, hitting its lowest level since July, as warnings of intervention in Japan's forei",3,2,円が160を割り、介入警戒でUSD/JPY上昇,160.764,Groq,速報,今日,円160割れ介入警告,True
+2026-12-01 23:30,2026-12-01 23:01,FRB、国際送金部分に対応するFedNow規則を最終決定 - ニュースと統計,2,0,FedNow規則が最終決定された,160.7,Groq,速報,今日,FedNow規則最終決定,False
+2026-12-01 23:30,2026-12-01 23:25,"Treasury Yields, Oil Surge on Iran Escalation",3,-1,イラン情勢エスカレーションで原油・米国債上昇,160.7,Groq,速報,今日,Iranエスカレーション,True
+2026-12-01 23:30,2026-12-01 22:51,"US Stocks Rally on AI Rebound, Strong Jobs and Manufacturing Data - News and Statistics",2,1,雇用と製造が好調で米株上昇,160.7,Groq,速報,今日,強い雇用・製造データ,False
