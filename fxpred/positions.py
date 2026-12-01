@@ -130,6 +130,16 @@ def _user_closed() -> set:
 def _emit(p, out, msg):
     if p.get("silent"):
         return
+    t, b, c = msg      # どの取引の知らせかを題で見分ける (12/01 22:04 に同じ題の『損切りの引き上げ』が2通届いた)
+    if p.get("key") == "U":
+        t = "【あなたの取引】" + t
+    else:
+        try:
+            from .fmt import org_label
+            t = (org_label(p.get("key")) or f"【{p.get('key')}】").replace("】", " の合図】", 1) + t
+        except Exception:
+            pass
+    msg = (t, b, c)
     if p["id"] in _user_closed():
         t, b, c = msg
         msg = (f"【記録用・あなたは決済済み】{t}", "※あなたはこの取引をすでに決済しています。下は『通知どおり持ち続けていたら』の記録です。操作は不要です。\n" + b, c)
