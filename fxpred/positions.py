@@ -14,8 +14,43 @@ TRAIL = {"S": dict(after_r=1.0, atr=2.0, hold_x=3), "H3": dict(after_r=1.0, atr=
          "TL": dict(after_r=1.0, atr=2.0, hold_x=1), "TLB": dict(after_r=1.0, atr=2.0, hold_x=1)}   # TL: 1R で建値・2ATR (15分足) で追いかけ・24時間 (検証どおり)
 
 
+UREG = os.path.join(os.path.dirname(__file__), "..", "journal", "u_positions.csv")
+
+
+def _u_register(event: str, p: dict):
+    """利用者の取引の登録・決済を、行を足すだけの記録 (journal/u_positions.csv) にも残す。
+    2026-12-01 M023: 『自分の取引を登録』で positions.json に足した取引が、4分後に5分監視が保存した古い positions.json で上書きされ、
+    見張りから消えていた (保存がぶつかった時に監視側を優先する決まりのため)。行を足すだけの CSV は両方の行が残る (union merge)"""
+    import csv
+    new = not os.path.exists(UREG)
+    os.makedirs(os.path.dirname(UREG), exist_ok=True)
+    with open(UREG, "a", newline="") as f:
+        w = csv.writer(f)
+        if new:
+            w.writerow(["time_utc", "id", "event", "data"])
+        w.writerow([time.strftime("%Y-%m-%d %H:%M", time.gmtime()), p["id"], event, json.dumps(p, ensure_ascii=False)])
+
+
 def load() -> list[dict]:
-    return json.load(open(PATH)) if os.path.exists(PATH) else []
+    ps = json.load(open(PATH)) if os.path.exists(PATH) else []
+    # 利用者が登録した取引で、見張りの一覧から消えてしまったものを戻す (決済・期限で閉じたものは戻さない)
+    try:
+        if os.path.exists(UREG):
+            import csv
+            rows = list(csv.DictReader(open(UREG)))
+            closed_ids = {r["id"] for r in rows if r["event"] == "close"}
+            if os.path.exists(CLOSED):
+                closed_ids |= {ln.split(",", 1)[0] for ln in open(CLOSED)}
+            have = {p["id"] for p in ps}
+            for r in rows:
+                if r["event"] == "register" and r["id"] not in have and r["id"] not in closed_ids:
+                    d = json.loads(r["data"])
+                    if d.get("expire", 0) > time.time():
+                        ps.append(d); have.add(r["id"])
+            ps = [p for p in ps if not (p.get("key") == "U" and p["id"] in closed_ids)]
+    except Exception as e:
+        print("利用者の取引の記録を読めない:", e)
+    return ps
 
 
 def save(ps: list[dict]):
@@ -55,6 +90,8 @@ def add(side: int, entry: float, stop: float, target: float, key: str, t_epoch: 
                "half_sent": False, "risk0": round(abs(entry - stop), 4), **({"mode": "trail", "atr": round(atr, 4), "best": round(entry, 3), "risk": abs(entry - stop)} if tr else {}),
                **({"silent": True} if silent else {})})   # silent: 別の組織と同じ合図をまとめて通知した時の片方 (記録だけ)
     save(ps)
+    if key == "U":
+        _u_register("register", ps[-1])
 
 
 def _record(p, px, why, t):
