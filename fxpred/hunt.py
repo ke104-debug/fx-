@@ -23,6 +23,161 @@ APPEND_ONLY = ["signals.csv", "closed.csv", "news_alerts.csv", "org.csv", "boss.
                "groq_usage.csv", "gemini_usage.csv", "notify_log.csv", "user_views.csv", "diagnoses.csv", "shadow.csv", "rivalry_env.csv", "headline_db.csv", "ai_flow.csv", "ai_lab.csv"]
 
 
+# 中身をまるごと作り直す記録 (行を足すだけではない) = 行の消え方の点検から外す。理由つき
+REWRITTEN = {"inspector.csv": "最新5000行だけ残す", "issues.csv": "台帳の状態を書き換える", "ai_flow.csv": "結果の列を後から埋める",
+             "league.csv": "結果の R を後から埋める", "shadow.csv": "決済を後から埋める", "proposals.csv": "状態を書き換える",
+             "daily_forecast.csv": "答え合わせを後から埋める", "quick_ai.csv": "答え合わせを後から埋める", "eur_sim.csv": "計算のたびに作り直す",
+             "eventsim.csv": "計算のたびに作り直す", "events.csv": "値動きを後から埋める", "aide.csv": "判定を後から埋める",
+             "rivalry_env.csv": "環境を後から埋める", "research.csv": "確認の列を後から埋める"}
+PAUSED_BY = {"quick_ai.csv": "5分監視の見立て"}     # 統廃合で休止中の仕事の記録 (休止中は止まっていて正しい)
+TIME_COLS = ("time_utc", "time", "slot", "release_utc", "date", "opened")
+
+
+def _journal_csvs():
+    import glob
+    return sorted(glob.glob(J("journal", "*.csv")))
+
+
+def _times(p) -> pd.Series | None:
+    try:
+        head = open(p, encoding="utf-8", errors="replace").readline().strip().split(",")
+        col = next((c for c in TIME_COLS if c in head), None)
+        if col is None:
+            return None
+        s = pd.to_datetime(pd.read_csv(p, usecols=[col], dtype=str)[col], utc=True, errors="coerce").dropna()
+        return s.sort_values()
+    except Exception:
+        return None
+
+
+def c_all_records(h=None):
+    """全部の記録 (journal の CSV を毎回さがす。新しく増えた記録も自動で対象) が、いつもの調子で増えているか。
+    それぞれの記録の『いつもの更新のくせ』を自分の過去7日から学ぶ: 直前の1時間 (日本時間) に、過去5営業日のうち4日以上は行が増えていたのに
+    今日は増えていない → 止まった疑い。くせを学べない記録 (たまにしか増えない) と、時刻の列が無い記録は数えて報告する"""
+    now = pd.Timestamp.now(tz="UTC")
+    wd = now.weekday()
+    if wd == 5 or (wd == 6 and now.hour < 21) or (wd == 4 and now.hour >= 22) or (wd == 0 and now.hour < 1):
+        return True, "週末のため確認しない"
+    prev = (now - pd.Timedelta(hours=1)).floor("h")          # 直前のまるごとの1時間
+    bad, regular, rare, notime = [], [], [], []
+    from .org import mode
+    paused = {f for f, job in PAUSED_BY.items() if mode.paused(job)}
+    for p in _journal_csvs():
+        f = os.path.basename(p)
+        if f in paused:
+            rare.append(f)
+            continue
+        try:     # 見出しの行が途中にもある (列を足した時に、同時の保存の合わせ方で古い見出しが残る) = 読み違いの元
+            first = open(p, encoding="utf-8", errors="replace").readline().split(",")[0].strip()
+            dup = sum(1 for ln in open(p, encoding="utf-8", errors="replace") if ln.split(",")[0].strip() == first) - 1
+            if dup > 0:
+                bad.append(f"{f}: 見出しの行が途中に {dup}行ある")
+        except Exception:
+            pass
+        t = _times(p)
+        if t is None or t.empty:
+            notime.append(f)
+            continue
+        days = []
+        d = prev
+        while len(days) < 5 and d > prev - pd.Timedelta(days=10):
+            d -= pd.Timedelta(days=1)
+            if d.weekday() < 5 and d.date() not in (pd.Timestamp("2026-12-25").date(), pd.Timestamp("2027-01-01").date()):
+                days.append(d)
+        days = [x for x in days if x >= t.iat[0]]                     # 記録が始まる前の日は数えない
+        hit = sum(((t >= x) & (t < x + pd.Timedelta(hours=1))).any() for x in days)
+        recent = t[t >= now - pd.Timedelta(days=7)]
+        gaps = recent.diff().dropna()
+        gaps = gaps[(gaps < pd.Timedelta(hours=40)) & (gaps > pd.Timedelta(0))]   # 週末をまたぐ間隔と、同じ時刻 (日付だけの記録) は除く
+        stopped = False
+        if len(days) >= 3 and hit >= 0.8 * len(days):
+            stopped = not ((t >= prev) & (t < prev + pd.Timedelta(hours=1))).any()
+            if stopped:
+                bad.append(f"{f}: いつもは {(prev + pd.Timedelta(hours=9)):%H}時台 (日本時間) に増えるのに今日は増えていない (過去{len(days)}営業日のうち{hit}日は増えた)")
+        if len(gaps) >= 20:
+            lim = max(gaps.max() * 2, pd.Timedelta(hours=1))
+            if now - t.iat[-1] > lim and not stopped:
+                stopped = True
+                bad.append(f"{f}: 最後の行から {(now - t.iat[-1]).total_seconds() / 3600:.1f}時間 (この記録のいつもの最大の間隔の2倍 {lim.total_seconds() / 3600:.1f}時間を超えた)")
+        if (len(days) >= 3 and hit >= 0.8 * len(days)) or len(gaps) >= 20:
+            regular.append(f)
+        else:
+            rare.append(f)
+    note = f"記録 {len(regular) + len(rare) + len(notime)}個を確認 (いつも増える {len(regular)}・たまに増える {len(rare)}・時刻の列なし {len(notime)}{': ' + ', '.join(notime) if notime else ''})"
+    return not bad, (" / ".join(bad) + " | " + note) if bad else note
+
+
+def c_workflows(h=None):
+    """GitHub Actions の全部の仕事 (.github/workflows を毎回さがす) が失敗し続けていないか・止まっていないか。
+    止まりの基準は、その仕事の直近20回の起動の間隔から学ぶ (いつもの最大の間隔の2倍・週末をまたぐ間隔は除く)"""
+    import glob, subprocess
+    repo = os.getenv("GITHUB_REPOSITORY", "ke104-debug/fx-")
+    now = pd.Timestamp.now(tz="UTC")
+    bad, n_ok, skipped = [], 0, []
+    for p in sorted(glob.glob(J(".github", "workflows", "*.yml"))):
+        f = os.path.basename(p)
+        txt = open(p).read()
+        if "schedule:" not in txt:
+            skipped.append(f)          # 手で起動する仕事 (定期ではない) は止まりを見ない
+            continue
+        try:
+            out = subprocess.run(["gh", "api", f"repos/{repo}/actions/workflows/{f}/runs?per_page=20",
+                                  "--jq", "[.workflow_runs[] | {c: .created_at, s: .status, r: .conclusion}]"],
+                                 capture_output=True, text=True, timeout=60).stdout
+            runs = json.loads(out or "[]")
+        except Exception as e:
+            bad.append(f"{f}: 実行の記録を読めない ({str(e)[:40]})")
+            continue
+        if not runs:
+            bad.append(f"{f}: 実行の記録が無い")
+            continue
+        done = [r for r in runs if r["s"] == "completed" and r["r"] not in ("cancelled", "skipped")]
+        if len(done) >= 3 and all(r["r"] == "failure" for r in done[:3]):
+            bad.append(f"{f}: 直近3回続けて失敗")
+        ts = sorted(pd.Timestamp(r["c"]) for r in runs)
+        gaps = [b - a for a, b in zip(ts, ts[1:]) if b - a < pd.Timedelta(hours=40)]
+        if len(gaps) >= 5:
+            lim = max(max(gaps) * 2, pd.Timedelta(minutes=30))
+            weekend = now.weekday() == 5 or (now.weekday() == 6 and now.hour < 22) or (now.weekday() == 0 and now.hour < 2)
+            expected = True
+            if now - ts[-1] > lim:      # 先週の同じ時間帯にも動いていたか (週末だけ・平日だけの仕事を『止まり』と見ないため)
+                a_, b_ = (now - pd.Timedelta(days=7) - lim).strftime("%Y-%m-%dT%H:%M:%SZ"), (now - pd.Timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%SZ")
+                try:
+                    n_last = int(subprocess.run(["gh", "api", f"repos/{repo}/actions/workflows/{f}/runs?per_page=1&created={a_}..{b_}",
+                                                 "--jq", ".total_count"], capture_output=True, text=True, timeout=60).stdout.strip() or 0)
+                    expected = n_last > 0
+                except Exception:
+                    pass
+            if now - ts[-1] > lim and not weekend and expected:
+                bad.append(f"{f}: 最後の起動から {(now - ts[-1]).total_seconds() / 3600:.1f}時間 (いつもの最大の間隔の2倍 {lim.total_seconds() / 3600:.1f}時間を超えた)")
+        n_ok += 1
+    note = f"定期の仕事 {n_ok}個を確認 (手で起動する仕事 {len(skipped)}個は失敗だけを毎晩のログの点検で見る)"
+    return not bad, (" / ".join(bad) + " | " + note) if bad else note
+
+
+def c_checks_ran(h=None):
+    """点検そのものが全部動いているか: 毎時の点検の各項目が2時間以内に、毎晩の点検の各項目が30時間以内に記録されているか。
+    『点検部隊が一部の項目を黙って飛ばしている』を見つける (点検の一覧は inspector.LIGHT・DEEP から毎回読む)"""
+    from . import inspector as I
+    p = J("journal", "inspector.csv")
+    if not os.path.exists(p):
+        return False, "点検の記録が無い"
+    a = pd.read_csv(p, usecols=["time_utc", "check"])
+    a["t"] = pd.to_datetime(a.time_utc, utc=True, errors="coerce")
+    last = a.groupby("check").t.max()
+    now = pd.Timestamp.now(tz="UTC")
+    bad = []
+    for names, hrs in ((I.LIGHT, 2), (I.DEEP, 30)):
+        for n in names:
+            if n == "点検そのものが動いているか":
+                continue
+            if n not in last or now - last[n] > pd.Timedelta(hours=hrs):
+                when = "記録なし" if n not in last else f"最後は {(last[n] + pd.Timedelta(hours=9)):%m/%d %H:%M} (日本時間)"
+                if n in last:     # 記録が1つも無い項目は、追加したばかり (次の点検で記録される)。毎回の点検は例外も記録するので黙って抜けることはない
+                    bad.append(f"{n}: {when}")
+    return not bad, ("動いていない点検: " + " / ".join(bad)) if bad else f"点検 {len(I.LIGHT) + len(I.DEEP)}項目がすべて決まった間隔で動いている"
+
+
 def _rows(f):
     p = J("journal", f)
     if not os.path.exists(p):
@@ -39,12 +194,27 @@ def c_record_loss(h=None):
     except Exception:
         snap = {}
     bad = []
-    rows = {f: _rows(f) for f in APPEND_ONLY}
-    for f, n in rows.items():
-        old = snap.get("rows", {}).get(f)
-        if old is not None and n is not None and n < old:
-            bad.append(f"{f} の行が減った ({old} → {n}行)")
-        if old is not None and n is None:
+    # 2026-12-01: 行数の比べ方は、別の実行 (別の取り出し) の数と比べて誤検知した (行は消えていなかった)。
+    # → 前回の点検で見た最後の300行の『中身』(短い指紋) が、今のファイルにすべてあるかで確かめる (行の書き換え・上書きも見つかる)
+    import hashlib
+    fp = lambda s: hashlib.md5(s.rstrip("\r\n").encode()).hexdigest()[:10]
+    rows, hashes = {}, {}
+    for f in sorted(set(APPEND_ONLY) | {os.path.basename(p) for p in _journal_csvs()} - set(REWRITTEN)):
+        p = J("journal", f)
+        if not os.path.exists(p):
+            rows[f] = None
+            continue
+        lines = open(p, encoding="utf-8", errors="replace").read().splitlines()
+        rows[f] = len(lines)
+        from collections import Counter
+        now_cnt = Counter(fp(x) for x in lines)          # 同じ中身の行が何行もある記録があるので、数でくらべる
+        hashes[f] = [fp(x) for x in lines[-300:]]
+        old = snap.get("hashes", {}).get(f)
+        if old:
+            miss = [h for h, n in Counter(old).items() if now_cnt.get(h, 0) < n]
+            if miss:
+                bad.append(f"{f}: 前回あった行のうち {len(miss)}行が無くなった・書き換わった")
+        if snap.get("rows", {}).get(f) and rows[f] is None:
             bad.append(f"{f} が無くなった")
     raw = json.load(open(positions.PATH)) if os.path.exists(positions.PATH) else []
     ids = {p["id"] for p in raw}
@@ -57,7 +227,7 @@ def c_record_loss(h=None):
     if gone:
         bad.append("見張りの一覧から決済の記録なしに消えた取引: " + ", ".join(gone))
     os.makedirs(os.path.dirname(SNAP) or ".", exist_ok=True)
-    json.dump({"rows": rows, "positions": sorted(ids), "time": time.time()}, open(SNAP, "w"))
+    json.dump({"rows": rows, "hashes": hashes, "positions": sorted(ids), "time": time.time()}, open(SNAP, "w"))
     return not bad, " / ".join(bad) or "記録の消え方に異常なし (行を足すだけの記録は減っていない・取引は決済の記録とともに閉じている)"
 
 

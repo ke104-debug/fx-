@@ -248,9 +248,10 @@ def c_news_fresh(h):
     return not bad, " / ".join(bad) or f"速報 {q.get('n', 0)}件 (7日): 新しい出来事だけ" + (f"、通知後60分の値幅の中央値 {mv.median():.0f}pips" if len(mv) else "")
 
 
-from .hunt import c_record_loss, c_reconcile, c_watch_canary, c_ai_review   # 項目に頼らない問題探し (K011)
+from .hunt import c_record_loss, c_reconcile, c_watch_canary, c_ai_review, c_all_records, c_workflows, c_checks_ran   # 項目に頼らない問題探し (K011)
 
-LIGHT = {"AI の全体の見直し (問題探し)": c_ai_review, "記録の消え方": c_record_loss, "合図・見張り・決済の突き合わせ": c_reconcile, "見張りの通し試験": c_watch_canary,
+LIGHT = {"全部の記録の増え方": c_all_records, "全部の定期の仕事": c_workflows, "点検そのものが動いているか": c_checks_ran,
+         "AI の全体の見直し (問題探し)": c_ai_review, "記録の消え方": c_record_loss, "合図・見張り・決済の突き合わせ": c_reconcile, "見張りの通し試験": c_watch_canary,
          "作戦の部品が動くか": c_live_parts, "速報は新しい出来事か": c_news_fresh, "合図と作戦の条件": c_signal_rules, "損切り・利確の向き": c_signal_geometry, "見張り中の取引": c_positions, "利用者の取引の見張り": c_user_watch,
          "記録の新しさ": c_freshness, "影の運用の記録": c_shadow_alive, "通知している作戦の根拠": c_live_strength,
          "記録ファイルの形": c_csv_shape, "部品の役割": c_roles, "ニュースの読み取り": c_news}

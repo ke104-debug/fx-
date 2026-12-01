@@ -186,6 +186,21 @@ def run(dry=False):
                                 "\n損切りの位置と、これまでに出るはずだった通知が無かったことに注意してください (点検部隊とボスAIの台帳にも記録)", 15548997)]
         positions.RESTORED.clear()
     st = json.load(open(STATE)) if os.path.exists(STATE) else {}
+    try:   # 点検部隊の見張り (2026-12-01 利用者の指示: 点検されているかを様々な場所で見張る)。点検の記録が2時間増えていなければ知らせる
+        import pandas as pd
+        from . import market
+        ip = os.path.join(os.path.dirname(__file__), "..", "journal", "inspector.csv")
+        if os.path.exists(ip) and market.is_open():
+            import re
+            stamps = re.findall(r"^(\d{4}-\d\d-\d\d \d\d:\d\d),", open(ip, encoding="utf-8", errors="replace").read()[-20000:], re.M)
+            lt = pd.Timestamp(stamps[-1], tz="UTC")       # 説明に改行を含む行があっても、行頭の時刻だけを拾う
+            if pd.Timestamp.now(tz="UTC") - lt > pd.Timedelta(hours=2) and time.time() - st.get("insp_warned", 0) > 6 * 3600:
+                exits = list(exits) + [("🚨 点検部隊が止まっています",
+                                        f"点検の記録が {(lt + pd.Timedelta(hours=9)):%m/%d %H:%M} (日本時間) から増えていません。"
+                                        "毎時の分析 (fx-auto) が動いていない可能性があります。5分監視の通知は続いています", 15548997)]
+                st["insp_warned"] = time.time()
+    except Exception as e:
+        print("点検部隊の見張りに失敗:", e)
     lv = json.load(open(LEVELS)) if os.path.exists(LEVELS) else {}
     now = int(time.time())
     out = list(exits)
