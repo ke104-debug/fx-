@@ -6,7 +6,8 @@
   - 期間 4週間以上、送った合図 30回以上 (答えが出たもの)
   - 合計がプラス、総利益/総損失 1.2以上、1回平均 +0.1R以上
   - 最大の連敗が 10回以内、合計の最大の落ち込みが -8R 以内
-  - 運用の安定: 直近2週間の監視の実行がそろっている (朝の通知の稼働の行) ・止まる不具合が無い"""
+  - 運用の安定: 直近2週間の監視の実行がそろっている (朝の通知の稼働の行) ・止まる不具合が無い
+ミスのない安定運用 (2026-12-02 利用者の方針: まずミスをなくす。ミスなく安定して運用できるようになれば自動売買の段階に入る) = stability()"""
 import os
 
 import numpy as np
@@ -42,6 +43,56 @@ def check(h: pd.DataFrame) -> list[str]:
              ("最大の連敗 10回以内", mx <= 10, f"{mx}回"),
              ("最大の落ち込み -8R以内", dd >= -8, f"{dd:+.1f}R")]
     ok = sum(g[1] for g in gates)
-    out = [f"自動売買への準備度 (段階①: 通知の成績): {ok}/{len(gates)} 条件クリア" + (" → 段階② (デモ口座) を相談できる" if ok == len(gates) else "")]
+    sg = stability()
+    sok = sum(g[1] for g in sg)
+    both = ok == len(gates) and sok == len(sg)
+    out = [f"自動売買への準備度: 段階① 通知の成績 {ok}/{len(gates)}・ミスのない安定運用 {sok}/{len(sg)} 条件クリア"
+           + (" → 段階② (デモ口座) を相談できる" if both else " (両方そろうまで自動売買には進まない)")]
     out += [f"{'○' if g else '×'} {name}: {val}" for name, g, val in gates]
+    out += ["(ミスのない安定運用: 直近4週間)"] + [f"{'○' if g else '×'} {name}: {val}" for name, g, val in sg]
     return out
+
+
+def stability(weeks: int = 4) -> list[tuple[str, bool, str]]:
+    """ミスのない安定運用 (2026-12-02 利用者の方針: 自動売買を目指す上で、まずミスをなくす。ミスなく安定して運用できれば自動売買の段階に入る)。
+    直近4週間の記録で数える。どれも、自動売買で起きれば実際のお金の損になる種類のミス"""
+    import json
+    root = os.path.join(os.path.dirname(__file__), "..", "..")
+    J = lambda *p: os.path.join(root, *p)
+    now = pd.Timestamp.now(tz="UTC")
+    since = now - pd.Timedelta(weeks=weeks)
+    try:
+        iss = pd.read_csv(J("journal", "issues.csv"))
+        iss["f"] = pd.to_datetime(iss.first_utc, utc=True, errors="coerce")
+        iss["r"] = pd.to_datetime(iss.resolved_utc, utc=True, errors="coerce")
+        w = iss[iss.f >= since]
+        late = w[(w.r.fillna(now) - w.f) > pd.Timedelta(hours=24)]
+        n_iss = len(w)
+    except Exception:
+        late, n_iss = pd.DataFrame(), -1
+    try:
+        nl = pd.read_csv(J("journal", "notify_log.csv"))
+        nl = nl[pd.to_datetime(nl.time_utc, utc=True, errors="coerce") >= since]
+        lost = int(nl.title.astype(str).str.contains("見張りから消えていた").sum())
+        insp_stop = int(nl.title.astype(str).str.contains("点検部隊が止まっています").sum())
+    except Exception:
+        lost = insp_stop = -1
+    try:
+        ins = pd.read_csv(J("journal", "inspector.csv"), usecols=["time_utc", "check", "ok"])
+        ins = ins[pd.to_datetime(ins.time_utc, utc=True, errors="coerce") >= since]
+        ng = ins[ins.ok.astype(str) == "False"]
+        rec = int((ng.check == "記録の消え方").sum())
+        watch = int(ng.check.isin(["利用者の取引の見張り", "見張り中の取引", "合図・見張り・決済の突き合わせ", "見張りの通し試験"]).sum())
+    except Exception:
+        rec = watch = -1
+    try:
+        km = json.load(open(J("config", "known_mistakes.json")))
+        new_m = [m["id"] for m in km if pd.Timestamp(m["date"], tz="UTC") >= now - pd.Timedelta(weeks=2)]
+    except Exception:
+        new_m = ["?"]
+    return [("未解決の問題を24時間以内にすべて解決", n_iss >= 0 and late.empty, f"問題 {n_iss}件のうち24時間を超えた {len(late)}件"),
+            ("見張りから取引が消えた 0回", lost == 0, f"{lost}回"),
+            ("見張り・突き合わせの点検の NG 0回", watch == 0, f"{watch}回"),
+            ("記録が消えた・書き換わった 0回", rec == 0, f"{rec}回"),
+            ("点検部隊が止まった 0回", insp_stop == 0, f"{insp_stop}回"),
+            ("新しいミス (M) が直近2週間に 0件", len(new_m) == 0, f"{len(new_m)}件 {' '.join(new_m[-6:])}")]
