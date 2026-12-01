@@ -180,6 +180,11 @@ def run(dry=False):
     c, sd, moves, worst, shock = check(bars)
     from . import positions
     exits = positions.check(bars, save_state=not dry)
+    if positions.RESTORED:      # M023: 見張りから消えていた利用者の取引を戻した → すぐ知らせる (点検部隊の台帳にも残る)
+        exits = list(exits) + [("🚨 見張りから消えていた取引を戻しました",
+                                "あなたが登録した取引 (" + ", ".join(positions.RESTORED) + ") が見張りの一覧から消えていました。今から見張りを続けます。"
+                                "\n損切りの位置と、これまでに出るはずだった通知が無かったことに注意してください (点検部隊とボスAIの台帳にも記録)", 15548997)]
+        positions.RESTORED.clear()
     st = json.load(open(STATE)) if os.path.exists(STATE) else {}
     lv = json.load(open(LEVELS)) if os.path.exists(LEVELS) else {}
     now = int(time.time())

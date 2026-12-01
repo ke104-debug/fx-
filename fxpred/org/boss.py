@@ -299,6 +299,21 @@ def discipline(dry=False) -> tuple[list[dict], list[tuple[str, str, str]]]:
             soft.append("流れと逆の急変に付いていくを通した")
         if costs.check(150.0, 149.99)[0] != "見送り":
             soft.append("手数料が損切り幅の2割を超える合図を通した")
+        # K010・M023: 『登録したのに見張りの一覧に無い取引』を点検部隊が見つけられるか (一時的な場所で試す。本物の記録には触らない)
+        import tempfile as _tf, time as _tm
+        from .. import inspector as _ins, positions as _pos
+        keep = (_pos.PATH, _pos.UREG, _pos.CLOSED)
+        try:
+            tmp = _tf.mkdtemp()
+            _pos.PATH, _pos.UREG, _pos.CLOSED = tmp + "/p.json", tmp + "/u.csv", tmp + "/c.csv"
+            json.dump([], open(_pos.PATH, "w"))
+            _pos._u_register("register", {"id": "U-canary", "side": 1, "entry": 150.0, "stop": 149.8, "target": 150.6, "key": "U",
+                                          "opened": int(_tm.time()) - 3600, "expire": int(_tm.time()) + 86400})
+            if _ins.c_user_watch(None)[0]:
+                soft.append("見張りから消えた利用者の取引を見逃した")
+        finally:
+            _pos.PATH, _pos.UREG, _pos.CLOSED = keep
+            _pos.RESTORED.clear()
         rows.append({"check": "ボス: 点検の甘さ", "ok": not soft, "detail": " / ".join(soft) or "わざと入れた悪い例をすべて止めた"})
     except Exception as e:
         rows.append({"check": "ボス: 点検の甘さ", "ok": False, "detail": f"確かめられない ({str(e)[:60]})"})

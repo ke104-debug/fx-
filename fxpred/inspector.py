@@ -80,6 +80,35 @@ def c_positions(h):
     return not bad, " / ".join(bad) or "見張り中の取引に異常なし"
 
 
+def c_user_watch(h):
+    """利用者の取引が本当に見張られているか (K010・M023: 登録した取引が上書きで消え、見張りが止まっていたのに誰も気づかなかった)。
+    ① 登録 (journal/u_positions.csv) したのに決済も期限も来ていない取引が、見張りの一覧 (positions.json そのもの) にあるか
+    ② 見張りの一覧の取引が、最近見張られているか (市場が開いている間、最後の確認から20分以内)"""
+    import csv as _csv, json as _j, time as _t
+    from . import positions
+    bad = []
+    raw = _j.load(open(positions.PATH)) if os.path.exists(positions.PATH) else []
+    have = {p["id"] for p in raw}
+    try:
+        rows = list(_csv.DictReader(open(positions.UREG))) if os.path.exists(positions.UREG) else []
+        closed = {r["id"] for r in rows if r["event"] == "close"}
+        if os.path.exists(positions.CLOSED):
+            closed |= {ln.split(",", 1)[0] for ln in open(positions.CLOSED)}
+        for r in rows:
+            if r["event"] == "register" and r["id"] not in closed and r["id"] not in have:
+                if _j.loads(r["data"]).get("expire", 0) > _t.time():
+                    bad.append(f"重大: あなたの取引 {r['id']} が見張りの一覧に無い (見張られていない)")
+    except Exception as e:
+        bad.append(f"利用者の取引の記録を読めない ({str(e)[:40]})")
+    if _market_open():
+        now = _t.time()
+        for p in raw:
+            age = (now - p.get("checked", p["opened"])) / 60
+            if age > 20 and now - p["opened"] > 20 * 60:
+                bad.append(f"重大: {p['id']} の見張りが {age:.0f}分 止まっている")
+    return not bad, " / ".join(bad) or f"見張り中の取引 {len(raw)}件、登録した取引はすべて見張られている"
+
+
 def c_freshness(h):
     """記録が止まっていないか (市場が開いている時だけ)"""
     if not _market_open():
@@ -217,7 +246,7 @@ def c_news_fresh(h):
     return not bad, " / ".join(bad) or f"速報 {q.get('n', 0)}件 (7日): 新しい出来事だけ" + (f"、通知後60分の値幅の中央値 {mv.median():.0f}pips" if len(mv) else "")
 
 
-LIGHT = {"作戦の部品が動くか": c_live_parts, "速報は新しい出来事か": c_news_fresh, "合図と作戦の条件": c_signal_rules, "損切り・利確の向き": c_signal_geometry, "見張り中の取引": c_positions,
+LIGHT = {"作戦の部品が動くか": c_live_parts, "速報は新しい出来事か": c_news_fresh, "合図と作戦の条件": c_signal_rules, "損切り・利確の向き": c_signal_geometry, "見張り中の取引": c_positions, "利用者の取引の見張り": c_user_watch,
          "記録の新しさ": c_freshness, "影の運用の記録": c_shadow_alive, "通知している作戦の根拠": c_live_strength,
          "記録ファイルの形": c_csv_shape, "部品の役割": c_roles, "ニュースの読み取り": c_news}
 

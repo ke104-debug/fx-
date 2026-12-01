@@ -15,6 +15,7 @@ TRAIL = {"S": dict(after_r=1.0, atr=2.0, hold_x=3), "H3": dict(after_r=1.0, atr=
 
 
 UREG = os.path.join(os.path.dirname(__file__), "..", "journal", "u_positions.csv")
+RESTORED: list[str] = []      # 見張りの一覧から消えていて、load() が戻した取引 (5分監視がすぐ知らせる)
 
 
 def _u_register(event: str, p: dict):
@@ -47,6 +48,8 @@ def load() -> list[dict]:
                     d = json.loads(r["data"])
                     if d.get("expire", 0) > time.time():
                         ps.append(d); have.add(r["id"])
+                        if r["id"] not in RESTORED:
+                            RESTORED.append(r["id"])
             ps = [p for p in ps if not (p.get("key") == "U" and p["id"] in closed_ids)]
     except Exception as e:
         print("利用者の取引の記録を読めない:", e)
