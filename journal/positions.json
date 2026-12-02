@@ -9,6 +9,9 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1796223396
+  "checked": 1796223696,
+  "alerts": [
+   "shock"
+  ]
  }
 ]

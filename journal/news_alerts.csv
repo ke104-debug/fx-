@@ -143,3 +143,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-02 09:04,2026-12-02 08:54,ドル円一時１６１．０６レベル、急ピッチの上昇＝ロンドン為替,3,2,ドル円が161.06まで急上昇、介入警戒継続,161.128,Groq,速報,今日,円160割れ介入警告,False
 2026-12-02 09:04,2026-12-02 08:51,Japanese yen falls to four-month low past 160 per dollar as intervention fears return,3,2,円が4ヶ月安値の160円台、介入懸念再燃,161.128,Groq,速報,今日,円160割れ介入警告,False
 2026-12-02 10:59,2026-12-02 10:22,円相場下落、一時1ドル161円台前半に 約4カ月ぶりの円安水準（朝日新聞）,3,-2,円が一時161円台前半、約4カ月ぶりの円安,161.37,Groq,速報,今日,円161円台前半到達,True
+2026-12-02 15:01,2026-12-02 14:51,Bill Ackman Warns: “The Fed Is About to Make Another Mistake” as Fed Governor Pushes for 50 Basis Point Hike,2,2,FRB当局者が50bp利上げを主張、ドル高期待,160.963,Groq,速報,今日,Fed 50bp Hike Push,False
