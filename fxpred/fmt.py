@@ -89,7 +89,7 @@ def signal(side: int, entry: float, stop: float, target: float | None, conf: int
         conf = int(round(src["nolose"] * 100))
         sp = abs(entry - stop) * 100
         conf_note = (f"（勝ち {src['win']:.0%}・建値付近で終わる {src['nolose'] - src['win']:.0%}・損切り {src['lose']:.0%}。"
-                     f"{src.get('label', '23年')}の23年 {src['n']}回、作る期間 {src['nolose_build']:.0%}・確かめる期間 {src['nolose_check']:.0%}）")
+                     f"{(src['label'] + 'の') if src.get('label') else '過去'}23年 {src['n']}回、作る期間 {src['nolose_build']:.0%}・確かめる期間 {src['nolose_check']:.0%}）")
         ev_line = (f"**期待値　: 1回平均 {src['R']:+.2f}R**（今回の損切り幅 {sp:.0f}pips なら 約 {src['R'] * sp:+.1f}pips。"
                    f"勝つ時は平均 {src['winR']:+.1f}R = 約 {src['winR'] * sp:+.0f}pips で、小さい損を取り返す形）")
     elif ss:
