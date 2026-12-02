@@ -215,6 +215,26 @@ def c_code_scan(h=None):
     return not bad, " / ".join(bad[:6]) or f"コード {len(files)}個に書き間違い (読めない・『+ +』) なし"
 
 
+def c_other_pairs(h=None):
+    """ユーロドル・ユーロ円の取得 (3通貨の強さ・ユーロの見張りに使う)。取れなくなっても通知の強さの行が黙って消えるだけなので、ここで見張る"""
+    from . import market
+    if not market.is_open():
+        return True, "週末のため確認しない"
+    from .org import strength
+    d = strength.fetch()
+    if d is None or d.empty:
+        return False, "ユーロドル・ユーロ円の1時間足を取れない (3通貨の強さ・ユーロの見張りが止まる)"
+    age = (pd.Timestamp.now(tz="UTC") - d.index[-1]).total_seconds() / 3600
+    bad = []
+    if age > 3:
+        bad.append(f"ユーロのペアの最新の足が {age:.1f}時間前")
+    for k, lo, hi in (("eu", 0.8, 1.6), ("ej", 100, 250)):
+        v = float(d[k].iat[-1])
+        if not lo <= v <= hi:
+            bad.append(f"{'ユーロドル' if k == 'eu' else 'ユーロ円'} の値段がありえない ({v})")
+    return not bad, " / ".join(bad) or f"ユーロドル {d.eu.iat[-1]:.4f}・ユーロ円 {d.ej.iat[-1]:.2f} (最新の足 {age:.1f}時間前、{len(d)}本)"
+
+
 def c_checks_ran(h=None):
     """点検そのものが全部動いているか: 毎時の点検の各項目が2時間以内に、毎晩の点検の各項目が30時間以内に記録されているか。
     『点検部隊が一部の項目を黙って飛ばしている』を見つける (点検の一覧は inspector.LIGHT・DEEP から毎回読む)"""
