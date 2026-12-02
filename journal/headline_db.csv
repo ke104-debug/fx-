@@ -130,3 +130,15 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-02 01:23,2日の南アランド・円、売り・買い要因＆支持抵抗ライン(フィスコ),為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,解説,不明,市場,南アランド円の売買要因,1,0,両方
 2026-12-02 01:30,"Global Market Today: Asian equities advance on AI rally, yen weakens",Fed Powell OR FOMC OR Treasury yields surge,速報,不明,市場,円安、AIラリーで進行,2,1,両方
 2026-12-02 01:26,U.S. 10-Year Treasury Yield Breaches 5.06% Again as Bets on Further Fed Tightening Mount,Fed Powell OR FOMC OR Treasury yields surge,速報,今日,米政府,米10年金利5.06%突破,3,1,両方
+2026-12-02 02:06,円相場160円台後半まで急落、4カ月ぶり円安水準 片山財務相「断固たる措置」とけん制,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,財務省,円安急落と財務相のけん制,3,-2,両方
+2026-12-02 02:06,"Yen Plunges to Upper 160s per Dollar, Weakest in 4 Months; Finance Minister Katayama Warns of ""Decisive Action""",Bank of Japan OR Ueda OR yen intervention,速報,今日,財務省,円安急落と財務相の警告,3,-2,両方
+2026-12-02 02:02,大手2行が12月の住宅ローン変動金利を引き上げ 固定型は対応分かれる,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,今日,企業,住宅ローン金利引き上げ,1,0,円
+2026-12-02 02:33,"Dollar holds near 21-month high, yen faces rising intervention risk",Bank of Japan OR Ueda OR yen intervention,解説,今日,市場,ドル高継続と介入リスク,2,1,両方
+2026-12-02 02:39,Dollar Nears 21-Month High as Yen Faces Intervention Risk,Bank of Japan OR Ueda OR yen intervention,解説,今日,市場,ドル高と円介入リスク,2,1,両方
+2026-12-02 02:36,Japanese Yen bears turn cautious amid intervention risks; sits near late July highs vs USD,Bank of Japan OR Ueda OR yen intervention,解説,今日,市場,介入リスクで円安警戒,2,-1,両方
+2026-12-02 02:38,1ドル＝160円台後半に 約4か月ぶりの円安水準 “日米の金利差”意識…円安進む,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,市場,金利差意識で円安進行,2,-2,両方
+2026-12-02 02:38,1ドル＝160円台後半に 約4か月ぶりの円安水準 “日米の金利差”意識…円安進む（2026年12月1日掲載）,ドル円 急,速報,今日,市場,金利差意識で円安進行,2,-2,両方
+2026-12-02 02:50,強い米雇用統計がFRBの利上げ観測を強め、金相場が下落を拡大 - Investing.com,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,米雇用統計で利上げ観測,2,1,ドル
+2026-12-02 02:59,"Market News Today Australia: Oil Surges 5%, Gold Near $3,600 as USD/JPY Breaks 160",Bank of Japan OR Ueda OR yen intervention,速報,今日,市場,USD/JPYが160円突破,3,-2,両方
+2026-12-02 02:53,金融政策の具体的手法、日銀に委ねられるべき＝次回決定会合で官房長官,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,解説,今日,日本政府,金融政策手法は日銀委ねる,1,0,円
+2026-12-02 02:58,為替市場で再燃する介入警戒感、円が対ドルで7月来安値の161円に迫る,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,市場,介入警戒で円が161円に,3,-2,両方
