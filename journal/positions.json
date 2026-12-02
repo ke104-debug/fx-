@@ -10,5 +10,21 @@
   "expire": 1805162400,
   "half_sent": false,
   "checked": 1796187418
+ },
+ {
+  "id": "U-1796187686",
+  "side": -1,
+  "entry": 160.563,
+  "stop": 160.933,
+  "target": 159.452,
+  "key": "U",
+  "opened": 1796187686,
+  "expire": 1796792486,
+  "half_sent": false,
+  "risk0": 0.37,
+  "mode": "trail",
+  "atr": 0.1863,
+  "best": 160.563,
+  "risk": 0.37000000000000455
  }
 ]
