@@ -279,13 +279,38 @@ def discipline(dry=False) -> tuple[list[dict], list[tuple[str, str, str]]]:
         v = o.verdict[o.verdict.isin(["買い寄り", "売り寄り"])]
         if len(v) >= 30 and v.value_counts(normalize=True).iat[0] >= 0.9:
             skew.append(f"方向の会議: {len(v)}回中 {v.value_counts(normalize=True).iat[0]:.0%} が {v.value_counts().index[0]}")
+        # 2026-12-02: 1回の調査で何行も書くので、行ではなく『読んだ時刻』ごとにまとめて数える。
+        # 相場が本当に一方向に動いた時の読みは偏りではない → 同じ向きが9割以上で、しかも 4時間後の答え合わせの当たりが5割未満 (30回以上) の時だけ偏り
+        c15 = None
         for f, col, name in (("news_alerts.csv", "effect", "速報の AI"), ("research.csv", "effect", "調査班")):
             p = os.path.join(ROOT, "journal", f)
-            if os.path.exists(p):
-                e = pd.read_csv(p)[col].tail(100)
-                e = e[pd.to_numeric(e, errors="coerce").fillna(0) != 0].astype(float)
-                if len(e) >= 30 and max((e > 0).mean(), (e < 0).mean()) >= 0.9:
-                    skew.append(f"{name}: {len(e)}回中 {max((e > 0).mean(), (e < 0).mean()):.0%} が同じ向き")
+            if not os.path.exists(p):
+                continue
+            d = pd.read_csv(p, usecols=["time_utc", col])
+            d["e"] = pd.to_numeric(d[col], errors="coerce")
+            g = d[d.e.fillna(0) != 0].groupby("time_utc").e.mean()
+            g = g[g != 0].tail(100)
+            if len(g) < 30:
+                continue
+            share = max((g > 0).mean(), (g < 0).mean())
+            if share < 0.9:
+                continue
+            if c15 is None:
+                from .. import live_tl as _lt
+                raw = _lt._bars15()
+                c15 = raw["Close"] if raw is not None else pd.Series(dtype=float)
+            hit = []
+            for t, e in g.items():
+                t = pd.Timestamp(t, tz="UTC")
+                if len(c15) and t + pd.Timedelta(hours=4) <= c15.index[-1] and t >= c15.index[0]:
+                    mv = c15.asof(t + pd.Timedelta(hours=4)) - c15.asof(t)
+                    if mv:
+                        hit.append((mv > 0) == (e > 0))
+            if len(hit) >= 30 and np.mean(hit) < 0.5:
+                skew.append(f"{name}: {len(g)}回中 {share:.0%} が同じ向き、しかも4時間後の当たり {np.mean(hit):.0%} ({len(hit)}回)")
+            else:
+                print(f"(ボス) {name}: {len(g)}回中 {share:.0%} が同じ向き。4時間後の当たり {np.mean(hit) if hit else float('nan'):.0%} ({len(hit)}回) "
+                      "→ 相場どおりの可能性があり、答え合わせが30回たまるまで偏りとは言わない")
         rows.append({"check": "ボス: 一方向の偏り", "ok": not skew, "detail": " / ".join(skew) or "大きな偏りなし"})
     except Exception as e:
         rows.append({"check": "ボス: 一方向の偏り", "ok": False, "detail": f"確かめられない ({str(e)[:60]})"})

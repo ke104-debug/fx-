@@ -29,6 +29,8 @@ REWRITTEN = {"inspector.csv": "最新5000行だけ残す", "issues.csv": "台帳
              "daily_forecast.csv": "答え合わせを後から埋める", "quick_ai.csv": "答え合わせを後から埋める", "eur_sim.csv": "計算のたびに作り直す",
              "eventsim.csv": "計算のたびに作り直す", "events.csv": "値動きを後から埋める", "aide.csv": "判定を後から埋める",
              "rivalry_env.csv": "環境を後から埋める", "research.csv": "確認の列を後から埋める"}
+# 時刻の列が『書いた時刻』ではない記録: 書いた時刻とのずれ (2026-12-02: daily_review.csv の time_utc は前日の予想の時刻で、書くのは翌朝。止まりと誤報した)
+TIME_SHIFT = {"daily_review.csv": pd.Timedelta(hours=24)}
 PAUSED_BY = {"quick_ai.csv": "5分監視の見立て"}     # 統廃合で休止中の仕事の記録 (休止中は止まっていて正しい)
 TIME_COLS = ("time_utc", "time", "slot", "release_utc", "date", "opened")
 
@@ -78,6 +80,7 @@ def c_all_records(h=None):
         if t is None or t.empty:
             notime.append(f)
             continue
+        t = t + TIME_SHIFT.get(f, pd.Timedelta(0))
         days = []
         d = prev
         while len(days) < 5 and d > prev - pd.Timedelta(days=10):
@@ -194,6 +197,24 @@ def c_quick_paths(h=None):
     return not bad, " / ".join(bad) or "作った急騰・急落で、5分監視が急変の通知を作って最後まで終わった"
 
 
+def c_code_scan(h=None):
+    """コードの書き間違いの検査 (M026 の型): 全部の .py が読めるか、文字列・計算に単項の + が付いていないか (『+ +』の書き間違い)"""
+    import ast, glob
+    bad = []
+    files = sorted(glob.glob(J("fxpred", "**", "*.py"), recursive=True) + glob.glob(J("tools", "**", "*.py"), recursive=True))
+    for f in files:
+        try:
+            t = ast.parse(open(f, encoding="utf-8").read())
+        except SyntaxError as e:
+            bad.append(f"{os.path.relpath(f, ROOT)}:{e.lineno} 読めない ({e.msg})")
+            continue
+        for n in ast.walk(t):
+            if isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.UAdd) and not (isinstance(n.operand, ast.Constant) and isinstance(n.operand.value, (int, float))) \
+                    and isinstance(n.operand, (ast.Constant, ast.JoinedStr, ast.BinOp, ast.Call)):
+                bad.append(f"{os.path.relpath(f, ROOT)}:{n.lineno} 単項の + ({ast.unparse(n)[:40]})")
+    return not bad, " / ".join(bad[:6]) or f"コード {len(files)}個に書き間違い (読めない・『+ +』) なし"
+
+
 def c_checks_ran(h=None):
     """点検そのものが全部動いているか: 毎時の点検の各項目が2時間以内に、毎晩の点検の各項目が30時間以内に記録されているか。
     『点検部隊が一部の項目を黙って飛ばしている』を見つける (点検の一覧は inspector.LIGHT・DEEP から毎回読む)"""
@@ -247,7 +268,10 @@ def c_record_loss(h=None):
         rows[f] = len(lines)
         from collections import Counter
         now_cnt = Counter(fp(x) for x in lines)          # 同じ中身の行が何行もある記録があるので、数でくらべる
-        hashes[f] = [fp(x) for x in lines[-300:]]
+        # 覚えるのは30分以上前の行だけ (2026-12-02: 続けて動いた2つの点検で、先の回の『まだ保存していない自分の行』を後の回が『消えた』と誤報した)
+        cut = f"{pd.Timestamp.now(tz='UTC') - pd.Timedelta(minutes=30):%Y-%m-%d %H:%M}"
+        old_enough = [x for x in lines[1:] if not (x[:4].isdigit() and x[:16] > cut)]
+        hashes[f] = [fp(x) for x in old_enough[-300:]]
         old = snap.get("hashes", {}).get(f)
         if old:
             miss = [h for h, n in Counter(old).items() if now_cnt.get(h, 0) < n]
@@ -379,18 +403,18 @@ def c_ai_review(h=None):
     # 2026-12-01 ボスの台帳: 『決済済みの TL が見張りに残る』と言いながら、根拠に挙げた見張りの取引は別の TF だった (誤検知)。
     # → ① 根拠に書いた取引の番号・値が記録に実在するか機械で確かめる ② 別の AI の呼び出しで、指摘が根拠と食い違っていないか確かめ直す
     import re as _re
+    cand = [p for p in probs[:6] if not any(i not in bundle for i in _re.findall(r"[A-Z]{1,3}-\d{9,}", str(p.get("evidence", ""))))]
     kept = []
-    for p in probs[:6]:
-        ev = str(p.get("evidence", ""))
-        ids = _re.findall(r"[A-Z]{1,3}-\d{9,}", ev)
-        if any(i not in bundle for i in ids):
-            continue                                  # 記録に無い番号を根拠にしている
+    if cand:
+        # 2026-12-02 ボスの台帳: 指摘を1件ずつ確かめると短い時間に何回も呼び、1分あたりの量の上限 (429) に当たっていた → まとめて1回で確かめる
+        time.sleep(20)
+        lst = "\n".join(f"{i}. 指摘: {p.get('what', '')} / 根拠: {p.get('evidence', '')}" for i, p in enumerate(cand))
         v, _ = groq.ask("点検の全体の見直し",
-                        "次の『指摘』は『根拠』と記録から本当に言えるか、厳しく確かめる。根拠の中の取引の番号が指摘と同じ取引を指しているか、"
-                        "時刻・値・状態が指摘どおりかを見る。少しでも食い違えば false。JSON だけ: {\"ok\": true/false, \"why\": \"40字以内\"}\n\n"
-                        f"指摘: {p.get('what', '')}\n根拠: {ev}\n\n記録:\n{bundle[:3500]}")
-        if isinstance(v, dict) and v.get("ok") is True:
-            kept.append(p)
+                        "次の『指摘』それぞれが、『根拠』と記録から本当に言えるか、厳しく確かめる。根拠の中の取引の番号が指摘と同じ取引を指しているか、"
+                        "時刻・値・状態が指摘どおりか、同じ時刻の2行が本当に同じ内容かを見る。少しでも食い違えば false。"
+                        'JSON だけ: {"checks": [{"no": 番号, "ok": true/false, "why": "30字以内"}]}\n\n' + lst + f"\n\n記録:\n{bundle[:3500]}")
+        oks = {int(c.get("no", -1)) for c in (v.get("checks", []) if isinstance(v, dict) else []) if c.get("ok") is True}
+        kept = [p for i, p in enumerate(cand) if i in oks]
     probs = kept
     return not probs, (" / ".join(f"要確認 (AI {who}): {p.get('what', '')} [根拠 {p.get('evidence', '')}]" for p in probs[:4])
                        or f"AI ({who}) の全体の見直しで矛盾・抜けは見つからず")

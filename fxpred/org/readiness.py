@@ -68,14 +68,16 @@ def stability(weeks: int = 4) -> list[tuple[str, bool, str]]:
         w = iss[iss.f >= since]
         late = w[(w.r.fillna(now) - w.f) > pd.Timedelta(hours=24)]
         n_iss = len(w)
-    except Exception:
+    except Exception as _e:
+        print('ミスのない安定運用: 記録を読めない (1) →この条件は不合格にする:', _e)
         late, n_iss = pd.DataFrame(), -1
     try:
         nl = pd.read_csv(J("journal", "notify_log.csv"))
         nl = nl[pd.to_datetime(nl.time_utc, utc=True, errors="coerce") >= since]
         lost = int(nl.title.astype(str).str.contains("見張りから消えていた").sum())
         insp_stop = int(nl.title.astype(str).str.contains("点検部隊が止まっています").sum())
-    except Exception:
+    except Exception as _e:
+        print('ミスのない安定運用: 記録を読めない (2) →この条件は不合格にする:', _e)
         lost = insp_stop = -1
     try:
         ins = pd.read_csv(J("journal", "inspector.csv"), usecols=["time_utc", "check", "ok"])
@@ -83,12 +85,14 @@ def stability(weeks: int = 4) -> list[tuple[str, bool, str]]:
         ng = ins[ins.ok.astype(str) == "False"]
         rec = int((ng.check == "記録の消え方").sum())
         watch = int(ng.check.isin(["利用者の取引の見張り", "見張り中の取引", "合図・見張り・決済の突き合わせ", "見張りの通し試験"]).sum())
-    except Exception:
+    except Exception as _e:
+        print('ミスのない安定運用: 記録を読めない (3) →この条件は不合格にする:', _e)
         rec = watch = -1
     try:
         km = json.load(open(J("config", "known_mistakes.json")))
-        new_m = [m["id"] for m in km if pd.Timestamp(m["date"], tz="UTC") >= now - pd.Timedelta(weeks=2)]
-    except Exception:
+        new_m = [m["id"] for m in km if pd.Timestamp(str(m.get("date", "1900-01-01"))[:10], tz="UTC") >= now - pd.Timedelta(weeks=2)]   # 日付は YYYY-MM-DD (日本時間の日付。数時間のずれは2週間の判定に影響しない)
+    except Exception as _e:
+        print('ミスのない安定運用: 記録を読めない (4) →この条件は不合格にする:', _e)
         new_m = ["?"]
     return [("未解決の問題を24時間以内にすべて解決", n_iss >= 0 and late.empty, f"問題 {n_iss}件のうち24時間を超えた {len(late)}件"),
             ("見張りから取引が消えた 0回", lost == 0, f"{lost}回"),

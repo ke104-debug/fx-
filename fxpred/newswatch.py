@@ -130,7 +130,7 @@ def check(st: dict, price: float, now_epoch: int, window_min: int = 40, weekend:
             continue                       # 記録だけ (答え合わせに使う)。通知はしない
         st.setdefault("news_topics", []).append({"t": f"{now}", "topic": topic or x["title"][:30], "summary": str(it.get("要点", ""))[:40]})
         arrow = "↑ ドル高・円安の方向" if eff > 0 else "↓ ドル安・円高の方向" if eff < 0 else "向きは不明"
-        out.append((f"📰 速報 (重要度{imp}) USD/JPY {price:.3f}",
+        out.append((f"📰 速報 (重要度{imp}) {(topic or x['title'])[:24]} USD/JPY {price:.3f}",   # 同じ時刻の別の速報を題で見分ける
                     f"**{it.get('要点', '')}**\n{x['title'][:90]}\n"
                     f"🕒 出来事の時期: **{when}**" + (" ⚠️ 過去の出来事が新しく報じられたもの。今起きたことではありません" if when != "今日" else "")
                     + f" / 記事の時刻 {(x['time'] + JST):%m/%d %H:%M}\n━━━━━━━━━━\nAI の読み ({who}): {arrow} (強さ {eff:+d})\n"

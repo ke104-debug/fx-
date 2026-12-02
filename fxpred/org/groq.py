@@ -75,6 +75,7 @@ def _resting(b) -> set:
     return {m for m, until in b.get("exhausted", {}).items() if until > _t.time()}
 
 
+MAX_CHARS = {"allam-2-7b": 2500}      # モデルごとに送れる文の長さの目安 (日本語の文字数)
 BULK = ("調査", "5分監視", "仮説のまとめ")    # 回数の多い仕事は速くて枠の大きい小さなモデルを先に
 
 
@@ -209,6 +210,8 @@ def call(job: str, prompt: str, as_json=True) -> dict | str | None:
     else:
         ms = ([b["model"]] if b.get("model") in ms else []) + ms
     ms = [m for m in ms if m not in _resting(b)]
+    # 2026-12-02: allam-2-7b は扱える長さが短く (約4千トークン)、長い文は毎回 400 で断られていた → 長い文は送らない
+    ms = [m for m in ms if len(prompt) <= MAX_CHARS.get(m, 10 ** 9)]
     errs = []
     for m in list(dict.fromkeys(ms))[:3]:
         body = {"model": m, "temperature": 0.2, "messages": [{"role": "user", "content": prompt}]}
