@@ -156,6 +156,44 @@ def c_workflows(h=None):
     return not bad, (" / ".join(bad) + " | " + note) if bad else note
 
 
+def c_quick_paths(h=None):
+    """5分監視の通知の通り道の通し試験 (2026-12-02 M026: 急変の通知文の書き間違いで、11/25 から急変のたびに5分監視が止まっていたのに、
+    急変がまれなため誰も気づかなかった)。作った値動き (普段の動き + 最後の5分で急騰・急落) を本物の5分監視 (quick.run、送らない) に通し、
+    急変の通知が作られて最後まで終わるかを確かめる。記録・状態は試験用の場所に書く"""
+    import io, contextlib, random
+    from . import quick as Q
+    keep = (Q.fetch_1m, Q.STATE, Q.find_cause)
+    bad = []
+    try:
+        for direction, word in ((1, "急騰"), (-1, "急落")):
+            now = int(time.time()) // 60 * 60
+            rnd = random.Random(1)
+            px, bars = 160.0, []
+            for i in range(5 * 1440, 0, -1):
+                t = now - i * 60
+                o = px
+                px += rnd.gauss(0, 0.004)
+                bars.append((t, o, max(o, px) + 0.002, min(o, px) - 0.002, px))
+            for k in range(5):                      # 最後の5分で 0.5円
+                o = px; px += direction * 0.1
+                bars.append((now - (4 - k) * 60 + 60, o, max(o, px), min(o, px), px))
+            Q.fetch_1m = lambda b=bars: b
+            Q.STATE = os.path.join(tempfile.mkdtemp(), "quick.json")
+            Q.find_cause = lambda *a, **k: []
+            buf = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(buf):
+                    Q.run(dry=True)
+            except Exception as e:
+                bad.append(f"{word}の時に5分監視が止まる: {type(e).__name__} {str(e)[:80]}")
+                continue
+            if f"{word} USD/JPY" not in buf.getvalue():
+                bad.append(f"{word}を作っても急変の通知が作られない")
+    finally:
+        Q.fetch_1m, Q.STATE, Q.find_cause = keep
+    return not bad, " / ".join(bad) or "作った急騰・急落で、5分監視が急変の通知を作って最後まで終わった"
+
+
 def c_checks_ran(h=None):
     """点検そのものが全部動いているか: 毎時の点検の各項目が2時間以内に、毎晩の点検の各項目が30時間以内に記録されているか。
     『点検部隊が一部の項目を黙って飛ばしている』を見つける (点検の一覧は inspector.LIGHT・DEEP から毎回読む)"""
