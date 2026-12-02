@@ -122,3 +122,11 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-02 01:12,外為サマリー：為替介入が警戒されるなか１６０円台後半で推移,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,解説,今日,市場,介入警戒、160円台後半,3,0,円
 2026-12-02 01:08,東京外国為替市場概況・10時 ドル円、前日高値近辺でもみ合い,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,市場,前日高値近辺でもみ合い,1,0,円
 2026-12-02 00:57,為替円安、断固たる措置を取る方針「変わりない」＝片山財務相（ロイター）,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,財務省,円安対策方針不変,3,2,円
+2026-12-02 00:51,片山財務相「断固たる措置変わらない」 円相場一時160円台後半,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,不明,財務省,円相場の断固措置,3,1,両方
+2026-12-02 01:12,"Yen falls to weakest level since late July, reviving intervention risk",Bank of Japan OR Ueda OR yen intervention,速報,不明,市場,円、7月以来の最安水準,3,2,両方
+2026-12-02 01:10,Asian markets rise for fifth consecutive session as US chip rally revives AI optimism,Fed Powell OR FOMC OR Treasury yields surge,速報,不明,市場,円安、AIラリーで続く,2,1,両方
+2026-12-02 01:18,"Yen falls to ¥160.90 per dollar, raising intervention risk — The Japan Times",Bank of Japan OR Ueda OR yen intervention,速報,不明,市場,円160.90、介入リスク上昇,3,2,両方
+2026-12-02 00:58,"BofA Picks Yen as Top Currency Bet for 2027, Sees 147 Per Dollar",Bank of Japan OR Ueda OR yen intervention,解説,不明,企業,BofA、147円予測,2,2,両方
+2026-12-02 01:23,2日の南アランド・円、売り・買い要因＆支持抵抗ライン(フィスコ),為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,解説,不明,市場,南アランド円の売買要因,1,0,両方
+2026-12-02 01:30,"Global Market Today: Asian equities advance on AI rally, yen weakens",Fed Powell OR FOMC OR Treasury yields surge,速報,不明,市場,円安、AIラリーで進行,2,1,両方
+2026-12-02 01:26,U.S. 10-Year Treasury Yield Breaches 5.06% Again as Bets on Further Fed Tightening Mount,Fed Powell OR FOMC OR Treasury yields surge,速報,今日,米政府,米10年金利5.06%突破,3,1,両方
