@@ -501,7 +501,17 @@ def _tail(f, n=15, since_h=24, maxc=900):
         d = d[pd.to_datetime(d.time_utc, utc=True, errors="coerce") >= pd.Timestamp.now(tz="UTC") - pd.Timedelta(hours=since_h)]
     if f == "inspector.csv" and "ok" in d:
         d = d[d.ok.astype(str) == "False"]          # 点検の結果は NG だけ (量を抑える)
-    return d.tail(n).to_csv(index=False)[-maxc:]   # 新しい方を残す
+    if f == "positions_log.csv":
+        d = d[[c for c in ("time_utc", "id", "event") if c in d]]   # 中身の JSON は長く、数行しか渡せなくなるので省く
+    # 新しい方を残す。行の途中で切らず、見出しの行は必ず付ける
+    # (2026-12-02: 文字数で切っていたため先頭の行が途中から始まり、AI が『CSV が壊れている』と誤って指摘した)
+    lines = d.tail(n).to_csv(index=False).splitlines()
+    head, keep, size = lines[0], [], len(lines[0])
+    for ln in reversed(lines[1:]):
+        if size + len(ln) + 1 > maxc and keep:
+            break
+        keep.insert(0, ln); size += len(ln) + 1
+    return "\n".join([head] + keep)
 
 
 def c_ai_review(h=None):
@@ -515,7 +525,11 @@ def c_ai_review(h=None):
         "- groq_usage.csv の remaining 列は 12/01 に追加 (古い行は空)\n"
         "- 同じ時刻に同じ題の『損切りの引き上げ』が並ぶのは、あなたの取引と組織の合図が同じ値段で入った時 (12/01 13:04 の2通がそれ。以後は題に【あなたの取引】等が付く)\n"
         "- 12/01 23:15 の『📰 速報 (重要度3) USD/JPY 160.764』2行は別のニュース (植田総裁の講演と160円割れ)。12/02 以降は題に話題が付く\n"
-        "- 記録の行の順番は時刻順とは限らない (同時に動いた仕事の記録を合わせるため。00:21 の後に 00:20 が来ることがある)。時刻の逆転は問題ではない",
+        "- 記録の行の順番は時刻順とは限らない (同時に動いた仕事の記録を合わせるため。00:21 の後に 00:20 が来ることがある)。時刻の逆転は問題ではない\n"
+        "- ここに載せた記録は、新しい方の一部だけ。資料に見えない行を『記録が無い』と言わない (確かめられないことは指摘しない)\n"
+        "- 見張り中の取引 (positions.json) はまだ決済していないので closed.csv に無いのが正常。TF-1794794400 は 11/16 からの長期の流れ買い (期限 2027年)\n"
+        "- 『✅ ボスAI: 問題が解決しました』は解決した問題ごとに1通送る (同じ題が何度も並ぶのは正常)\n"
+        "- 12/02 02:36 と 02:37 の同じ取引の close 2回・損切りの通知2回は M027 (修正済み。以後は点検の突き合わせが見張る)",
         "## 直近24時間に送った通知 (notify_log.csv)", _tail("notify_log.csv", 40),
         "## 直近24時間の合図 (signals.csv)", _tail("signals.csv"),
         "## 見張り中の取引 (positions.json)", json.dumps([{k: q.get(k) for k in ("id", "side", "entry", "stop", "expire", "silent")} for q in raw], ensure_ascii=False)[:900],

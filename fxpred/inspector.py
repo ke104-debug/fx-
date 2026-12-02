@@ -321,19 +321,37 @@ def c_ai_code_review(h):
     rules = ("作戦の名前どおりの条件で合図を出す (『流れの方向』なら大きな流れと同じ向き)。損切りは買いなら下・売りなら上。"
              "記録は journal/ に保存。未来の足を使わない。エラーを握りつぶしたら必ず print で残す")
     from .org import groq
-    r, who = groq.ask("点検の補助",
-                      "あなたは FX の通知システムのコードを点検する係。次の変更 (git diff) に、"
+    import time as _t
+    # 変更をファイルごとに分け、1600字以内のまとまり (指示と合わせて allam-2-7b の2500字に収まる)にして順に渡す (2026-12-02: 6000字を一度に渡していたため、
+    # 大きいモデルが休んでいる夜に、読める長さの短い allam-2-7b に送れず『点検の補助』が止まっていた)
+    parts = ["diff --git" + x for x in diff.split("diff --git")[1:]]
+    chunks, cur = [], ""
+    for x in parts:
+        x = x[:1600]
+        if cur and len(cur) + len(x) > 1600:
+            chunks.append(cur); cur = ""
+        cur += x
+    if cur:
+        chunks.append(cur)
+    probs, who, done = [], "", 0
+    for k, ch in enumerate(chunks[:10]):
+        if k:
+            _t.sleep(20)          # 1分あたりの量の上限で断られないよう間をあける
+        r, w = groq.ask("点検の補助",
+                        "あなたは FX の通知システムのコードを点検する係。次の変更 (git diff) に、"
                       "①作戦の名前や説明と中身の食い違い ②損切り・利確・売り買いの向きの間違い ③例外を握りつぶして処理が止まっても気づけない所"
                       " ④記録が保存されない所 ⑤未来の情報が混ざる所 ⑥テクニカル指標や AI の予想を、売買の向きを決める主な根拠にしている所"
                       " (テクニカルは入る時・降りる時の調整役で、向きは検証済みの作戦と流れで決める) ⑦情報の時刻を確かめていない所 (ニュース・指標・データが『いつの出来事か』を見ずに今の判断に使っている。記事の日付と出来事の日付は別) があれば挙げる。推測ではなく diff の中の根拠 (ファイル名と内容) を書く。"
                       '無ければ空。JSON だけ: {"problems": [{"file": "...", "what": "60字以内", "why": "60字以内"}]}\n\n'
-                      f"決まり:\n{rules}\n\n変更:\n{diff[:6000]}")
-    if not isinstance(r, dict):
+                        f"決まり:\n{rules}\n\n変更 ({k + 1}/{min(len(chunks), 10)}):\n{ch}")
+        if isinstance(r, dict):
+            done += 1; who = who or w
+            probs += [p for p in r.get("problems", []) if isinstance(p, dict) and p.get("what")]
+    if not done:
         return False, "AI を呼べず、コードの変更の点検ができなかった (Groq・Gemini とも)"
-    probs = r.get("problems", [])
-    probs = [p for p in probs if isinstance(p, dict) and p.get("what")]
+    rest = f" (変更 {len(chunks)}まとまりのうち {done}つを点検)" if done < len(chunks) else ""
     txt = " / ".join(f"{p.get('file', '')}: {p['what']} ({p.get('why', '')})" for p in probs[:5])
-    return not probs, (f"AI ({who}) の指摘: " + txt) if probs else f"AI ({who}) の点検で指摘なし"
+    return not probs, ((f"AI ({who}) の指摘: " + txt) if probs else f"AI ({who}) の点検で指摘なし") + rest
 
 
 DEEP = {"外からの取得先の全部 (毎晩・全部)": c_sources_deep, "5分監視の途切れ": c_monitor_gaps, "実行ログのエラー": c_log_errors, "コードの変更の点検 (AI)": c_ai_code_review}

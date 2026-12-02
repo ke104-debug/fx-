@@ -12,6 +12,8 @@ import xml.etree.ElementTree as ET
 from datetime import timedelta
 
 import numpy as np
+import os
+
 import pandas as pd
 
 CAUSES = {
@@ -25,14 +27,58 @@ CAUSES = {
 }
 
 
+# Google ニュースの検索結果の使い回し (2026-12-02: 5分監視・速報の見張り・会議が同じ検索を何度も呼び、24時間のうち13時間で 429 で断られていた)。
+# URL は時間の長さによらず同じ (when:1d) なので、同じ URL は TTL 秒のあいだ使い回す。断られたら 10分は取りに行かず、1時間以内の前の結果を使う
+_RSS_CACHE = os.path.join(os.path.dirname(__file__), "..", "state", "shared", "rss_cache.json")
+_RSS_TTL, _RSS_STALE, _RSS_BACKOFF = 240, 3600, 600
+
+
+def _fetch_rss(url: str) -> bytes | None:
+    import json as _json, time as _time
+    try:
+        c = _json.load(open(_RSS_CACHE))
+    except Exception:
+        c = {}
+    now = _time.time()
+    hit = c.get(url)
+    if hit and now - hit["t"] < _RSS_TTL:
+        return hit["xml"].encode()
+    if now < c.get("_backoff", 0):
+        return hit["xml"].encode() if hit and now - hit["t"] < _RSS_STALE else None
+    try:
+        xml = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=15).read()
+    except Exception as _qe:
+        if "429" in str(_qe):
+            c["_backoff"] = now + _RSS_BACKOFF
+            _save_rss(c)
+        if hit and now - hit["t"] < _RSS_STALE:
+            print(f"ニュースの検索を断られたので {int((now - hit['t']) / 60)}分前の結果を使う:", str(_qe)[:60])
+            return hit["xml"].encode()
+        __import__("fxpred.quiet", fromlist=["note"]).note("specialists:34", _qe)
+        return None
+    c = {k: v for k, v in c.items() if k == "_backoff" or now - v["t"] < _RSS_STALE}
+    c[url] = {"t": now, "xml": xml.decode("utf-8", "replace")}
+    _save_rss(c)
+    return xml
+
+
+def _save_rss(c: dict):
+    import json as _json
+    try:
+        os.makedirs(os.path.dirname(_RSS_CACHE), exist_ok=True)
+        tmp = _RSS_CACHE + ".tmp"
+        _json.dump(c, open(tmp, "w"), ensure_ascii=False)
+        os.replace(tmp, _RSS_CACHE)
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("specialists:_save_rss", _qe)
+
+
 def headlines(query="ドル円", hours=24, lang="ja") -> list[dict]:
     loc = {"ja": ("ja", "JP", "JP:ja"), "en": ("en-US", "US", "US:en")}[lang]
     url = "https://news.google.com/rss/search?" + urllib.parse.urlencode(
         {"q": f"{query} when:1d", "hl": loc[0], "gl": loc[1], "ceid": loc[2]})
-    try:
-        xml = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=15).read()
-    except Exception as _qe:
-        __import__("fxpred.quiet", fromlist=["note"]).note("specialists:34", _qe)
+    xml = _fetch_rss(url)
+    if xml is None:
         return []
     out, now = [], pd.Timestamp.now(tz="UTC")
     for it in ET.fromstring(xml).iter("item"):
