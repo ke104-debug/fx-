@@ -727,3 +727,5 @@ time_utc,pt_day,job,model,outcome,code,tokens
 2026-12-02 16:20:25,2026-12-02,ニュース,gemini-3.5-flash-lite,ok,,3666
 2026-12-02 16:20:54,2026-12-02,調査の確認,gemini-3.5-flash-lite,ok,,748
 2026-12-02 16:50:44,2026-12-02,ニュース,gemini-3.5-flash-lite,ok,,3768
+2026-12-02 17:19:46,2026-12-02,夜の復習,gemini-3.5-flash-lite,ok,,925
+2026-12-02 17:21:00,2026-12-02,調査の確認,gemini-3.5-flash-lite,ok,,1533
