@@ -127,7 +127,9 @@ def p_discord_bot():
         d = pd.read_csv(p, dtype=str)
         n = int(d.get("asker", pd.Series(dtype=str)).astype(str).str.contains("Discord").sum())
     if os.getenv("GITHUB_ACTIONS") and not os.getenv("DISCORD_BOT_TOKEN"):
-        return False, "Discord のボットの鍵 (DISCORD_BOT_TOKEN) が GitHub に登録されていない → Discord でボスAIと話す機能は止まっている (利用者の設定が必要)"
+        # システムのミスではなく利用者の設定待ち (None)。NG と分けて毎回『設定待ち』として出し続ける。
+        # 同じ点検の NG に混ぜると、別の取得先が本当に止まった時に見分けられず、安定運用の判定も落としてしまう
+        return None, "ボットの鍵 (DISCORD_BOT_TOKEN) が GitHub に未登録 → Discord でボスAIと話す機能は使えない"
     return True, f"Discord のボット: Discord からの質問への返事 これまで {n}件"
 
 
@@ -178,7 +180,7 @@ def check(deep: bool = False) -> tuple[bool, str]:
     """light=True の試験は毎時、それ以外は毎晩 (deep)。週末は市場の値段の試験を飛ばす"""
     from . import market
     open_ = market.is_open()
-    bad, good = [], []
+    bad, good, wait = [], [], []
     for s in SOURCES:
         if s.get("probe") is None or (not deep and not s.get("light")):
             continue
@@ -188,11 +190,15 @@ def check(deep: bool = False) -> tuple[bool, str]:
             ok, msg = s["probe"]()
         except Exception as e:
             ok, msg = False, f"試験が失敗 ({type(e).__name__} {str(e)[:60]})"
+        if ok is None:
+            wait.append(f"{s['name']}: {msg}")
+            continue
         (good if ok else bad).append(f"{s['name']}: {msg}")
     miss = unwatched()
     if miss:
         bad.append("見張られていない取得先 (コードにあるのに一覧に無い): " + ", ".join(miss[:8]))
-    return not bad, (" / ".join(bad) + " | 正常 " + str(len(good)) + "件") if bad else "取得先 " + str(len(good)) + "件すべて正常: " + " / ".join(g.split(":")[0] for g in good)
+    w = (" | 利用者の設定待ち (ミスではない): " + " / ".join(wait)) if wait else ""
+    return not bad, ((" / ".join(bad) + " | 正常 " + str(len(good)) + "件") if bad else "取得先 " + str(len(good)) + "件すべて正常: " + " / ".join(g.split(":")[0] for g in good)) + w
 
 
 # ---------------------------------------------------------------- 漏れの自動発見
