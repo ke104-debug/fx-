@@ -35,6 +35,7 @@ jobs:
         run: python -m fxpred.nightlab ${{ inputs.train && '--train' || '' }}
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL_OPS: ${{ secrets.DISCORD_WEBHOOK_URL_OPS }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}   # 点検部隊が Discord のボットの鍵の有無を確かめる (値は読まない)
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

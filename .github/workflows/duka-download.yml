@@ -34,7 +34,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, os, urllib.request
-          url = os.environ.get("DISCORD_WEBHOOK_URL")
+          url = os.environ.get("DISCORD_WEBHOOK_URL_OPS") or os.environ.get("DISCORD_WEBHOOK_URL")
           if url:
               run = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
               body = {"embeds": [{"title": "❌ AI_FX: 自動実行が失敗しました", "color": 15548997,
@@ -44,3 +44,4 @@ jobs:
           PY
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL_OPS: ${{ secrets.DISCORD_WEBHOOK_URL_OPS }}

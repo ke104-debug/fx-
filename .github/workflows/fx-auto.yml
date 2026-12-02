@@ -58,6 +58,7 @@ jobs:
         run: python -m fxpred testnotify
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL_OPS: ${{ secrets.DISCORD_WEBHOOK_URL_OPS }}
       - name: 監視 (朝8時台は予想・振り返り、2時台は夜の復習も)
         if: ${{ !inputs.test }}
         run: |
@@ -65,6 +66,7 @@ jobs:
           python -m fxpred auto ${{ inputs.morning && '--morning' || '' }}
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL_OPS: ${{ secrets.DISCORD_WEBHOOK_URL_OPS }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}   # 点検部隊が Discord のボットの鍵の有無を確かめる (値は読まない)
@@ -87,7 +89,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, os, urllib.request
-          url = os.environ.get("DISCORD_WEBHOOK_URL")
+          url = os.environ.get("DISCORD_WEBHOOK_URL_OPS") or os.environ.get("DISCORD_WEBHOOK_URL")
           if url:
               run = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
               body = {"embeds": [{"title": "❌ AI_FX: 自動実行が失敗しました", "color": 15548997,
@@ -97,3 +99,4 @@ jobs:
           PY
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL_OPS: ${{ secrets.DISCORD_WEBHOOK_URL_OPS }}

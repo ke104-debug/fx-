@@ -41,6 +41,7 @@ jobs:
         run: python -c "from fxpred import notify; notify.send('20年データの取得が止まりました', '取得済み ${{ env.COUNT }}/252 か月。Dukascopy に接続できない可能性があります。', color=15548997)"
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL_OPS: ${{ secrets.DISCORD_WEBHOOK_URL_OPS }}
       - name: 20年検証
         if: steps.judge.outputs.next == 'validate'
         run: |
@@ -51,6 +52,7 @@ jobs:
           git add reports && git commit -qm "20年検証レポートを更新" && git pull --rebase -q && git push -q
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL_OPS: ${{ secrets.DISCORD_WEBHOOK_URL_OPS }}
       - name: 精度向上の研究 (感度・ウォークフォワード・年代別・モンテカルロ・コスト・足の中の順番・フィルターの切り分け)
         if: steps.judge.outputs.next == 'validate'
         run: |
@@ -61,12 +63,13 @@ jobs:
           git add reports config && (git diff --cached --quiet || git commit -qm "研究レポートを更新 (効果が確かめられたフィルター変更を反映)") && git pull --rebase -q && git push -q
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL_OPS: ${{ secrets.DISCORD_WEBHOOK_URL_OPS }}
       - name: 失敗したら Discord に知らせる
         if: failure()
         run: |
           python3 - <<'PY'
           import json, os, urllib.request
-          url = os.environ.get("DISCORD_WEBHOOK_URL")
+          url = os.environ.get("DISCORD_WEBHOOK_URL_OPS") or os.environ.get("DISCORD_WEBHOOK_URL")
           if url:
               run = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
               body = {"embeds": [{"title": "❌ AI_FX: 自動実行が失敗しました", "color": 15548997,
@@ -76,3 +79,4 @@ jobs:
           PY
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL_OPS: ${{ secrets.DISCORD_WEBHOOK_URL_OPS }}

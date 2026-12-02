@@ -40,6 +40,7 @@ jobs:
       - name: 登録して保存 (5分監視と同時に書き込んだ時は、最新を取り直してやり直す)
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL_OPS: ${{ secrets.DISCORD_WEBHOOK_URL_OPS }}
           ACT: ${{ inputs.action }}
           SIDE: ${{ inputs.side }}
           PRICE: ${{ inputs.price }}
@@ -52,8 +53,8 @@ jobs:
           # 通知は最後に1回だけ送るため、やり直しの間は送らない
           for i in 1 2 3 4 5; do
             git fetch -q origin main && git reset -q --hard origin/main
-            if [ "$CMD" = register ]; then DISCORD_WEBHOOK_URL= python -m fxpred.mytrade register "$SIDE" "$PRICE" "$STOP" > out.txt
-            elif [ "$CMD" = close ]; then DISCORD_WEBHOOK_URL= python -m fxpred.mytrade close "$PRICE" > out.txt
+            if [ "$CMD" = register ]; then DISCORD_WEBHOOK_URL= DISCORD_WEBHOOK_URL_OPS= python -m fxpred.mytrade register "$SIDE" "$PRICE" "$STOP" > out.txt
+            elif [ "$CMD" = close ]; then DISCORD_WEBHOOK_URL= DISCORD_WEBHOOK_URL_OPS= python -m fxpred.mytrade close "$PRICE" > out.txt
             else break; fi
             git add journal
             git diff --cached --quiet && break

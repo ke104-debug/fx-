@@ -139,6 +139,13 @@ def p_discord_bot():
     return True, f"Discord のボット: Discord からの質問への返事 これまで {n}件"
 
 
+def p_discord_ops():
+    """システムの連絡 (点検・ボスAIの督促など) の通知先。未登録なら相場のチャンネルに送る (利用者の設定待ち)"""
+    if os.getenv("GITHUB_ACTIONS") and not os.getenv("DISCORD_WEBHOOK_URL_OPS"):
+        return None, "システムの連絡の通知先 (DISCORD_WEBHOOK_URL_OPS) が GitHub に未登録 → 点検・ボスの連絡も相場のチャンネルに送っている"
+    return True, "システムの連絡の通知先あり"
+
+
 def p_cftc():
     d = pd.read_csv(os.path.join(ROOT, "config", "cftc_jpy.csv"))
     age = _age_days(d.iloc[-1, 0])
@@ -184,6 +191,7 @@ SOURCES = [
     dict(name="ニュースの見出し (Google ニュース)", keys=["news.google.com"], probe=p_news, light=True),
     dict(name="Discord への通知 (webhook)", keys=["discord.com"], probe=p_discord_webhook, light=True),
     dict(name="Discord でボスAIと話す (ボット)", keys=["discord.com/api"], probe=p_discord_bot, light=True),
+    dict(name="Discord のシステムの連絡の通知先", keys=[], probe=p_discord_ops, light=True),
     dict(name="CFTC の建玉", keys=["www.cftc.gov"], probe=p_cftc, light=False),
     dict(name="arXiv (論文)", keys=["export.arxiv.org"], probe=p_arxiv, light=False),
     dict(name="AI (Groq・Gemini)", keys=["api.groq.com", "generativelanguage.googleapis.com"], probe=p_groq_gemini, light=True),

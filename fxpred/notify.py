@@ -11,8 +11,25 @@ def webhook_url() -> str | None:
     return url
 
 
-def send(title: str, description: str, color: int = 3447003, fields: list | None = None) -> None:
-    url = webhook_url()
+# システムの連絡 (相場の分析の結果ではないもの) は別の通知先へ (2026-12-03 利用者の指示: 点検やボスの督促などは別のチャンネルに)。
+# 通知先は GitHub の Secrets の DISCORD_WEBHOOK_URL_OPS。未登録なら今までどおり相場のチャンネルに送る
+OPS_WORDS = ("点検", "ボスAI", "自動実行", "実行が失敗", "止まっています", "見張りから消えていた", "Groq", "Gemini", "無料枠",
+             "データ監視", "台帳", "督促", "テスト通知", "保存に失敗", "ミスのない安定運用", "AI の研究室", "取得が止まっ")
+
+
+def is_ops(title: str) -> bool:
+    """題から、相場の分析の結果ではないシステムの連絡かどうか"""
+    return any(w in title for w in OPS_WORDS)
+
+
+def ops_url() -> str | None:
+    return os.getenv("DISCORD_WEBHOOK_URL_OPS") or None
+
+
+def send(title: str, description: str, color: int = 3447003, fields: list | None = None, ops: bool | None = None) -> None:
+    if ops is None:
+        ops = is_ops(title)
+    url = (ops_url() if ops else None) or webhook_url()
     if not url:
         print("[notify] DISCORD_WEBHOOK_URL 未設定のため送信しません\n" + title + "\n" + description)
         return
