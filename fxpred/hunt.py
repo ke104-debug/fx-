@@ -438,9 +438,26 @@ def c_reconcile(h=None):
                     bad.append(f"見張りの {p['id']} に登録の記録が無い")
             elif p["key"] != "TF" and not any(k == p["key"] and abs(o - p["opened"]) < 30 * 60 for k, o in sig_t):
                 bad.append(f"見張りの {p['id']} に、もとの合図の記録が無い")
+        # 二重の決済・二重の通知 (M027: 待たされた5分監視が古い記録で始まり、同じ損切りを2回通知した)。直した後 (12/2 04:00 UTC) から数える
+        since = pd.Timestamp("2026-12-02 04:00", tz="UTC")
+        if os.path.exists(positions.UREG):
+            lg = pd.read_csv(positions.UREG, dtype=str)
+            lg = lg[(lg.event == "close") & (pd.to_datetime(lg.time_utc, utc=True) >= since)]
+            d = lg.id[lg.id.duplicated()].unique()
+            if len(d):
+                bad.append("同じ取引の決済が2回記録された: " + ", ".join(d[:4]))
+        nl = J("journal", "notify_log.csv")
+        if os.path.exists(nl):
+            n = pd.read_csv(nl, dtype=str).dropna()
+            n["t"] = pd.to_datetime(n.time_utc, utc=True, errors="coerce")
+            n = n[n.t >= max(since, now - pd.Timedelta(days=7))].sort_values("t")
+            dup = [f"{r.time_utc} {r.title[:30]}" for _, g in n.groupby("title") for r, dt in zip(g.itertuples(), g.t.diff())
+                   if pd.notna(dt) and dt <= pd.Timedelta(minutes=3) and ("損切り" in r.title or "利確" in r.title or "決済" in r.title)]
+            if dup:
+                bad.append("同じ決済の通知を続けて2回送った: " + " / ".join(dup[:3]))
     except Exception as e:
         bad.append(f"突き合わせができない ({type(e).__name__} {str(e)[:60]})")
-    return not bad, " / ".join(bad[:6]) or "送った合図・見張り・決済の記録はつながっている"
+    return not bad, " / ".join(bad[:6]) or "送った合図・見張り・決済の記録はつながっている (二重の決済・通知もない)"
 
 
 def c_watch_canary(h=None):

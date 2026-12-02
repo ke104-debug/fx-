@@ -54,6 +54,9 @@ jobs:
           end=$(( $(date +%s) + 28*60 ))
           while :; do
             t0=$(date +%s)
+            # 毎回まず最新の記録を取り込む。起動を待たされた回は、待つ前の古い記録で始まってしまう
+            # (2026-12-02 M027: 前の回が書いた決済を知らずに、同じ損切りをもう一度通知した)
+            git pull -q --rebase --autostash || echo "::warning::最新の記録を取り込めなかった"
             python -m fxpred.quick || echo "5分監視のエラー (次の回で続ける)"
             # AI の研究室 (別のプロセス・最長100秒。失敗しても5分監視は続ける。通知・売買には使わない)
             timeout 100 python -m fxpred.ai_lab || echo "AI の研究室は今回やめた"

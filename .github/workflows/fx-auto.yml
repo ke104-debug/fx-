@@ -60,7 +60,9 @@ jobs:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
       - name: 監視 (朝8時台は予想・振り返り、2時台は夜の復習も)
         if: ${{ !inputs.test }}
-        run: python -m fxpred auto ${{ inputs.morning && '--morning' || '' }}
+        run: |
+          git pull -q --rebase --autostash || echo "::warning::最新の記録を取り込めなかった"   # 待たされた回が古い記録で始めないように (M027)
+          python -m fxpred auto ${{ inputs.morning && '--morning' || '' }}
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
