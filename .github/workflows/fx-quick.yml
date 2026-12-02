@@ -47,6 +47,12 @@ jobs:
           path: state/quick.json
           key: fx-quick-${{ github.run_id }}
           restore-keys: fx-quick-
+      - name: ニュースの検索結果の使い回しを復元 (起動のたびに空から始めると Google に断られやすい M030)
+        uses: actions/cache/restore@v4
+        with:
+          path: state/shared/rss_cache.json
+          key: fx-rss-${{ github.run_id }}
+          restore-keys: fx-rss-
       - name: 30分間、5分ごとに見張る (毎回、記録を保存)
         run: |
           git config user.name "ai-fx-bot"
@@ -75,6 +81,12 @@ jobs:
         with:
           path: state/quick.json
           key: fx-quick-${{ github.run_id }}
+      - uses: actions/cache/save@v4
+        if: always()
+        continue-on-error: true
+        with:
+          path: state/shared/rss_cache.json
+          key: fx-rss-${{ github.run_id }}
       - name: シグナルの記録を保存 (変更があった時だけ)
         run: |
           git config user.name "ai-fx-bot"

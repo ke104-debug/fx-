@@ -92,10 +92,16 @@ def p_mof():
 
 
 def p_calendar():
+    """システムが実際に使う予定表 (calendar.fetch・1時間ごとに取り直して保存) が新しく、今週を含んでいるか。
+    2026-12-02: 以前は点検のたびに取得先へ直接取りに行き、取りすぎで断られて (429) NG になっていた"""
+    import time as _t
     from . import calendar as cal
-    data = json.load(urllib.request.urlopen(urllib.request.Request(cal.URL, headers=UA), timeout=20))
+    data = cal.fetch()
     if not data:
-        return False, "指標の予定表が空"
+        return False, "指標の予定表が空 (取れず、保存した予定表も無い)"
+    age_h = (_t.time() - os.path.getmtime(cal.CACHE)) / 3600 if os.path.exists(cal.CACHE) else 0
+    if age_h > 12:
+        return False, f"指標の予定表を {age_h:.0f}時間 取り直せていない (古い予定表を使っている)"
     ts = pd.to_datetime([x["date"] for x in data], utc=True)
     now = pd.Timestamp.now(tz="UTC")
     ok = ts.min() <= now + pd.Timedelta(days=2) and ts.max() >= now - pd.Timedelta(days=3)
@@ -140,7 +146,16 @@ def p_cftc():
 
 
 def p_arxiv():
-    x = _get("https://export.arxiv.org/api/query?search_query=all:forex&max_results=1", 30)
+    """論文の調べ物 (夜だけ・通知には使わない)。混んでいると断られる (429) ので、少し待って1回やり直す"""
+    import time as _t
+    url = "https://export.arxiv.org/api/query?search_query=all:forex&max_results=1"
+    try:
+        x = _get(url, 30)
+    except Exception as e:
+        if "429" not in str(e):
+            raise
+        _t.sleep(20)
+        x = _get(url, 30)
     return b"<entry>" in x, "arXiv (論文) に届く"
 
 

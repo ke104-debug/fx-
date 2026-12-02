@@ -49,7 +49,9 @@ def fetch() -> list[dict]:
         os.makedirs(os.path.dirname(CACHE) or ".", exist_ok=True)
         json.dump(data, open(CACHE, "w"))
         return data
-    except Exception:
+    except Exception as _qe:
+        # 取れなければ前に保存した予定表を使う。黙らずに記録する (点検『黙った失敗』『外からの取得先の全部』が古さを見張る)
+        __import__("fxpred.quiet", fromlist=["note"]).note("calendar:fetch", _qe)
         return json.load(open(CACHE)) if os.path.exists(CACHE) else []
 
 

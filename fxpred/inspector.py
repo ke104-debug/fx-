@@ -333,17 +333,27 @@ def c_ai_code_review(h):
         cur += x
     if cur:
         chunks.append(cur)
-    probs, who, done = [], "", 0
+    probs, who, done, waited = [], "", 0, 0.0
     for k, ch in enumerate(chunks[:10]):
         if k:
             _t.sleep(20)          # 1分あたりの量の上限で断られないよう間をあける
-        r, w = groq.ask("点検の補助",
-                        "あなたは FX の通知システムのコードを点検する係。次の変更 (git diff) に、"
+        _last_prompt = ("あなたは FX の通知システムのコードを点検する係。次の変更 (git diff) に、"
                       "①作戦の名前や説明と中身の食い違い ②損切り・利確・売り買いの向きの間違い ③例外を握りつぶして処理が止まっても気づけない所"
                       " ④記録が保存されない所 ⑤未来の情報が混ざる所 ⑥テクニカル指標や AI の予想を、売買の向きを決める主な根拠にしている所"
                       " (テクニカルは入る時・降りる時の調整役で、向きは検証済みの作戦と流れで決める) ⑦情報の時刻を確かめていない所 (ニュース・指標・データが『いつの出来事か』を見ずに今の判断に使っている。記事の日付と出来事の日付は別) があれば挙げる。推測ではなく diff の中の根拠 (ファイル名と内容) を書く。"
                       '無ければ空。JSON だけ: {"problems": [{"file": "...", "what": "60字以内", "why": "60字以内"}]}\n\n'
                         f"決まり:\n{rules}\n\n変更 ({k + 1}/{min(len(chunks), 10)}):\n{ch}")
+        r, w = groq.ask("点検の補助", _last_prompt)
+        if not isinstance(r, dict):
+            # どのモデルも少しの間休んでいるだけなら (10分以内)、休みが明けるのを待って1回やり直す (夜の点検は急がない)
+            try:
+                rest = [u - _t.time() for u in groq._load().get("exhausted", {}).values() if u > _t.time()]
+                if rest and min(rest) <= 600 and waited + min(rest) <= 900:   # 待つのは合わせて15分まで
+                    waited += min(rest) + 5
+                    _t.sleep(min(rest) + 5)
+                    r, w = groq.ask("点検の補助", _last_prompt)
+            except Exception as _qe:
+                __import__("fxpred.quiet", fromlist=["note"]).note("inspector:code_review_wait", _qe)
         if isinstance(r, dict):
             done += 1; who = who or w
             probs += [p for p in r.get("problems", []) if isinstance(p, dict) and p.get("what")]

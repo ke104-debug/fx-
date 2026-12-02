@@ -262,7 +262,11 @@ def call(job: str, prompt: str, as_json=True) -> dict | str | None:
                 _save(b)
                 errs.append(f"{m}: 429 ({'1日の上限' if daily else f'{wait:.0f}秒休む'})")
                 continue
-            errs.append(f"{m}: {e.code}")
+            try:      # 断られた理由 (400 など) をログに残す。原因を調べられるように (鍵などは含まれない)
+                why = e.read().decode("utf-8", "replace")[:120].replace("\n", " ")
+            except Exception:
+                why = ""
+            errs.append(f"{m}: {e.code} {why}".strip())
         except Exception as e:
             errs.append(f"{m}: {str(e)[:60]}")
     b = _load()
