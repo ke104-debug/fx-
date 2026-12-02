@@ -95,7 +95,15 @@ def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, 
         return []
     a = float(d.atr.iat[-1]); c = float(d.Close.iat[-1])
     stop = c - s * 1.0 * a
-    if abs(price - c) > 0.5 * a:      # 足の確定から大きく動いた後なら入らない (遅れに弱い)
+    # 足の確定から ATR の半分以上動いた後 (2026-12-02 利用者の方針: 検証で不利とわかっている時だけ止める。チャンスは決まりで捨てない)
+    #  23年 (1分足・確定の3分後の値段で入り、損切りは確定値 - 1ATR のまま): 有利な向きに動いた後 作る +0.05R / 確かめ +0.21R → 送る (根拠が弱いと書く)
+    #  不利な向きに動いた後 作る +0.28R / 確かめ -0.29R (期間で逆・確かめの期間はマイナス) → 見送りのまま
+    moved = s * (price - c) / a
+    late_note = None
+    if moved > 0.5:
+        late_note = (f"⚡ 合図の足の確定 ({c:.3f}) から有利な向きに {moved:.1f}ATR 動いた後の通知。23年ではこの形も平均プラス "
+                     f"(作る +0.05R / 確かめ +0.21R) だが、ふだんより根拠は弱い。損切りは確定値が基準なので幅が広い")
+    elif moved < -0.5:
         if not dry:
             scan.log_signal(now.floor("min"), key, {"side": s, "entry": price, "stop": stop, "target": None}, 0, "見送り(動いた後)", sent=False, conditions="遅れ")
         return []
@@ -110,10 +118,23 @@ def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, 
         return []
     from .org import infodesk
     reasons = [f"流れ: {ft.words(f)}", "押し目 (戻り) のトレンド転換ラインを15分足で抜けた", infodesk.fundamentals_note(s, "TL")]
-    cautions = [f"15分以内に入る。{c + s * 0.5 * a:.3f} より不利なら見送り (遅れるほど成績が下がる)", ct] + notes
+    cautions = [f"15分以内に入るのが基本 (遅れるほど成績は下がるが、{c + s * 0.5 * a:.3f} より先まで動いていても23年では平均プラス)", ct] + notes
+    if late_note:
+        cautions = [late_note] + cautions
+    if s == 1:   # 介入警戒 (2026-12-02): 過去のけん制の時期も買いの合図は平均 +0.12R (ふだん +0.13R) → 止めずに注意を書く
+        try:
+            from . import specialists as _sp
+            from .org import analysts as _an
+            _iv = _an.intervention_now(_sp.headlines(query="為替介入 OR 財務官 OR 財務相", hours=48) + _sp.headlines(hours=24))
+            if _iv["stage"] >= 3:
+                cautions = [f"🇯🇵 介入警戒中 (段階{_iv['stage']}): 実弾介入では数十pips 一気に下がり、損切りが滑ることがある。損切り注文は必ず入れる"] + cautions
+        except Exception as _e:
+            print("介入警戒の確認のエラー:", _e)
     state = "good" if ft.good_state(d, sig)[-1] else "other"      # ボリンジャー・移動平均線で見た状態 → 信頼度 (K009)
     title, body = fmt.signal(s, price, stop, None, 0, reasons, cautions, f"{(now + pd.Timedelta(hours=9)):%m/%d %H:%M} から15分以内", None,
                              key=key, state=state)
+    if late_note:
+        title = "⚡ 動いた後 " + title
     if not dry:
         scan.log_signal(now.floor("min"), key, {"side": s, "entry": price, "stop": stop, "target": None}, 28, "買い" if s == 1 else "売り",
                         sent=True, conditions=f"流れ×タイミング ({o['name']})")

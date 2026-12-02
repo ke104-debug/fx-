@@ -87,6 +87,7 @@ def audit_notes(hours=1.5) -> list[str]:
     return [x.strip() for x in str(o["監査"].iat[-1]).split(";") if x.strip()]
 
 
+FLOW_KEYS = ("TL", "TLB")   # 流れ×タイミング (組織A・B)
 SHOCK_KEYS = ("SF", "S")     # 荒れた動きに乗る作戦。値動きの荒さ・指標の前後を理由には止めない (利用者の指摘 K002)
 
 
@@ -106,6 +107,11 @@ def gate(side: int, key: str | None = None) -> tuple[bool, list[str]]:
                 # 急変の作戦は、止めた理由がリスク統括の『警戒』(値動きの荒さ・指標の前後) だけなら止めない。
                 # 23年: 急変に付いていくの合図のうち値動きが普段の2.5倍以上の時 (26%) も +0.13R (作る +0.08 / 確かめ +0.19)
                 only_wild = str(b.overrides).strip() == "リスク統括が警戒" and _risk_only_wild()
+                # 流れ×タイミングは、止めた理由が資金管理 (損失の上限)・介入警戒 (段階3まで) だけなら止めない (2026-12-02 利用者の方針:
+                # 検証で不利とわかっている時だけ止める)。23年: 1日 -2R の上限で止まる取引 作る +0.37R / 確かめ +0.42R、週 -4R で +0.28 / +0.60、
+                # 月 -8R で -0.11 / +0.33 (安定しない)。けん制の時期の買いの合図 +0.12R (ふだん +0.13R)
+                if key in FLOW_KEYS and str(b.overrides).strip() == "リスク統括が警戒" and _risk_only(("資金管理", "介入警戒")) and _iv_stage() < 4:
+                    return False, ["ボスAI: 停止中 (損失の上限・介入警戒) だが、流れ×タイミングは23年の検証で止めない方が成績が良いので送る"] + notes
                 if not (key in SHOCK_KEYS and only_wild):
                     return True, [f"ボスAIが停止中: {b.overrides}"]
                 return False, ["ボスAI: 停止中 (値動き・指標の警戒) だが、急変の作戦は例外として送る。滑りに注意"] + notes
@@ -130,6 +136,29 @@ def cost_gate(entry: float, stop: float) -> tuple[bool, str]:
         print("指標の時刻を確かめられませんでした:", e)
     verdict, txt = costs.check(entry, stop, event_near=near)
     return verdict == "見送り", txt
+
+
+def _risk_only(allowed: tuple) -> bool:
+    """直近のボスAIの記録で、リスクの理由が allowed の担当だけか"""
+    import os
+    try:
+        b = pd.read_csv(os.path.join(os.path.dirname(__file__), "..", "journal", "boss.csv")).iloc[-1]
+        names = [x for x in str(b.get("risk_names", "")).split("|") if x and x != "nan"]
+        return bool(names) and all(x in allowed for x in names)
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("signal_audit:_risk_only", _qe)
+        return False
+
+
+def _iv_stage() -> int:
+    """今の介入警戒の段階 (読めなければ 4 = 止める側に倒す)"""
+    try:
+        from . import specialists as sp
+        from .org import analysts as an
+        return int(an.intervention_now(sp.headlines(query="為替介入 OR 財務官 OR 財務相", hours=48) + sp.headlines(hours=24))["stage"])
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("signal_audit:_iv_stage", _qe)
+        return 4
 
 
 def _risk_only_wild() -> bool:

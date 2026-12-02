@@ -125,7 +125,7 @@ def signal(side: int, entry: float, stop: float, target: float | None, conf: int
         lines += ["見送りの理由"] + [f"・{clean(x)}" for x in no_trade[:3]] + [""]
     lines += ["理由"] + [f"・{clean(x)}" for x in reasons[:3]]
     if cautions:
-        lines += ["", "注意"] + [f"・{clean(x)}" for x in cautions[:3]]
+        lines += ["", "注意"] + [f"・{clean(x)}" for x in cautions[:5]]
     if key in EXIT_PLAN:   # 利確・決済のタイミング (検証した決済そのもの)
         lines += ["", "利確・決済のタイミング"] + [f"・{x.format(target=target, stop=stop)}" for x in EXIT_PLAN[key]]
     lines += ["", f"有効: {valid}", "※AIの分析であり利益を保証しません"]

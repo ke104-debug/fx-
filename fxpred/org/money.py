@@ -31,6 +31,9 @@ def results(h: pd.DataFrame) -> pd.DataFrame:
     risk = (ev.entry.astype(float) - ev.stop.astype(float)).abs() * 100
     ev["R"] = ev.pips / risk.replace(0, np.nan)
     ev["t"] = pd.to_datetime(ev.time_utc, utc=True)
+    # 同じ時刻・同じ向き・同じ値段の合図 (組織A・B が同時に出し、1通にまとめて送ったもの) は1回の取引として数える
+    # (2026-12-02 M028: 1回の損切りを -2R と数え、1日の上限で一日中合図を止めていた)
+    ev = ev.drop_duplicates(subset=["time_utc", "side", "entry"])
     return ev
 
 
