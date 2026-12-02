@@ -147,3 +147,7 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-02 03:24,円安「断固たる措置変わらない」と財務相,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,解説,不明,財務省,円安断固たる措置継続,1,1,両方
 2026-12-02 03:30,〔東京外為〕ドル、160円台後半＝介入警戒感の中、小動き（2日正午）（時事通信）,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,不明,市場,ドル円160円台後半小動き,0,0,両方
 2026-12-02 03:24,【速報】円安「断固たる措置変わらない」と財務相,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,不明,財務省,円安断固たる措置変わらず,1,1,両方
+2026-12-02 04:05,"トランプ家の暗号資産プロジェクトWLFI、7,500万ドルの融資を返済 コイン価格は33%反発も政治的審査の影は払拭できず",ドル円 急,速報,不明,企業,WLFI暗号資産返済,1,0,ドル
+2026-12-02 04:13,"Yen’s Weakness Past 160 Fuels Intervention, Rate-Hike Bets",Bank of Japan OR Ueda OR yen intervention,速報,不明,市場,円弱160突破,2,1,両方
+2026-12-02 04:01,Japan Finance Minister Says ‘Decisive Action’ Possible if Needed as Yen Tops 160 Per Dollar,Bank of Japan OR Ueda OR yen intervention,速報,不明,財務省,財務省決定的行動,2,1,両方
+2026-12-02 03:37,"Yen Breaks 160 Barrier, But Bank of America Contrarian Call Sees 147 by End-2027 as Top Conviction Trade",Bank of Japan OR Ueda OR yen intervention,速報,不明,企業,BoA147予測,2,1,両方
