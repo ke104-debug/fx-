@@ -1341,3 +1341,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-02 06:09,ニュース速報,1,qwen/qwen3.8-27b,ok,998
 2026-12-02 06:09,AIの研究室,3,qwen/qwen3.8-27b,ok,997
 2026-12-02 06:09,AIの研究室,3,qwen/qwen3.8-27b,ok,996
+2026-12-02 06:14,見出しの分類,3,openai/gpt-oss-120b,ok,999
