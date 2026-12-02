@@ -31,3 +31,9 @@ time_utc,where,count,sample
 2026-12-02 17:26,specialists:34,1,HTTPError HTTP Error 429: Too Many Requests
 2026-12-02 18:01,specialists:34,1,HTTPError HTTP Error 429: Too Many Requests
 2026-12-02 18:21,specialists:34,1,HTTPError HTTP Error 429: Too Many Requests
+2026-12-02 20:26,hunt:285,1,FileNotFoundError [Errno 2] No such file or directory: 'state/hunt.json'
+2026-12-02 20:26,inspector:370,1,FileNotFoundError [Errno 2] No such file or directory: 'state/inspector.json'
+2026-12-02 20:26,org.gem:64,44,FileNotFoundError [Errno 2] No such file or directory: 'state/gemini_budget.js
+2026-12-02 20:26,org.gem:76,33,FileNotFoundError [Errno 2] No such file or directory: 'state/gemini_budget.js
+2026-12-02 20:26,org.gem:98,55,FileNotFoundError [Errno 2] No such file or directory: 'state/gemini_budget.js
+2026-12-02 20:26,org.groq:52,3,FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json
