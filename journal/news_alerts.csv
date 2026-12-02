@@ -144,3 +144,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-02 09:04,2026-12-02 08:51,Japanese yen falls to four-month low past 160 per dollar as intervention fears return,3,2,円が4ヶ月安値の160円台、介入懸念再燃,161.128,Groq,速報,今日,円160割れ介入警告,False
 2026-12-02 10:59,2026-12-02 10:22,円相場下落、一時1ドル161円台前半に 約4カ月ぶりの円安水準（朝日新聞）,3,-2,円が一時161円台前半、約4カ月ぶりの円安,161.37,Groq,速報,今日,円161円台前半到達,True
 2026-12-02 15:01,2026-12-02 14:51,Bill Ackman Warns: “The Fed Is About to Make Another Mistake” as Fed Governor Pushes for 50 Basis Point Hike,2,2,FRB当局者が50bp利上げを主張、ドル高期待,160.963,Groq,速報,今日,Fed 50bp Hike Push,False
+2026-12-02 16:18,2026-12-02 16:07,US Treasury Yields Surge as Strong Data Challenge Easing Expectations,2,1,強い米経済指標で米国債利回りが上昇、ドル円上昇圧力,160.878,Groq,速報,今日,米国債利回り上昇,False
