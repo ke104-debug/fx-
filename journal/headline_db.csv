@@ -84,3 +84,15 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-01 23:00,植田総裁講演、12月利上げ示唆だけじゃない「これからが正念場」の重さ（愛宕伸康）,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,解説,今日,日銀,植田講演、利上げ正念場,3,-1,円
 2026-12-01 23:14,"The yen falls below the 160 threshold, hitting its lowest level since July, as warnings of intervention in Japan's foreign exchange market resurface.",Bank of Japan OR Ueda OR yen intervention,速報,今日,市場,円160円割れ介入警戒,3,1,円
 2026-12-01 23:15,日銀12月利上げか？植田総裁が警戒する3％インフレの行方(トウシル),日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報|解説,今日,日銀,日銀12月利上げか？植田総裁が警戒する3％インフレの行方(トウシル),2,-1,円
+2026-12-01 23:01,FRB、国際送金部分に対応するFedNow規則を最終決定 - ニュースと統計,FRB OR パウエル OR FOMC OR 米利下げ,為替ニュース,今日,,,2,,ドル
+2026-12-01 23:17,米株価指数先物 ナスダック軟調、マーベルテクノロジー決算見通しに失望,ドル円 急,為替ニュース,昨日,,,2,,ドル
+2026-12-01 23:25,"Treasury Yields, Oil Surge on Iran Escalation",Fed Powell OR FOMC OR Treasury yields surge,為替ニュース,昨日,,,2,,ドル
+2026-12-01 22:51,"US Stocks Rally on AI Rebound, Strong Jobs and Manufacturing Data - News and Statistics",Fed Powell OR FOMC OR Treasury yields surge,為替ニュース,昨日,,,2,,ドル
+2026-12-01 23:19,エヌビディア幹部が休職、フアンCEOとの不倫関係報道後－登壇予定から外れ、社内Slackでも活動確認されず,FRB OR パウエル OR FOMC OR 米利下げ,為替ニュース,昨日,,,2,,ドル
+2026-12-01 23:33,円が160円台後半に下落、介入警戒感強まる－堅調な米指標でドル買い,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,為替ニュース,昨日,,,2,,ドル
+2026-12-01 23:44,今日の為替市場ポイント：為替介入への警戒感が高まりやすく、ドルの上値は重くなりそう(フィスコ),為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,為替ニュース,昨日,,,2,,ドル
+2026-12-01 23:55,米FRBのボウマン氏、ステーブルコイン規則がGENIUS法の期限に間に合わない可能性を示唆,FRB OR パウエル OR FOMC OR 米利下げ,為替ニュース,昨日,,,2,,ドル
+2026-12-02 00:01,外為：1ドル160円72銭前後と大幅なドル高・円安で推移(株探ニュース),為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,為替ニュース,昨日,,,2,,ドル
+2026-12-02 00:02,日経平均寄り付き：前日比327.80円高の60683.65円｜FX・為替ニュース,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,為替ニュース,昨日,,,2,,ドル
+2026-12-01 23:21,"Asian Stocks Set to Climb on AI Rally, Yen Weakens: Markets Wrap",Fed Powell OR FOMC OR Treasury yields surge,為替ニュース,昨日,,,2,,ドル
+2026-12-02 00:05,米国の銀行、月末資金逼迫で2日間にFRBのレポ・バックストップから約650億ドル借り入れ,FRB OR パウエル OR FOMC OR 米利下げ,,昨日,,,2,,ドル
