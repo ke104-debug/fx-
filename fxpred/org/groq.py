@@ -142,10 +142,20 @@ def _model_used(b) -> dict:
         return {}
 
 
+# 実験の仕事 (通知・売買に使わない)。利用者の指示『今のシステムに影響なく』: 本業の邪魔をしない
+# (2026-12-02 M029: AI の研究室が1日400回を超えて呼び、大きいモデルの1日の量 (トークン) を使い切って、08時から『調査』『点検の見直し』が呼べなくなった)
+EXPERIMENT = {"AIの研究室": 120}
+
+
 def allowed(job: str) -> bool:
     if not os.getenv("GROQ_API_KEY"):
         return False
     b = _load()
+    if job in EXPERIMENT:
+        if b["by"].get(job, 0) >= EXPERIMENT[job]:
+            return False
+        if _resting(b):              # どれかのモデルが断られて休んでいる (量が足りなくなっている) 間は、実験は譲る
+            return False
     free, total = _caps(b)
     t = tier(job)
     if t == 1:                       # 急ぎの仕事は緊急用の2割も使える
