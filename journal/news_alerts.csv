@@ -145,3 +145,5 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-02 10:59,2026-12-02 10:22,円相場下落、一時1ドル161円台前半に 約4カ月ぶりの円安水準（朝日新聞）,3,-2,円が一時161円台前半、約4カ月ぶりの円安,161.37,Groq,速報,今日,円161円台前半到達,True
 2026-12-02 15:01,2026-12-02 14:51,Bill Ackman Warns: “The Fed Is About to Make Another Mistake” as Fed Governor Pushes for 50 Basis Point Hike,2,2,FRB当局者が50bp利上げを主張、ドル高期待,160.963,Groq,速報,今日,Fed 50bp Hike Push,False
 2026-12-02 16:18,2026-12-02 16:07,US Treasury Yields Surge as Strong Data Challenge Easing Expectations,2,1,強い米経済指標で米国債利回りが上昇、ドル円上昇圧力,160.878,Groq,速報,今日,米国債利回り上昇,False
+2026-12-02 20:05,2026-12-02 20:03,「日銀版デフレ脱却宣言」のウラで……【ＥＴＦ売却】虎の子「埋蔵金」を高市政権に差し出した日銀・植田総裁,3,-1,日銀がETF売却を開始、金融緩和縮小の兆し,160.838,Groq,速報,今日,日銀ETF売却,True
+2026-12-02 20:05,2026-12-02 19:55,金価格1.5%上昇、軟調なADP雇用統計がFRBの利上げ姿勢を試す,1,-1,ADP雇用が軟調で金価格上昇、ドル円下落リスク,160.838,Groq,速報,今日,ADP雇用統計,False
