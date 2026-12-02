@@ -96,3 +96,13 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-02 00:02,日経平均寄り付き：前日比327.80円高の60683.65円｜FX・為替ニュース,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,為替ニュース,昨日,,,2,,ドル
 2026-12-01 23:21,"Asian Stocks Set to Climb on AI Rally, Yen Weakens: Markets Wrap",Fed Powell OR FOMC OR Treasury yields surge,為替ニュース,昨日,,,2,,ドル
 2026-12-02 00:05,米国の銀行、月末資金逼迫で2日間にFRBのレポ・バックストップから約650億ドル借り入れ,FRB OR パウエル OR FOMC OR 米利下げ,,昨日,,,2,,ドル
+2026-12-01 23:35,"利上げ論争の中で逆張り：4,000万ドルのオプションでFRBの2027年末までの利下げ転換に賭ける",FRB OR パウエル OR FOMC OR 米利下げ,解説,不明,FRB,FRB利下げオプション取引,2,-1,両方
+2026-12-01 23:35,Japanese Yen Breaks 160 Line! Falls to Four-Month Low Against Dollar as Japan Intervention Alarm Sounds Again,Bank of Japan OR Ueda OR yen intervention,速報,今日,市場,円160ライン突破,3,2,両方
+2026-12-01 23:44,今日の為替市場ポイント：為替介入への警戒感が高まりやすく、ドルの上値は重くなりそう 執筆 Fisco - Investing.com,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,解説,今日,市場,介入警戒とドル上値抑制,2,-1,両方
+2026-12-01 23:44,今日の為替市場ポイント：為替介入への警戒感が高まりやすく、ドルの上値は重くなりそう,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,解説,今日,市場,介入警戒とドル上値抑制,2,-1,両方
+2026-12-02 00:14,1ドル＝160円台後半に　4カ月ぶり円安水準　アメリカの連続利上げ観測高まる,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,市場,160円台後半の円安,3,2,両方
+2026-12-02 00:05,個別銘柄戦略: グッドコムAや伊藤園に注目,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,コラム,不明,企業,個別銘柄戦略,0,0,他
+2026-12-02 00:20,米10年物国債利回りが5.06%に上昇、FRBの追加利上げ観測が強まる : 金融 : 財経日報,FRB OR パウエル OR FOMC OR 米利下げ,速報,不明,FRB,米10年債利回り上昇,2,1,両方
+2026-12-02 00:14,1ドル＝160円台後半に 4カ月ぶり円安水準 アメリカの連続利上げ観測高まる｜Quebee キュエビー,ドル円 急,速報,今日,市場,160円台後半の円安,3,2,両方
+2026-12-02 00:23,Treasury Yields Surge as Strong Jobs Data Raises Rate Expectations,Fed Powell OR FOMC OR Treasury yields surge,速報,不明,FRB,米国金利上昇,2,1,両方
+2026-12-02 00:21,Strong US jobs data keeps gold prices pressured amid rate hike expectations,Fed Powell OR FOMC OR Treasury yields surge,速報,不明,米政府,米雇用データと金価格,1,1,両方
