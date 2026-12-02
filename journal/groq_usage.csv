@@ -1414,3 +1414,5 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-02 07:20,調査,2,qwen/qwen3.8-27b,ok,995
 2026-12-02 07:21,AIの研究室,3,qwen/qwen3.8-27b,ok,994
 2026-12-02 07:21,AIの研究室,3,qwen/qwen3.8-27b,ok,993
+2026-12-02 07:27,AIの研究室,3,openai/gpt-oss-20b,ok,999
+2026-12-02 07:27,AIの研究室,3,allam-2-7b,ok,6999
