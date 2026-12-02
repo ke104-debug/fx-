@@ -1,0 +1,2 @@
+time_utc,where,count,sample
+2026-12-02 02:37,specialists:34,1,HTTPError HTTP Error 429: Too Many Requests
