@@ -31,7 +31,8 @@ def _org():
         if mode.simple():
             return f"{og.get('conclusion', '')} / リスク {og.get('risk', '')}"
         return f"{og.get('conclusion', '')} / 方向の会議 {og.get('verdict', '')} {float(og.get('overall', 0)):+.2f} / リスク {og.get('risk', '')}"
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("event_report:34", _qe)
         return "記録なし"
 
 
@@ -39,7 +40,8 @@ def _strength():
     try:
         from .org import strength
         return "\n━━━━━━━━━━\n" + strength.line()
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("event_report:42", _qe)
         return ""
 
 
@@ -58,7 +60,8 @@ def _ai(prompt):
         from .org import groq
         r, _ = groq.ask("指標の報告", prompt)
         return r if isinstance(r, dict) else {}
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("event_report:61", _qe)
         return {}
 
 
@@ -74,7 +77,8 @@ def pre(bars, now: int, st: dict):
         try:
             from .org import research
             rr = research.recent(hours=4, n=3)
-        except Exception:
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("event_report:77", _qe)
             rr = []
         body = (f"**{(pd.Timestamp(r, unit='s', tz='UTC') + JST):%H:%M} {names}**\n"
                 f"今 {c:.3f} (1時間 {ch60:+.0f}pips)\n全統括AI: {_org()}\n━━━━━━━━━━\n"
@@ -120,7 +124,8 @@ def post(bars, now: int, st: dict):
                      f"指標: {' / '.join(e['title'] + ' 予想 ' + (e['forecast'] or '-') for e in evs[:4])}\n見出し:\n{heads}")
             try:
                 big = abs(int(sv.get("surprise", 0))) >= 2
-            except Exception:
+            except Exception as _qe:
+                __import__("fxpred.quiet", fromlist=["note"]).note("event_report:123", _qe)
                 big = False
             if not big and x15 < 2.5:    # AI が判定できない時は、相場の動きがかなり大きい時だけ
                 continue
@@ -173,6 +178,7 @@ def shock_followup(bars, now: int, st: dict):
             past = memory.similar_events("介入 (円売り)" if up else "介入 (円買い)")
             if past:
                 body += "\n━━━━━━━━━━\n" + "\n".join(past[:6])
-        except Exception:
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("event_report:176", _qe)
             pass
     return ("📣 急変の15分後", body, 9807270)

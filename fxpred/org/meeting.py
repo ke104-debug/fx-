@@ -71,7 +71,8 @@ def opinions(h: pd.DataFrame, now=None) -> list[dict]:
     news = sp.headlines(hours=24)
     try:
         news = news + sp.headlines(query="為替介入 OR 財務官 OR 財務相", hours=48) + sp.headlines(query="首相 財政 OR 選挙", hours=48)
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.meeting:74", _qe)
         pass
     iv = an.intervention_now(news)
     ops.append(dict(name="政治財政|介入けん制の段階", bias=0.0, stage=iv["stage"], reason=f"段階{iv['stage']}: {iv['reason']}"))
@@ -104,7 +105,8 @@ def opinions(h: pd.DataFrame, now=None) -> list[dict]:
         if ny.weekday() < 5 and 8 <= ny.hour < 10:
             ev.append("NYカット (NY10時) 前。大口オプションの価格に吸い寄せられることがある")
         ops.append(dict(name="需給|今日の需給の出来事", bias=0.0, reason=" / ".join(ev) if ev else "目立つ需給の出来事なし"))
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.meeting:107", _qe)
         pass
     o = an.events_now(now)
     ops.append(dict(name="経済指標|重要指標の予定", bias=0.0, reason=o["reason"], caution=o.get("caution", False)))
@@ -134,7 +136,8 @@ def _reason(k: str, x: pd.DataFrame) -> str:
     }.get(k)
     try:
         return txt() if txt else ""
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.meeting:137", _qe)
         return ""
 
 
@@ -156,7 +159,8 @@ def decide(ops: list[dict], w: dict | None = None) -> dict:
             w[n] = 0.0
     try:
         grp = json.load(open(W_PATH)).get("groups", [])
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.meeting:159", _qe)
         grp = []
     present = {o["name"] for o in ops}
     for g in grp:
@@ -306,7 +310,8 @@ def text(res: dict) -> str:
         rr = research.recent()
         if rr:
             L.append("【調査班の報告 (直近6時間)】" + "".join(f"\n  ・{x}" for x in rr))
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.meeting:309", _qe)
         pass
     for d, g in res["depts"].items():
         sc = "判断に使う意見なし" if g["score"] is None else f"{g['score']:+.2f}"
@@ -347,7 +352,8 @@ def consult_gemini(res: dict) -> dict:
             v = r.get(u, {}) if isinstance(r.get(u), dict) else {}
             try:
                 out[f"AI相談役G見立て|{u}"] = max(-1.0, min(1.0, float(v.get("見立て", 0))))
-            except Exception:
+            except Exception as _qe:
+                __import__("fxpred.quiet", fromlist=["note"]).note("org.meeting:350", _qe)
                 pass
             out[f"AI相談役G|{u}"] = str(v.get("見落とし", ""))[:60]
     return out
@@ -378,12 +384,14 @@ def consult(res: dict, every_hour=False) -> dict:
             from . import research
             qs = v.get("調べてほしいこと") or []
             research.request(u, [x for x in (qs if isinstance(qs, list) else [qs]) if x])
-        except Exception:
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("org.meeting:381", _qe)
             pass
         if u in VIEW_UNITS:
             try:
                 out[f"AI相談役見立て|{u}"] = max(-1.0, min(1.0, float(v.get("見立て", 0))))
-            except Exception:
+            except Exception as _qe:
+                __import__("fxpred.quiet", fromlist=["note"]).note("org.meeting:386", _qe)
                 pass
     out["AI相談役の担当"] = who
     return out
@@ -393,7 +401,8 @@ def _groq_ok(job):
     try:
         from . import groq
         return groq.allowed(job)
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.meeting:396", _qe)
         return False
 
 

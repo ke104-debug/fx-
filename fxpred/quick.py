@@ -84,7 +84,8 @@ def cross_asset(start_epoch: int, direction: int) -> str | None:
     for tk in ASSETS:
         try:
             ser = _series(tk)
-        except Exception:
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("quick:87", _qe)
             continue
         if len(ser) < 300 or ser[-1][0] < start_epoch:
             continue
@@ -139,14 +140,16 @@ def cause_text(causes: list[dict], start_epoch: int | None = None, direction: in
     if start_epoch and direction:
         try:
             xa = cross_asset(start_epoch, direction)
-        except Exception:
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("quick:142", _qe)
             xa = None
     if start_epoch:
         try:
             import pandas as pd
             from . import calendar as cal
             ev_lines = [cal.fmt(e) for e in cal.near(pd.Timestamp(start_epoch, unit="s", tz="UTC"), 20)]
-        except Exception:
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("quick:149", _qe)
             pass
     head = (["同じ時刻に発表された指標 (Forex Factory)"] + ["・" + x for x in ev_lines] + [""]) if ev_lines else []
     if xa:
@@ -167,7 +170,8 @@ def _strength_line():
     try:
         from .org import strength
         return "\n" + strength.line()
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("quick:170", _qe)
         return ""
 
 

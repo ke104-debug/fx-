@@ -82,7 +82,8 @@ def check(st: dict, now_epoch: int, price: float):
         return None
     try:
         ss = json.load(open(os.path.join(os.path.dirname(__file__), "..", "config", "strategy_stats.json")))["stats"].get("SF", {})
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("live_sf:85", _qe)
         ss = {}
     from .org import infodesk
     reasons = [s["note"], infodesk.fundamentals_note(s["side"], "SF"), "23年の検証で一番根拠のある作戦 (設定を広く変えても崩れない)"]

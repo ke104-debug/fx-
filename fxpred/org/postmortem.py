@@ -24,7 +24,8 @@ def run(h: pd.DataFrame, weeks=8) -> list[str]:
     try:
         reg = h.regime.reindex(ev.t.dt.floor("h"), method="ffill").values
         ev["相場の状態"] = pd.Series(reg, index=ev.index).map({"normal": "通常", "trend": "トレンド", "shock": "荒れ"}).fillna("?")
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.postmortem:27", _qe)
         ev["相場の状態"] = "?"
     ev["作戦"] = ev.strategy.astype(str)
     ev["決済"] = ev.result.astype(str)
@@ -34,7 +35,8 @@ def run(h: pd.DataFrame, weeks=8) -> list[str]:
         o = org.set_index("t").overall.sort_index()
         ov = o.reindex(ev.t.dt.floor("h"), method="ffill").values
         ev["会議との関係"] = np.where(np.sign(ov) * ev.side.astype(int) < 0, "逆向き", "同じ・中立")
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.postmortem:37", _qe)
         ev["会議との関係"] = "?"
     tot = ev.pips.sum()
     out = [f"原因究明 (直近{weeks}週・{len(ev)}回・合計{tot:+.0f}pips)"]

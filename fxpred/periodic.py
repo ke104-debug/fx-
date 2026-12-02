@@ -242,7 +242,8 @@ def _meeting_safe(h):
     try:
         from .org import meeting
         return meeting.final(h)
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("periodic:245", _qe)
         return None
 
 

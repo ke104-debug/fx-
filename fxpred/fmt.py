@@ -51,7 +51,8 @@ def _stats(key):
     try:
         import json, os
         return json.load(open(os.path.join(os.path.dirname(__file__), "..", "config", "strategy_stats.json")))["stats"].get(key)
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("fmt:54", _qe)
         return None
 
 
@@ -62,7 +63,8 @@ def org_label(key: str | None) -> str:
     try:
         import json, os
         o = json.load(open(os.path.join(os.path.dirname(__file__), "..", "config", "orgs.json")))["orgs"]
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("fmt:65", _qe)
         return ""
     names = [v["name"] for v in o.values() if key in v["keys"]]
     if len(names) >= 2:

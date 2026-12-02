@@ -35,22 +35,26 @@ def context() -> str:
     for name, f in [("通知の設定 (live.json)", "live.json"), ("作戦の成績 (23年)", "strategy_stats.json")]:
         try:
             parts += [f"## {name}", json.dumps(json.load(open(J("config", f))), ensure_ascii=False)[:2000]]
-        except Exception:
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("org.boss_chat:38", _qe)
             pass
     try:
         m = json.load(open(J("config", "known_mistakes.json")))
         parts += ["## 過去のミス (最近5件)", "\n".join(f"{x['id']}: {x['what'][:150]}" for x in m[-5:])]
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.boss_chat:43", _qe)
         pass
     try:
         from . import rivalry
         parts += ["## 2つの組織の競争 (組織A・B)", "\n".join(rivalry.report())]
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.boss_chat:48", _qe)
         pass
     try:
         from .. import league
         parts += ["## 組織の競争リーグ", "\n".join(league.table())]
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.boss_chat:53", _qe)
         pass
     return "\n".join(parts)
 

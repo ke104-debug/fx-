@@ -15,7 +15,8 @@ PAUSED = ("統括補佐", "相談役", "5分監視の見立て", "反対意見",
 def simple() -> bool:
     try:
         return json.load(open(PATH)).get("mode", "full") == "simple"
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.mode:18", _qe)
         return False
 
 

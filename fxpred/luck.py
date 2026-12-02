@@ -19,13 +19,15 @@ def windows() -> list[tuple[pd.Timestamp, pd.Timestamp, str]]:
     try:
         e = pd.read_csv(J("events.csv"), usecols=["time_utc", "title"])
         ev += [(pd.Timestamp(r.time_utc, tz="UTC"), f"指標 {r.title}") for r in e.itertuples()]
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("luck:22", _qe)
         pass
     try:
         n = pd.read_csv(J("news_alerts.csv"), usecols=["headline_utc", "importance", "summary"])
         n = n[pd.to_numeric(n.importance, errors="coerce") >= 3]
         ev += [(pd.Timestamp(r.headline_utc, tz="UTC"), f"速報 {str(r.summary)[:20]}") for r in n.itertuples()]
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("luck:28", _qe)
         pass
     out = []
     for t, name in sorted(ev):

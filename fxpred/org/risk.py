@@ -19,7 +19,8 @@ def check(h: pd.DataFrame, ops: list[dict] | None = None, now=None) -> dict:
             mins = (e["time"] - now).total_seconds() / 60
             items.append((2 if mins <= 60 else 1, "指標警戒", f"{cal.fmt(e, False)} まで{mins / 60:.1f}時間"))
             break
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.risk:22", _qe)
         pass
     # 値動き異常AI
     c = h.Close
@@ -47,7 +48,8 @@ def check(h: pd.DataFrame, ops: list[dict] | None = None, now=None) -> dict:
         log = pd.read_csv(os.path.join(ROOT, "journal", "org.csv"))
         if "介入けん制の段階" in log:
             prev = int(log["介入けん制の段階"].dropna().iloc[-24:].max())
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.risk:50", _qe)
         pass
     if stage >= 3:
         items.append((2 if stage >= 4 else 1, "介入警戒", f"円安けん制が段階{stage} (強い言葉)。急な円高に注意" + (" — 強まっている" if stage > prev else "")))
@@ -70,7 +72,8 @@ def check(h: pd.DataFrame, ops: list[dict] | None = None, now=None) -> dict:
                     break
             if streak >= 4:
                 items.append((1, "連敗監視", f"送ったシグナルが{streak}連敗中 (相場が合っていない可能性)"))
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.risk:73", _qe)
         pass
     # データ監視部隊・資金管理部隊の停止は「警戒」
     try:
@@ -80,7 +83,8 @@ def check(h: pd.DataFrame, ops: list[dict] | None = None, now=None) -> dict:
         lm = money.limits(h, now)
         if lm["stop"]:
             items.append((2, "資金管理", lm["text"]))
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.risk:83", _qe)
         pass
     lvl = max([w for w, _, _ in items], default=0)
     return {"level": ["通常", "注意", "警戒"][lvl], "items": [(who, why) for _, who, why in items]}

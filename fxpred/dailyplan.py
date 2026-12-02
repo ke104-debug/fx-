@@ -106,7 +106,8 @@ def review(h: pd.DataFrame, learn: dict) -> list[dict]:
             try:
                 c = sp.classify(sp.headlines(hours=36))
                 if c: cause += "、ニュースの主な話題: " + "、".join(f"{k}({n}件)" for k, n, _ in c[:2])
-            except Exception:
+            except Exception as _qe:
+                __import__("fxpred.quiet", fromlist=["note"]).note("dailyplan:109", _qe)
                 pass
         row = {"time_utc": r.time_utc, "date": r.date, "verdict": r.verdict, "actual": actual, "move": round(move, 2),
                "hit_dir": hit_dir, "high": round(hi, 2), "low": round(lo, 2), "range_ratio": round(rng_ratio, 2),
@@ -174,7 +175,8 @@ def run_health() -> str | None:
         try:
             req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"})
             n = json.load(urllib.request.urlopen(req, timeout=15)).get("total_count", 0)
-        except Exception:
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("dailyplan:177", _qe)
             continue
         mark = "✅" if n >= expect * 0.8 else "⚠️" if n >= expect * 0.3 else "❌"
         out.append(f"{mark} {label} {n}/{expect}回")
@@ -207,14 +209,16 @@ def morning_message(h: pd.DataFrame, a: dict, fc: dict, reviews: list[dict], lea
             agree = 1 if fc["verdict"] == ("買い寄り" if sd == 1 else "売り寄り") else 0
             best = max(best, edge.confidence(ok, agree, 0, learn.get("cond_weights")))
         conf = best
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("dailyplan:210", _qe)
         conf = 0
     lines += [(f"**信頼度　: {conf}%**　" if plan else "") + f"予想値幅 {fc['exp_low']:.2f}〜{fc['exp_high']:.2f}",
               f"現在 {c:.2f}　下値 {sup:.2f} / 上値 {res:.2f}　相場: {a['regime']}"]
     try:
         from . import calendar as cal
         evs = cal.upcoming(pd.Timestamp.now(tz="UTC"), 24, ("High", "Medium"))
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("dailyplan:217", _qe)
         evs = []
     if evs:
         lines += ["今日の指標 (Forex Factory: 🔴重要 🟠中)"] + ["・" + cal.fmt(e) for e in evs[:6]]
@@ -245,7 +249,8 @@ def morning_message(h: pd.DataFrame, a: dict, fc: dict, reviews: list[dict], lea
             lines += eurwatch.line().split("\n")
         except Exception as e:
             print("投機筋の持ち高のエラー:", e)
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("dailyplan:248", _qe)
         pass
     try:   # 昨夜の復習 (夜2時台に AI と一緒に細かく反省したもの) から2行。無ければ簡単な反省
         from . import nightly
@@ -300,7 +305,8 @@ def morning_message(h: pd.DataFrame, a: dict, fc: dict, reviews: list[dict], lea
                     v = str(last[c].iat[0]) if len(last) else ""
                     if v and v != "nan":
                         lines.append(f"・相談役 ({c.split('|')[1]}): {v[:60]}")
-        except Exception:
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("dailyplan:303", _qe)
             pass
         from .org import gem
         ai = gem.call("朝の見立て", "ドル円の今日の見立てを、以下の会議の内容と指標の予定だけから日本語で3行 (各40字以内) で書く。"
@@ -312,7 +318,8 @@ def morning_message(h: pd.DataFrame, a: dict, fc: dict, reviews: list[dict], lea
         try:
             from .org import groq
             lines.append(f"・{groq.status()}")
-        except Exception:
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("dailyplan:315", _qe)
             pass
     except StopIteration:
         pass
@@ -322,7 +329,8 @@ def morning_message(h: pd.DataFrame, a: dict, fc: dict, reviews: list[dict], lea
         hl = run_health()
         if hl:
             lines += ["━━━━━━━━━━", hl]
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("dailyplan:325", _qe)
         pass
     lines.append("※AIの予想であり利益を保証しません")
     word = plan[0] if plan else "様子見"

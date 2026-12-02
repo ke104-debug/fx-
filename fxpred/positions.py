@@ -137,7 +137,8 @@ def _emit(p, out, msg):
         try:
             from .fmt import org_label
             t = (org_label(p.get("key")) or f"【{p.get('key')}】").replace("】", " の合図】", 1) + t
-        except Exception:
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("positions:140", _qe)
             pass
     msg = (t, b, c)
     if p["id"] in _user_closed():

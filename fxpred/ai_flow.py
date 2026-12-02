@@ -31,7 +31,8 @@ def record(st: dict, d: pd.DataFrame, now: pd.Timestamp, dry=False) -> None:
     try:
         na = pd.read_csv(os.path.join(ROOT, "journal", "news_alerts.csv")).tail(5)
         news = " / ".join(f"{r.title[:40]}(重要度{r.importance}・影響{r.effect})" for r in na.itertuples())
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("ai_flow:34", _qe)
         pass
     prompt = ("あなたはドル円の流れを見る係。次の材料だけで、この先4時間に『今の流れ』が続くか変わるかを見立てる。上か下かの当てっこではない。\n"
               f"今の値段 {c.iat[-1]:.3f} / 流れ: {ft.words(f)} / ボリンジャー・移動平均線の状態: {'良い (スクイーズ・バンドウォーク・パーフェクトオーダー)' if good else 'それ以外'}\n"

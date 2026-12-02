@@ -48,7 +48,8 @@ def _times(p) -> pd.Series | None:
             return None
         s = pd.to_datetime(pd.read_csv(p, usecols=[col], dtype=str)[col], utc=True, errors="coerce").dropna()
         return s.sort_values()
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("hunt:51", _qe)
         return None
 
 
@@ -74,13 +75,25 @@ def c_all_records(h=None):
             dup = sum(1 for ln in open(p, encoding="utf-8", errors="replace") if ln.split(",")[0].strip() == first) - 1
             if dup > 0:
                 bad.append(f"{f}: 見出しの行が途中に {dup}行ある")
-        except Exception:
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("hunt:77", _qe)
             pass
         t = _times(p)
         if t is None or t.empty:
             notime.append(f)
             continue
         t = t + TIME_SHIFT.get(f, pd.Timedelta(0))
+        if (t == t.dt.normalize()).all():
+            # 日付だけの記録 (時刻なし) は、時間帯のくせは分からない → 『何日も増えていない』だけを見る (週末をまたいでも誤報しない4日)
+            age = now - t.iat[-1]
+            wd = pd.bdate_range(end=(now - pd.Timedelta(days=1)).normalize().tz_localize(None), periods=10)
+            have = set(t.dt.tz_localize(None).dt.normalize()) if t.dt.tz is not None else set(t.dt.normalize())
+            wd = [x for x in wd if x >= min(have)]
+            daily = len(wd) >= 5 and sum(x in have for x in wd) >= 0.8 * len(wd)     # いつも毎営業日増える記録か
+            if daily and age > pd.Timedelta(days=4):
+                bad.append(f"{f}: 最後の日付から {age.days}日 増えていない (いつもは毎営業日増える)")
+            (regular if daily else rare).append(f)
+            continue
         days = []
         d = prev
         while len(days) < 5 and d > prev - pd.Timedelta(days=10):
@@ -150,7 +163,8 @@ def c_workflows(h=None):
                     n_last = int(subprocess.run(["gh", "api", f"repos/{repo}/actions/workflows/{f}/runs?per_page=1&created={a_}..{b_}",
                                                  "--jq", ".total_count"], capture_output=True, text=True, timeout=60).stdout.strip() or 0)
                     expected = n_last > 0
-                except Exception:
+                except Exception as _qe:
+                    __import__("fxpred.quiet", fromlist=["note"]).note("hunt:153", _qe)
                     pass
             if now - ts[-1] > lim and not weekend and expected:
                 bad.append(f"{f}: 最後の起動から {(now - ts[-1]).total_seconds() / 3600:.1f}時間 (いつもの最大の間隔の2倍 {lim.total_seconds() / 3600:.1f}時間を超えた)")
@@ -166,6 +180,8 @@ def c_quick_paths(h=None):
     import io, contextlib, random
     from . import quick as Q
     keep = (Q.fetch_1m, Q.STATE, Q.find_cause)
+    from . import quiet as _q
+    qkeep = {k: list(v) for k, v in _q._C.items()}      # 試験の中の失敗は『黙った失敗』に数えない
     bad = []
     try:
         for direction, word in ((1, "急騰"), (-1, "急落")):
@@ -194,6 +210,7 @@ def c_quick_paths(h=None):
                 bad.append(f"{word}を作っても急変の通知が作られない")
     finally:
         Q.fetch_1m, Q.STATE, Q.find_cause = keep
+        _q._C.clear(); _q._C.update(qkeep)
     return not bad, " / ".join(bad) or "作った急騰・急落で、5分監視が急変の通知を作って最後まで終わった"
 
 
@@ -235,6 +252,82 @@ def c_other_pairs(h=None):
     return not bad, " / ".join(bad) or f"ユーロドル {d.eu.iat[-1]:.4f}・ユーロ円 {d.ej.iat[-1]:.2f} (最新の足 {age:.1f}時間前、{len(d)}本)"
 
 
+def c_sources(h=None):
+    """外から情報を取る先の全部 (fxpred/sources.py、K014)。取得先ごとの試験と、コードにあるのに見張られていない取得先の発見"""
+    from . import sources
+    return sources.check(deep=False)
+
+
+def c_sources_deep(h=None):
+    from . import sources
+    return sources.check(deep=True)
+
+
+def c_quiet(h=None):
+    """黙って握りつぶしている失敗 (fxpred/quiet.py が場所ごとに数えた journal/quiet_fail.csv)。
+    同じ場所が直近24時間のうち12時間以上で失敗し、直近2時間も失敗している = その機能は黙って止まっている疑い"""
+    p = J("journal", "quiet_fail.csv")
+    if not os.path.exists(p):
+        return True, "黙った失敗の記録はまだない (記録は 2026-12-02 から)"
+    d = pd.read_csv(p, dtype=str)
+    d["t"] = pd.to_datetime(d.time_utc, utc=True, errors="coerce")
+    now = pd.Timestamp.now(tz="UTC")
+    d = d[d.t >= now - pd.Timedelta(hours=24)]
+    bad = []
+    for w, g in d.groupby("where"):
+        hours = g.t.dt.floor("h").nunique()
+        if hours >= 12 and (g.t >= now - pd.Timedelta(hours=2)).any():
+            bad.append(f"{w}: 24時間のうち {hours}時間で失敗 ({g['sample'].dropna().iloc[-1] if g['sample'].notna().any() else '内容なし'})")
+    return not bad, ("黙って止まっている疑い: " + " / ".join(bad[:6])) if bad else f"黙った失敗 24時間で {d['where'].nunique()}か所・続けて失敗している場所なし"
+
+
+def _fake_bars(now: int, jump: float = 0.0):
+    import random
+    rnd = random.Random(2)
+    px, bars = 160.0, []
+    for i in range(5 * 1440, -1, -1):
+        t = now - i * 60
+        o = px
+        px += rnd.gauss(0, 0.004) + (jump / 30 if i < 30 else 0)
+        bars.append((t, o, max(o, px) + 0.002, min(o, px) - 0.002, px))
+    return bars
+
+
+def c_event_paths(h=None):
+    """重要指標の前後のレポート・指標の結果のシミュレーション・急変の15分後のレポートの通し試験 (M026 と同じく、たまにしか通らない道)。
+    作った指標の予定と値動きを本物の関数に通し、通知が作られて最後まで終わるかを確かめる (送らない・記録は試験用の場所)"""
+    from . import calendar as cal, event_report as er, eventsim as es, specialists as sp, quiet as _q
+    now = int(time.time()) // 60 * 60
+    keep = (cal.events, er._ai, sp.headlines, es.PATH)
+    qkeep = {k: list(v) for k, v in _q._C.items()}
+    bad = []
+
+    def fake_events(at):
+        return lambda impacts=("High", "Medium"), currencies=("USD", "JPY"): [
+            {"time": pd.Timestamp(at, unit="s", tz="UTC"), "title": "試験の指標", "title_en": "Test", "impact": "High", "emoji": "🔴",
+             "country": "USD", "forecast": "1.0", "previous": "0.9"}]
+    try:
+        er._ai = lambda prompt: {}
+        sp.headlines = lambda *a, **k: []
+        es.PATH = os.path.join(tempfile.mkdtemp(), "eventsim.csv")
+        for name, fn, at, st in (("指標の前のレポート", er.pre, now + 12 * 60, {}),
+                                 ("指標の後のレポート", er.post, now - 20 * 60, {}),
+                                 ("急変の15分後のレポート", er.shock_followup, now - 3600 * 5, {"shock": {"t": now - 20 * 60, "dir": "急騰", "z": 5.0}}),
+                                 ("指標の結果のシミュレーション", lambda b, n, s: es.run(b, n), now - 70 * 60, {})):
+            cal.events = fake_events(at)
+            try:
+                m = fn(_fake_bars(now, 0.3), now, st)
+            except Exception as e:
+                bad.append(f"{name}で止まる: {type(e).__name__} {str(e)[:60]}")
+                continue
+            if not m:
+                bad.append(f"{name}が作られない")
+    finally:
+        cal.events, er._ai, sp.headlines, es.PATH = keep
+        _q._C.clear(); _q._C.update(qkeep)
+    return not bad, " / ".join(bad) or "作った指標の予定・急変で、指標の前後・急変の15分後のレポートと指標のシミュレーションが最後まで作られた"
+
+
 def c_checks_ran(h=None):
     """点検そのものが全部動いているか: 毎時の点検の各項目が2時間以内に、毎晩の点検の各項目が30時間以内に記録されているか。
     『点検部隊が一部の項目を黙って飛ばしている』を見つける (点検の一覧は inspector.LIGHT・DEEP から毎回読む)"""
@@ -271,7 +364,8 @@ def c_record_loss(h=None):
     from . import positions
     try:
         snap = json.load(open(SNAP))
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("hunt:285", _qe)
         snap = {}
     bad = []
     # 2026-12-01: 行数の比べ方は、別の実行 (別の取り出し) の数と比べて誤検知した (行は消えていなかった)。
@@ -353,6 +447,8 @@ def c_watch_canary(h=None):
     """見張りの通し試験: 試験用の取引を本物の見張りの関数 (positions.check) に通し、引き上げ・決済の通知と決済の記録が出るか"""
     from . import positions as P
     keep = (P.PATH, P.CLOSED, P.UREG)
+    from . import quiet as _q
+    qkeep = {k: list(v) for k, v in _q._C.items()}      # 試験の中の失敗は『黙った失敗』に数えない
     tmp = tempfile.mkdtemp()
     try:
         P.PATH, P.CLOSED, P.UREG = tmp + "/p.json", tmp + "/c.csv", tmp + "/u.csv"
@@ -376,6 +472,7 @@ def c_watch_canary(h=None):
     finally:
         P.PATH, P.CLOSED, P.UREG = keep
         P.RESTORED.clear()
+        _q._C.clear(); _q._C.update(qkeep)
 
 
 def _tail(f, n=15, since_h=24, maxc=900):

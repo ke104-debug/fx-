@@ -129,7 +129,8 @@ def events_now(now_utc: pd.Timestamp) -> dict:
     try:
         from .. import calendar as cal
         ev = cal.events(impacts=("High",))
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.analysts:132", _qe)
         ev = []
     soon = [e for e in ev if pd.Timedelta(0) <= e["time"] - now_utc <= pd.Timedelta(hours=24)]
     names = [cal.fmt(e) for e in soon]

@@ -49,7 +49,8 @@ def _day():
 def _load():
     try:
         b = json.load(open(BUDGET))
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.groq:52", _qe)
         b = {}
     if b.get("day") != _day():
         b = {"day": _day(), "count": 0, "by": {}, "errors": 0, "exhausted": {}, "model": b.get("model"), "limits": {}}
@@ -136,7 +137,8 @@ def _model_used(b) -> dict:
         u = pd.read_csv(USAGE)
         u = u[(u.outcome == "ok") & (u.time_utc.astype(str).str[:10] == _day())]
         return u.model.value_counts().to_dict()
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.groq:139", _qe)
         return {}
 
 
@@ -231,7 +233,8 @@ def call(job: str, prompt: str, as_json=True) -> dict | str | None:
             try:   # 返事のヘッダーから、今日の残りの回数と上限を覚える
                 b.setdefault("limits", {})[m] = {"limit": int(hd.get("x-ratelimit-limit-requests") or hd.get("X-Ratelimit-Limit-Requests")),
                                                  "remaining": int(hd.get("x-ratelimit-remaining-requests") or hd.get("X-Ratelimit-Remaining-Requests"))}
-            except Exception:
+            except Exception as _qe:
+                __import__("fxpred.quiet", fromlist=["note"]).note("org.groq:234", _qe)
                 pass
             _save(b)
             _log(job, m, "ok", b.get("limits", {}).get(m, {}).get("remaining", ""))   # Groq が返す、そのモデルの今日の残り

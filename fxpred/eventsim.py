@@ -37,7 +37,8 @@ def _org_before(r: int) -> str:
         d["t"] = pd.to_datetime(d.time_utc, utc=True)
         d = d[d.t <= pd.Timestamp(r, unit="s", tz="UTC")]
         return str(d.conclusion.iloc[-1]) if len(d) and "conclusion" in d else "記録なし"
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("eventsim:40", _qe)
         return "記録なし"
 
 
@@ -132,7 +133,8 @@ def forecast(h, res: dict, now=None) -> tuple[str, str] | None:
         past = pd.read_csv(PATH)
         rng = ((past.high_60 - past.low_60) * 100).tail(20)
         exp = f"過去{len(rng)}回の発表後1時間の値幅の中央値 {rng.median():.0f}pips" if len(rng) >= 3 else None
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("eventsim:135", _qe)
         exp = None
     exp = exp or f"今の1時間の平均的な値幅 {h.atr.iat[-1] * 100:.0f}pips の1.5倍前後 (記録がたまるまでの目安)"
     body = (f"{' / '.join(titles)[:200]}\n━━━━━━━━━━\n動きの大きさの目安: {exp}\n"

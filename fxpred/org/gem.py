@@ -46,7 +46,8 @@ def record(job: str, model: str, outcome: str, code="", tokens=0):
         row = {"time_utc": f"{now:%Y-%m-%d %H:%M:%S}", "pt_day": _day(now), "job": job, "model": (model or "").split("/")[-1],
                "outcome": outcome, "code": code, "tokens": int(tokens or 0)}
         _append(LEDGER, pd.DataFrame([row]))
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.gem:49", _qe)
         pass
 
 
@@ -61,7 +62,8 @@ def ledger_today() -> pd.DataFrame:
 def model_limits() -> dict:
     try:
         return json.load(open(BUDGET)).get("model_rpd", {})
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.gem:64", _qe)
         return {}
 
 
@@ -73,7 +75,8 @@ def usage() -> dict:
     b = _load()
     try:
         names = [m.split("/")[-1] for m in json.load(open(BUDGET)).get("model_names", [])]
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.gem:76", _qe)
         names = []
     names = list(dict.fromkeys(names + list(ok.model.unique())))
     ex = {m.split("/")[-1] for m in b.get("exhausted", [])}
@@ -95,7 +98,8 @@ def _day(now=None):
 def _load():
     try:
         b = json.load(open(BUDGET))
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.gem:98", _qe)
         b = {}
     if b.get("day") != _day():
         b = {"day": _day(), "count": 0, "by": {}, "blocked": False, "model": b.get("model"),
@@ -114,7 +118,8 @@ def limit() -> int:
         u = usage()
         if u["per"]:
             return u["limit"]
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.gem:117", _qe)
         pass
     return DAILY_CAP
 
@@ -159,7 +164,8 @@ def allowed(job: str) -> bool:
     normal = int(lim * NORMAL_SHARE)
     try:
         b["count"] = max(b["count"], usage()["ok"])     # 台帳 (両方の監視で共有) の方が正確
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.gem:162", _qe)
         pass
     if pri == 0 or (pri == 1 and b["by"].get(job, 0) < 4):
         return b["count"] < lim - 2          # 緊急 (急変の原因・指標の結果の最初の数回) は予備の分まで使える
@@ -211,7 +217,8 @@ def learn(err, model: str = "") -> str:
         b["last_429"] = f"{pd.Timestamp.now(tz='UTC'):%Y-%m-%d %H:%M} {kind}"
         _save(b)
         return kind
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.gem:214", _qe)
         return "429"
 
 

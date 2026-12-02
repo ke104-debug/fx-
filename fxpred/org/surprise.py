@@ -16,7 +16,8 @@ def record(now=None) -> list[dict]:
     try:
         from .. import calendar as cal
         ev = [e for e in cal.events(impacts=("High", "Medium")) if pd.Timedelta(hours=1) <= now - e["time"] <= pd.Timedelta(hours=8)]
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.surprise:19", _qe)
         return []
     if not ev:
         return []
@@ -38,7 +39,8 @@ def record(now=None) -> list[dict]:
             p0 = c[:t].iat[-1]
             p15, p60 = c[:t + pd.Timedelta(minutes=15)].iat[-1], c[:t + pd.Timedelta(minutes=60)].iat[-1]
             base = sd15[:t].iat[-1]
-        except Exception:
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("org.surprise:41", _qe)
             continue
         row = {"time_utc": f"{t:%Y-%m-%d %H:%M}", "title": e["title"], "country": e["country"], "forecast": e["forecast"],
                "previous": e["previous"], "move15_pips": round((p15 - p0) * 100, 1), "move60_pips": round((p60 - p0) * 100, 1),

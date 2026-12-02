@@ -24,7 +24,8 @@ def supervisor_record(days=28) -> dict:
     """全統括AI (方向の会議) の成績: 向きを出した時 (|強さ|≥0.25) の24時間後の当たり"""
     try:
         o = pd.read_csv(os.path.join(ROOT, "journal", "org.csv"), usecols=["time_utc", "price", "overall"])
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.boss:27", _qe)
         return {"n": 0, "hit": None}
     o["t"] = pd.to_datetime(o.time_utc, utc=True)
     o = o.sort_values("t").drop_duplicates("t")
@@ -274,7 +275,8 @@ def discipline(dry=False) -> tuple[list[dict], list[tuple[str, str, str]]]:
             since = json.load(open(os.path.join(ROOT, "config", "boss_resets.json"))).get("ボス: 一方向の偏り|方向の会議", {}).get("since_utc")
             if since:
                 o = o[o.time_utc >= since]
-        except Exception:
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("org.boss:277", _qe)
             pass
         v = o.verdict[o.verdict.isin(["買い寄り", "売り寄り"])]
         if len(v) >= 30 and v.value_counts(normalize=True).iat[0] >= 0.9:

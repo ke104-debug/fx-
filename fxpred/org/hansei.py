@@ -98,7 +98,8 @@ def run(h: pd.DataFrame, now=None) -> dict:
             if len(t):
                 pp = t.pips if "pips" in t else t.R * t.risk
                 facts.append(f"影の運用「{name[:16]}」: {len(t)}回 {pp.sum():+.0f}pips")
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.hansei:101", _qe)
         pass
     # 指標の実況シミュレーション
     es = _read("eventsim.csv")
@@ -119,7 +120,8 @@ def run(h: pd.DataFrame, now=None) -> dict:
         old = pd.read_csv(p) if os.path.exists(p) else pd.DataFrame()
         if not len(old) or res["date"] not in set(old.date.astype(str)):
             _jlog.append(p, pd.DataFrame([row]))
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.hansei:122", _qe)
         pass
     return res
 

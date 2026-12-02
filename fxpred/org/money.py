@@ -38,7 +38,8 @@ def limits(h: pd.DataFrame, now=None) -> dict:
     now = now or pd.Timestamp.now(tz="UTC")
     try:
         ev = results(h)
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.money:41", _qe)
         return {"stop": False, "text": "結果を数えられず"}
     if ev.empty:
         return {"stop": False, "text": "送った合図の結果なし"}

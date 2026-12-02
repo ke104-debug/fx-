@@ -62,7 +62,8 @@ def inspector_block(hours=2) -> list[str]:
     path = os.path.join(os.path.dirname(__file__), "..", "journal", "inspector.csv")
     try:
         d = pd.read_csv(path)
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("signal_audit:65", _qe)
         return []
     d = d[pd.to_datetime(d.time_utc, utc=True) >= pd.Timestamp.now(tz="UTC") - pd.Timedelta(hours=hours)]
     if d.empty:
@@ -77,7 +78,8 @@ def audit_notes(hours=1.5) -> list[str]:
     import os
     try:
         o = pd.read_csv(os.path.join(os.path.dirname(__file__), "..", "journal", "org.csv"), usecols=["time_utc", "監査"])
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("signal_audit:80", _qe)
         return []
     o = o[pd.to_datetime(o.time_utc, utc=True) >= pd.Timestamp.now(tz="UTC") - pd.Timedelta(hours=hours)].dropna()
     if o.empty:
@@ -137,5 +139,6 @@ def _risk_only_wild() -> bool:
         b = pd.read_csv(os.path.join(os.path.dirname(__file__), "..", "journal", "boss.csv")).iloc[-1]
         names = [x for x in str(b.get("risk_names", "")).split("|") if x and x != "nan"]
         return bool(names) and all(x in ("値動き異常", "指標警戒", "週末・時間帯") for x in names)
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("signal_audit:140", _qe)
         return False

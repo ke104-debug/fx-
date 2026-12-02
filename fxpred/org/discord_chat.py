@@ -35,6 +35,9 @@ def check(st: dict, dry: bool = False, max_n: int = 3) -> int:
     """新しいコメントに返信する。返信した件数を返す。状態 st['discord_last'] に最後に読んだコメントの番号を残す"""
     token = os.getenv("DISCORD_BOT_TOKEN")
     if not token:
+        if not st.get("discord_no_token_noted"):
+            print("Discord の会話: ボットの鍵 (DISCORD_BOT_TOKEN) が無いため止まっています (点検部隊『外からの取得先の全部』が知らせる)")
+            st["discord_no_token_noted"] = True
         return 0
     ch = st.get("discord_channel") or _channel_id()
     if not ch:

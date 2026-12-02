@@ -53,7 +53,8 @@ def jgb() -> pd.DataFrame:
             d = pd.read_csv(io.BytesIO(raw), encoding="shift_jis", skiprows=1)
             d.index = d.iloc[:, 0].astype(str).map(_wareki)
             parts.append(d[["2年", "10年"]].apply(pd.to_numeric, errors="coerce"))
-        except Exception:
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("org.data:56", _qe)
             pass
     if not parts:
         return pd.DataFrame()
@@ -76,12 +77,14 @@ def fetch(start="2003-06-01", max_age_h=6) -> pd.DataFrame:
         try:
             # 公表の遅れ: 日次は1営業日、月次は1か月 (それぞれの系列の中で1つ後ろにずらす)
             cols[name] = _fred(sid).shift(1)
-        except Exception:
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("org.data:79", _qe)
             pass
     f = pd.DataFrame(cols)
     try:
         f = pd.concat([f, jgb()], axis=1, sort=True)
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.data:84", _qe)
         pass
     d = pd.concat([y, f], axis=1, sort=True)
     os.makedirs(os.path.dirname(CACHE) or ".", exist_ok=True)

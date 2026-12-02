@@ -99,7 +99,8 @@ def awake(now_utc: pd.Timestamp, events=None) -> bool:
         from . import calendar as cal
         hi_ev = pd.DatetimeIndex([e["time"] for e in cal.events(("High",))])
         events = hi_ev if events is None else events.append(hi_ev)
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("scan:102", _qe)
         pass
     if events is not None and len(events):
         lo, hi = cfg.get("event_window_hours", [-1, 3])
@@ -128,12 +129,14 @@ def context(h: pd.DataFrame) -> dict:
         f = ft.build(raw, "USDJPY=X", np.log(raw.Close).diff(), horizon=4)
         m = model.train(f)
         p_up = float(model.predict_proba(m, f.tail(1)).iloc[0])
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("scan:131", _qe)
         p_up = 0.5
     try:
         v = yf.download("^VIX", period="5d", interval="1h", progress=False)["Close"].squeeze().dropna()
         vix_chg = float(v.iat[-1] - v.iat[-5])
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("scan:136", _qe)
         vix_chg = None
     return {"tf": tf, "p_up": p_up, "vix_chg": vix_chg, "tech": tech}
 
@@ -443,7 +446,8 @@ def run(dry=False):
             try:
                 from .org import strength as _stg
                 strength_against = _stg.against(s["side"], _stg.now(h.Close))
-            except Exception:
+            except Exception as _qe:
+                __import__("fxpred.quiet", fromlist=["note"]).note("scan:446", _qe)
                 pass
         from . import positions as _pp
         if key in _pp.TRAIL:
@@ -462,7 +466,8 @@ def run(dry=False):
                       (pd.to_datetime(_sg.time_utc, utc=True) >= t - pd.Timedelta(hours=3))]
             if len(_sg) and not rel:
                 rel = "same"
-        except Exception:
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("scan:465", _qe)
             pass
         if rel == "same":
             print(f"(同じ向きを保有中か、3時間以内に送ったため重複して出さない) {LABEL[key]}")
@@ -477,7 +482,8 @@ def run(dry=False):
             if _ss:
                 body = body.replace("━━━━━━━━━━", f"過去の実績: この作戦は23年で{_ss['n']}回・勝率{_ss['win']:.0%}・1回平均{_ss['R']:+.2f}R"
                                     f" (2016年以降 {_ss['R16']:+.2f}R)\n━━━━━━━━━━", 1)
-        except Exception:
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("scan:480", _qe)
             pass
         if key == "S":   # 遅れの検証 (2026-11-27、1分足・S の定義そのもの): 0分 +0.12R / 15分 +0.06R / 30分 +0.07R / 60分 +0.02R → 15分で見送り
             body = body.replace("通知から60分を過ぎたら見送り", "通知から15分を過ぎたら見送り")
@@ -545,7 +551,8 @@ def run(dry=False):
         lv_path = os.path.join(os.path.dirname(STATE) or ".", "levels.json")
         json.dump({"support": rv["support"], "resistance": rv["resistance"], "regime": state_now,
                    "trend_up": bool(h.trend_up.iat[n]), "time": f"{t:%Y-%m-%d %H:%M}"}, open(lv_path, "w"), ensure_ascii=False)
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("scan:548", _qe)
         pass
     try:   # 影の運用 (通知しない新しい作戦の記録)
         from . import shadow
@@ -569,7 +576,8 @@ def run(dry=False):
                 _ms = _gq.models()      # 接続の確認 (モデル一覧は無料枠の回数に入らない)
                 print(f"(補助AI) Groq 接続OK: 使えるモデル {len(_ms)}個 (先頭 {_ms[0] if _ms else '-'})")
             print("(補助AI)", _gq.status())
-        except Exception:
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("scan:572", _qe)
             pass
         try:   # 調査班 (Groq): 相談役の依頼と定番の調べもの。次の会議の中身に入る
             from .org import research as _rs
@@ -609,7 +617,8 @@ def run(dry=False):
                 sg_ = sg_[pd.to_datetime(sg_.time_utc, utc=True) >= pd.Timestamp.now(tz="UTC") - pd.Timedelta(hours=3)]
                 ev_ = [f"{r.strategy} {'買い' if r.side == 1 else '売り'} {'送った' if str(r.sent) == 'True' else '見送り (' + str(r.verdict) + ')'}"
                        for r in sg_.itertuples()]
-            except Exception:
+            except Exception as _qe:
+                __import__("fxpred.quiet", fromlist=["note"]).note("scan:612", _qe)
                 pass
             _nk = notify_keys()
             active = [LABEL[k] for k in ("SF", "S") if k in _nk] + [LABEL[k] + " (記録のみ)" for (k, rg_) in RULES if rg_ == state_now and k not in _nk]
@@ -637,12 +646,14 @@ def run(dry=False):
             try:   # ドル・円の強さ
                 from .org import strength as _sg
                 body_ += "\n━━━━━━━━━━\n" + _sg.line()
-            except Exception:
+            except Exception as _qe:
+                __import__("fxpred.quiet", fromlist=["note"]).note("scan:640", _qe)
                 pass
             try:   # 補助AIの無料枠の使用状況
                 from .org import gem as _g, groq as _q
                 body_ += "\n━━━━━━━━━━\n" + _g.status() + "\n" + _q.status()
-            except Exception:
+            except Exception as _qe:
+                __import__("fxpred.quiet", fromlist=["note"]).note("scan:645", _qe)
                 pass
             msgs.append(("info", f"📋 相場の状況 ({jn:%H}時)", body_))
             st["status_slot"] = slot
@@ -659,7 +670,8 @@ def run(dry=False):
                 delay = (pd.Timestamp.now(tz="UTC") - (t + pd.Timedelta(hours=1))).total_seconds() / 60
                 pd.DataFrame([{"time_utc": f"{pd.Timestamp.now(tz='UTC'):%Y-%m-%d %H:%M}", "title": title[:40],
                                "delay_min": round(delay, 1)}]).to_csv(lp, mode="a", header=not os.path.exists(lp), index=False)
-            except Exception:
+            except Exception as _qe:
+                __import__("fxpred.quiet", fromlist=["note"]).note("scan:662", _qe)
                 pass
         if not dry:
             color = {"ready": 5763719, "wait": 16776960, "info": 9807270}[kind]

@@ -31,7 +31,8 @@ def _us2_dir() -> int:
         from .org.data import _fred
         s = _fred("DGS2")
         return 1 if s.iat[-2] - s.iat[-22] > 0 else -1
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("league:34", _qe)
         return 0
 
 

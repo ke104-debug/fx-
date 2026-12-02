@@ -31,7 +31,8 @@ def headlines(query="ドル円", hours=24, lang="ja") -> list[dict]:
         {"q": f"{query} when:1d", "hl": loc[0], "gl": loc[1], "ceid": loc[2]})
     try:
         xml = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=15).read()
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("specialists:34", _qe)
         return []
     out, now = [], pd.Timestamp.now(tz="UTC")
     for it in ET.fromstring(xml).iter("item"):

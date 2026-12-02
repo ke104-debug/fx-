@@ -16,7 +16,8 @@ def fetch(period="60d") -> pd.DataFrame | None:
         d = yf.download(["EURUSD=X", "EURJPY=X"], period=period, interval="1h", progress=False, auto_adjust=False)["Close"]
         d.index = pd.to_datetime(d.index, utc=True)
         return d.rename(columns={"EURUSD=X": "eu", "EURJPY=X": "ej"}).dropna()
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.strength:19", _qe)
         return None
 
 
@@ -66,7 +67,8 @@ def fetch5(period="30d") -> pd.DataFrame | None:
         d = yf.download(["EURUSD=X", "EURJPY=X", "USDJPY=X"], period=period, interval="5m", progress=False, auto_adjust=False)["Close"]
         d.index = pd.to_datetime(d.index, utc=True)
         return d.rename(columns={"EURUSD=X": "eu", "EURJPY=X": "ej", "USDJPY=X": "uj"}).dropna()
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.strength:69", _qe)
         return None
 
 

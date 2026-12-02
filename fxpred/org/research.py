@@ -33,7 +33,8 @@ def request(unit: str, queries: list[str]):
     """相談役などからの調査の依頼を順番待ちに入れる (同じ言葉は1回だけ)"""
     try:
         q = json.load(open(QUEUE))
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.research:36", _qe)
         q = []
     have = {x["q"] for x in q}
     for s in queries[:2]:
@@ -57,13 +58,15 @@ def run(now=None) -> list[dict]:
     try:   # 30分に1回だけ (毎時の分析は1時間に2回動く)
         if open(mark).read().strip() == slot:
             return []
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.research:60", _qe)
         pass
     os.makedirs(os.path.dirname(mark) or ".", exist_ok=True)
     open(mark, "w").write(slot)
     try:
         q = json.load(open(QUEUE))
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.research:66", _qe)
         q = []
     todo = ([{"unit": "定番", "q": s} for s in STANDING] if now.minute < 30 else []) + q[:PER_HOUR]
     jh = (now + pd.Timedelta(hours=9)).hour
@@ -111,7 +114,8 @@ def run(now=None) -> list[dict]:
         _append(PATH, pd.DataFrame(rows))
     try:
         json.dump(rest, open(QUEUE, "w"), ensure_ascii=False)
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.research:114", _qe)
         pass
     return rows
 

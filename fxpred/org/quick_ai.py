@@ -40,17 +40,20 @@ def read(bars, levels: dict, st: dict) -> dict | None:
     try:
         og = pd.read_csv(os.path.join(ROOT, "journal", "org.csv")).iloc[-1]
         org = f"{og.get('conclusion', '')} / 方向 {og.get('verdict', '')} {og.get('overall', 0):+.2f} / リスク {og.get('risk', '')}"
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.quick_ai:43", _qe)
         org = "記録なし"
     try:
         from . import research
         rr = research.recent(hours=3, n=3)
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.quick_ai:48", _qe)
         rr = []
     try:
         from .. import calendar as cal
         ev = " / ".join(cal.fmt(e, False) for e in cal.upcoming(pd.Timestamp.now(tz="UTC"), 2, impacts=("High", "Medium")))
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.quick_ai:53", _qe)
         ev = ""
     prompt = ("FX (ドル円) の5分監視の補佐。以下だけを根拠に、今の状況を短く判断する。推測で材料を足さない。JSON だけ: "
               '{"状況": "30字以内", "向き30分": -1〜1 (30分後に上がりそう=+), "注意": "30字以内 (無ければ空)", '
@@ -80,13 +83,15 @@ def read(bars, levels: dict, st: dict) -> dict | None:
         try:
             row["g_view30"] = round(max(-1.0, min(1.0, float(g.get("向き30分", 0)))), 2)
             row["g_conf"] = round(max(0.0, min(1.0, float(g.get("確かさ", 0)))), 2)
-        except Exception:
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("org.quick_ai:83", _qe)
             pass
         row["g_state"] = str(g.get("状況", ""))[:40]
     try:
         os.makedirs(os.path.dirname(PATH), exist_ok=True)
         _append(PATH, pd.DataFrame([row]))
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.quick_ai:89", _qe)
         pass
     return row
 

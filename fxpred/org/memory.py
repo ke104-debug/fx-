@@ -53,7 +53,8 @@ def update_cftc() -> int:
 def crowd() -> dict | None:
     try:
         cf = pd.read_csv(CFTC, parse_dates=["date"]).sort_values("date")
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.memory:56", _qe)
         return None
     spec = (cf.spec_long - cf.spec_short) / cf.oi
     z = (spec - spec.rolling(156, min_periods=52).mean()) / spec.rolling(156, min_periods=52).std()
@@ -83,7 +84,8 @@ def similar_events(cat: str) -> list[str]:
     """過去の同じ種類の出来事 (介入・日銀・リスクオフなど) のその後。cat は config/events_history.csv の分類"""
     try:
         e = pd.read_csv(EVENTS)
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.memory:86", _qe)
         return []
     g = e[e.cat.str.contains(cat, regex=False)]
     if g.empty:

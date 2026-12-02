@@ -45,7 +45,8 @@ def _material(d: pd.DataFrame) -> tuple[str, dict]:
     try:
         na = pd.read_csv(os.path.join(ROOT, "journal", "headline_db.csv")).tail(8)
         news = " / ".join(f"{r.話題}(重要度{r.重要度}・影響{r.影響})" for r in na.itertuples())
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("ai_lab:48", _qe)
         pass
     txt = (f"今の値段 {c.iat[-1]:.3f} / 流れ: {ft.words(f)} / ボリンジャー・移動平均線の状態: {'良い' if good else 'それ以外'}\n"
            f"直近8時間の値段 (1時間おき): {' '.join(f'{x:.3f}' for x in c.iloc[-32::4])}\n"

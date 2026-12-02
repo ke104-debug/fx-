@@ -42,7 +42,8 @@ def memo(h: pd.DataFrame, res: dict | None = None) -> list[str]:
         us = [o for o in ops if o["name"] == "金融政策|米2年金利の勢い(5日)"]
         if us and us[0].get("reason"):
             out.append(f"米2年金利 (5日): {us[0]['reason'][:50]}")
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.infodesk:45", _qe)
         pass
     return out
 

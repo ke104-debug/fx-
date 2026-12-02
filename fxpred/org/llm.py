@@ -48,7 +48,8 @@ def _models() -> list[str]:
 def _load():
     try:
         return json.load(open(STATE))
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.llm:51", _qe)
         return {}
 
 

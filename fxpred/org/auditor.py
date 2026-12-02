@@ -53,7 +53,8 @@ def audit(h: pd.DataFrame, now=None, res: dict | None = None) -> list[str]:
         hl = run_health()
         if hl and ("❌" in hl or "⚠️" in hl):
             out.append("自動実行が足りていない: " + hl.replace("稼働 (直近24時間): ", ""))
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.auditor:56", _qe)
         pass
     # 送った通知の実績 (直近4週間)
     try:
@@ -69,7 +70,8 @@ def audit(h: pd.DataFrame, now=None, res: dict | None = None) -> list[str]:
                 out.append(f"見送った合図の方が成績が良い (見送り 平均{k.pips.mean():+.1f}pips / 送った {s.pips.mean():+.1f}pips)。通知の基準がずれている")
             if len(s) < 2:
                 out.append("直近4週間に送った通知がほとんどない。チャンスを逃していないか確認が必要")
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.auditor:72", _qe)
         pass
     # 組織
     try:
@@ -87,7 +89,8 @@ def audit(h: pd.DataFrame, now=None, res: dict | None = None) -> list[str]:
         top = ls[ls.name == "統括AI (強さ0.25以上)"] if len(ls) else ls
         if len(top) and top.iloc[0].n >= 30 and top.iloc[0].pips < 0:
             out.append(f"統括AIの判断は実際の記録で外れている ({top.iloc[0].n}回・平均{top.iloc[0].pips:+.1f}pips)")
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.auditor:90", _qe)
         pass
     # Gemini
     try:
@@ -101,7 +104,8 @@ def audit(h: pd.DataFrame, now=None, res: dict | None = None) -> list[str]:
         from . import gem
         if "停止中" in gem.status():
             out.append("Gemini の無料枠を今日は使い切った (AIの情報・反対意見・急変の原因の推定が止まっている)")
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.auditor:104", _qe)
         pass
     # 合わせ込みの危険
     try:
@@ -110,7 +114,8 @@ def audit(h: pd.DataFrame, now=None, res: dict | None = None) -> list[str]:
         n = (dec.date >= (now.tz_localize(None) - pd.Timedelta(days=28))).sum()
         if n >= 6:
             out.append(f"直近4週間で担当の重みを{n}回変えている。変えすぎると過去に合わせ込むだけになる")
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.auditor:113", _qe)
         pass
     # 自己正当化の防止: 採用した新ルールに「使っていない期間での検証」の記録があるか
     try:
@@ -121,7 +126,8 @@ def audit(h: pd.DataFrame, now=None, res: dict | None = None) -> list[str]:
         slow = pr[pr.status.isin(["提案", "検証中"])]
         if len(slow) >= 5:
             out.append(f"検証待ちの提案が{len(slow)}件たまっている")
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.auditor:124", _qe)
         pass
     # 通知の遅れ
     try:
@@ -129,7 +135,8 @@ def audit(h: pd.DataFrame, now=None, res: dict | None = None) -> list[str]:
         lt = lt.tail(50)
         if len(lt) >= 5 and lt.delay_min.median() > 15:
             out.append(f"合図が出てから通知までの遅れが中央値{lt.delay_min.median():.0f}分 (足が確定してから)")
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.auditor:132", _qe)
         pass
     return out or ["大きな問題は見つからない (ただし記録が少ないうちは判断できないことも多い)"]
 

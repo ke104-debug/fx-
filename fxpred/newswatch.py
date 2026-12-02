@@ -71,7 +71,8 @@ def classify_queue(st: dict, batch: int = 12, max_calls: int = 2) -> int:
         for it in r.get("items", []):
             try:
                 x = part[int(it.get("no", 0)) - 1]
-            except Exception:
+            except Exception as _qe:
+                __import__("fxpred.quiet", fromlist=["note"]).note("newswatch:74", _qe)
                 continue
             rows.append({"time_utc": x["t"], "title": x["title"], "query": x["q"], **{k: it.get(k, "") for k in ("種類", "時期", "主体", "話題", "重要度", "影響", "通貨")}})
         if rows:
@@ -114,7 +115,8 @@ def check(st: dict, price: float, now_epoch: int, window_min: int = 40, weekend:
     for it in items:
         try:
             imp, eff, no = int(it.get("重要度", 0)), int(it.get("影響", 0)), int(it.get("no", 0)) - 1
-        except Exception:
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("newswatch:117", _qe)
             continue
         kind, when = str(it.get("種類", "")), str(it.get("時期", "不明"))
         # 出来事そのものが今日のものだけ。過去の出来事が新しく明らかになった場合は、重要度3の時だけ『過去の出来事』と明記して通知 (K008)
@@ -182,7 +184,8 @@ def score(h1m: pd.DataFrame | None = None) -> list[str]:
         x = yf.download("USDJPY=X", period="7d", interval="1m", progress=False)
         x.columns = x.columns.get_level_values(0); x.index = pd.to_datetime(x.index, utc=True)
         c = x.Close
-    except Exception:
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("newswatch:185", _qe)
         return ["速報の見張り: 値段を取れず採点できなかった"]
     res = []
     for r in d.itertuples():
@@ -261,7 +264,8 @@ def replay() -> None:
         for it in (r.get("items", []) if isinstance(r, dict) else []):
             try:
                 imp, no = int(it.get("重要度", 0)), int(it.get("no", 0)) - 1
-            except Exception:
+            except Exception as _qe:
+                __import__("fxpred.quiet", fromlist=["note"]).note("newswatch:264", _qe)
                 continue
             topic = str(it.get("話題", ""))[:40]
             if it.get("種類") != "速報" or not (0 <= no < len(titles)) or (it.get("時期") != "今日" and imp < 3):
