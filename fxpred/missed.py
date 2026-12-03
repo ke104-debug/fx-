@@ -28,6 +28,7 @@ CAND = {
     "流れ×タイミング 組織A": ("15m", 0.184, "+0.153 / +0.218", "通知中"),
     "流れ×タイミング 組織B": ("15m", 0.181, "+0.151 / +0.214", "通知中"),
     "1時間足 9要素のうち7つ以上がそろった": ("1h", 0.099, "+0.085 / +0.115", "未採用"),
+    "1時間足 一目の環境 × 15分足 転換線が基準線を上抜け": ("15m", 0.112, "+0.101 / +0.125", "未採用 (テクニカルの役割分け 2026-12-03)"),
     "15分足 9要素すべてそろった": ("15m", 0.073, "+0.042 / +0.109", "未採用"),
     "15分足 一目 (雲の上+転換線>基準線)・20日の向き": ("15m", 0.065, "+0.041 / +0.093", "未採用"),
     "前日の高値・安値抜け (組織2)": ("15m", 0.061, "+0.068 / +0.054", "記録だけ"),
@@ -57,10 +58,33 @@ def candidate_signals(d15: pd.DataFrame, h1: pd.DataFrame) -> dict:
     out["15分足 一目 (雲の上+転換線>基準線)・20日の向き"] = (d15, np.where(u & ~np.r_[False, u[:-1]] & (big == 1), 1,
                                                        np.where(w & ~np.r_[False, w[:-1]] & (big == -1), -1, 0)))
     out["前日の高値・安値抜け (組織2)"] = (d15, org2plus._org2(d15))
+    out["1時間足 一目の環境 × 15分足 転換線が基準線を上抜け"] = (d15, ichi_cross(d15, h1))
     s = ft.trendline_signal(d15, big=.5, mid=.5)
     upb, _ = ft.flows(d15, 3.0, .5)
     out["流れ×タイミング 3日の流れと逆向き"] = (d15, np.where((s != 0) & (s != np.where(upb, 1, -1)), s, 0))
     return out, i1
+
+
+def _ichi(h):
+    tk = (h.High.rolling(9).max() + h.Low.rolling(9).min()) / 2
+    kj = (h.High.rolling(26).max() + h.Low.rolling(26).min()) / 2
+    sa = ((tk + kj) / 2).shift(26)
+    sb = ((h.High.rolling(52).max() + h.Low.rolling(52).min()) / 2).shift(26)
+    return tk, kj, np.maximum(sa, sb), np.minimum(sa, sb)
+
+
+def ichi_cross(d15: pd.DataFrame, h1: pd.DataFrame) -> np.ndarray:
+    """環境 = 確定した1時間足で 雲の上 かつ 転換線>基準線 (売りは逆)、タイミング = 15分足の転換線が基準線を同じ向きに抜けた足。
+    23年 (2004-2026): 4659回 +0.112R (作る +0.101 / 確かめ +0.125・18/23年プラス・同じ環境ででたらめに入るより +0.067R)"""
+    tk1, kj1, top1, bot1 = _ichi(h1)
+    c1 = h1.Close
+    env = pd.Series(np.where((c1 > top1) & (tk1 > kj1), 1, np.where((c1 < bot1) & (tk1 < kj1), -1, 0)), index=h1.index + pd.Timedelta(hours=1))
+    ev = env.reindex(d15.index + pd.Timedelta(minutes=15), method="ffill").fillna(0).values
+    tk, kj, _, _ = _ichi(d15)
+    x = np.sign((tk - kj).values)
+    px = np.r_[0, x[:-1]]
+    cr = np.where((x == 1) & (px <= 0), 1, np.where((x == -1) & (px >= 0), -1, 0))
+    return np.where((cr != 0) & (cr == ev), cr, 0)
 
 
 def moves(d15: pd.DataFrame, t0, t1) -> list[dict]:
@@ -140,7 +164,7 @@ def review(d15: pd.DataFrame, t0, t1, day: str, now=None) -> list[dict]:
                 continue
             i0 = ok[0]
             one = np.zeros(len(dd), int); one[i0] = s
-            t = mi.trades(dd, one, "X", sl=1.0, trail=4.0, be=2.0 if name.startswith("流れ×タイミング 組織") else 1.0, hold=96 if bar == pd.Timedelta(minutes=15) else 24)
+            t = mi.trades(dd, one, "X", sl=1.0, trail=4.0, be=2.0 if name.startswith(("流れ×タイミング 組織", "1時間足 一目の環境")) else 1.0, hold=96 if bar == pd.Timedelta(minutes=15) else 24)
             rv = float(t.R.iat[0]) if len(t) else 0.0
             r = (f"{rv:+.1f}R" if abs(rv) >= 0.05 else "+0.0R (建値で決済)") if len(t) and t.exit_time.iat[0] <= d15.index[-1] + bar else "決済前"
             hit.append(f"{name} ({(tt[i0] + pd.Timedelta(hours=9)):%H:%M}・入っていたら {r}・23年 {CAND[name][3]})")
