@@ -183,8 +183,84 @@ def run_health() -> str | None:
     return "稼働 (直近24時間): " + " / ".join(out) if out else None
 
 
+def morning_short(h: pd.DataFrame, a: dict, fc: dict, reviews: list[dict]) -> tuple[str, str]:
+    """朝の通知 (2026-12-03 利用者『長すぎて見づらい。判断・買うなら売るなら・予想値幅・現在値・下値上値・今日明日の指標・昨日の振り返りでいい』)。
+    1画面に収まる短い形。細かい見立ては morning_message (朝の詳細) としてシステムの連絡の通知先へ"""
+    sup, res, c = fc["support"], fc["resistance"], fc["price"]
+    now = pd.Timestamp.now(tz="UTC")
+    today = (now + timedelta(hours=9)).normalize()
+    wd = "月火水木金土日"
+    L = []
+    # 判断: 方向の予想は出さない (朝の方向は検証で正解率 25%)。通知している作戦 (流れ×タイミング) が今どちらを探しているかを書く
+    try:
+        from . import live_tl, flowtiming as ft, explore as ex
+        raw = live_tl._bars15()
+        d = ex.bars(tf=None, src=raw.copy()); d = d[d.atr > 0]
+        f = ft.flow_state(d)
+        look = {1: "押し目の買いを探す", -1: "戻りの売りを探す", 0: "流れがそろわず、待つ"}[f["aligned"]]
+        L.append(f"**判断: {look}**")
+        w = lambda x: "上" if x == 1 else "下"
+        L.append(f"　流れ 3日{w(f['big'])}・半日{w(f['mid'])}　合図が出たら通知します")
+    except Exception as e:
+        print("朝の判断 (流れ) のエラー:", e)
+        L.append("**判断: 合図が出るまで待つ** (合図が出たら通知します)")
+    L += ["",
+          f"📍 **現在 {c:.2f}**　予想値幅 {fc['exp_low']:.2f}〜{fc['exp_high']:.2f}",
+          f"　上値 {res:.2f} ／ 下値 {sup:.2f}",
+          "",
+          f"🟢 **買うなら** {sup:.2f} 付近で反発を確認",
+          f"　損切り {sup - 0.20:.2f} ／ 利確 {res - 0.10:.2f}",
+          f"🔴 **売るなら** {res:.2f} 付近で反落を確認",
+          f"　損切り {res + 0.20:.2f} ／ 利確 {sup + 0.10:.2f}",
+          ""]
+    try:
+        from . import calendar as cal
+        evs = cal.upcoming(now, 48, ("High", "Medium"))
+        tmr = [e for e in evs if e["time"].tz_convert("Asia/Tokyo").date() == (now + timedelta(hours=33)).date() and e["impact"] == "High"]
+        tod = [e for e in evs if e["time"].tz_convert("Asia/Tokyo").date() == (now + timedelta(hours=9)).date()]
+        line = lambda e: f"　{e['emoji']} {e['time'].tz_convert('Asia/Tokyo'):%H:%M} {'米' if e['country'] == 'USD' else '日'}{e['title']}"
+        L.append("📅 **今日の指標**" + ("" if tod else "　🔴🟠 なし"))
+        L += [line(e) for e in tod[:5]]
+        L.append("📅 **明日の重要指標**" + ("" if tmr else "　🔴 なし"))
+        L += [line(e) for e in tmr[:3]]
+    except Exception as e:
+        print("朝の指標のエラー:", e)
+        L.append("📅 指標: 予定表を読めませんでした")
+    try:   # 注意 (あれば1行): 介入警戒
+        from .org import analysts as an
+        iv = an.intervention_now(sp.headlines(query="為替介入 OR 財務官 OR 財務相", hours=48) + sp.headlines(hours=24))
+        if iv["stage"] >= 3:
+            L += ["", f"⚠️ **介入警戒 (段階{iv['stage']})**: {iv['reason'][:40]}"]
+    except Exception as e:
+        print("朝の介入警戒のエラー:", e)
+    if reviews:
+        r = reviews[-1]
+        try:
+            f0 = pd.read_csv(FORECAST)
+            f0 = f0[f0.time_utc == r["time_utc"]].iloc[-1]
+            lo_p, hi_p = float(f0.exp_low), float(f0.exp_high)
+            judge = "予想の範囲内" if r["high"] <= hi_p + 0.1 and r["low"] >= lo_p - 0.1 else \
+                "上に外れた" if r["high"] > hi_p + 0.1 and r["low"] >= lo_p - 0.1 else \
+                "下に外れた" if r["low"] < lo_p - 0.1 and r["high"] <= hi_p + 0.1 else "上下とも外れた"
+            rng = f"予想 {lo_p:.2f}〜{hi_p:.2f} → {judge}"
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("dailyplan:short_review", _qe)
+            rng = ""
+        L += ["━━━━━━━━━━", f"🔁 **昨日の振り返り**",
+              f"　値幅 {r['low']:.2f}〜{r['high']:.2f}（{r['move']:+.2f}円）" + (f"　{rng}" if rng else "")]
+        notes = []
+        if str(r.get("support_broken")) == "True": notes.append(f"下値を割った")
+        if str(r.get("resistance_broken")) == "True": notes.append(f"上値を上抜けた")
+        if r.get("cause") and str(r["cause"]) != "nan": notes.append(str(r["cause"]).split("、ニュースの主な話題: ")[-1][:50])
+        if notes:
+            L.append("　" + " / ".join(notes))
+    L.append("※参考情報です。売買の合図は別に届きます")
+    title = f"☀️ {today:%m/%d}({wd[today.weekday()]}) USD/JPY 朝の予定　{c:.2f}"
+    return title, "\n".join(L)
+
+
 def morning_message(h: pd.DataFrame, a: dict, fc: dict, reviews: list[dict], learn: dict) -> tuple[str, str]:
-    """朝の通知 (視認性重視): 今日の判断と売買ライン → 昨日の振り返り の順"""
+    """朝の詳細 (参考): 担当AIの見立て・強さ・環境メモなど。2026-12-03 からシステムの連絡の通知先へ (本体は morning_short)"""
     from . import fmt
     v = a["views"]
     sup, res, c = fc["support"], fc["resistance"], fc["price"]
@@ -349,7 +425,14 @@ def run(dry=False):
     fc = forecast(h, a, learn) if not dry else {**{"price": h.Close.iat[-1], "lead": a["coord"]["lead"], "verdict": a["coord"]["verdict"],
                                                   "score": a["coord"]["score"], "exp_low": 0, "exp_high": 0,
                                                   "support": a["views"]["レンジ担当"]["support"], "resistance": a["views"]["レンジ担当"]["resistance"]}}
-    title, body = morning_message(h, a, fc, reviews, learn)
+    title, body = morning_short(h, a, fc, reviews)
     print(title); print(body)
     if not dry:
         notify.send(title, body, color=3447003)
+    try:   # 細かい見立て (参考) はシステムの連絡の通知先へ
+        t2, b2 = morning_message(h, a, fc, reviews, learn)
+        print(b2)
+        if not dry:
+            notify.send("朝の詳細 (参考): " + t2.split(": ", 1)[-1], b2, color=9807270)
+    except Exception as e:
+        print("朝の詳細のエラー:", e)
