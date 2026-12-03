@@ -56,8 +56,10 @@ def review_open(h: pd.DataFrame, dry=False) -> list[tuple[str, str, str]]:
 CRITICAL = ("合図と作戦の条件", "損切り・利確の向き", "見張り中の取引", "通知している作戦の根拠")   # 売買の判断に関わるものだけ (記録の遅れでは止めない)
 
 
-def inspector_block(hours=2) -> list[str]:
-    """点検部隊の直近の結果で、売買の判断に関わる問題 (CRITICAL) が NG のままなら、その内容を返す"""
+def inspector_block(hours=2, key: str | None = None) -> list[str]:
+    """点検部隊の直近の結果で、売買の判断に関わる問題 (CRITICAL) が NG のままなら、その内容を返す。
+    2026-12-03: 『見張り中の取引』『通知している作戦の根拠』は、問題の中に名前が出てくる作戦だけを止める
+    (それまでの13回は誤報か別の作戦の問題で、関係の無い作戦の合図まで全部止めていた)"""
     import os
     path = os.path.join(os.path.dirname(__file__), "..", "journal", "inspector.csv")
     try:
@@ -70,6 +72,10 @@ def inspector_block(hours=2) -> list[str]:
         return []
     last = d.groupby("check").tail(1)
     bad = last[(last.check.isin(CRITICAL)) & (last.ok.astype(str) != "True")]
+    import re as _re
+    if key:
+        mine = lambda r: r.check in ("合図と作戦の条件", "損切り・利確の向き") or bool(_re.search(rf"(?<![A-Za-z]){_re.escape(key)}(?![A-Za-z])", str(r.detail)))
+        bad = bad[[mine(r) for r in bad.itertuples()]]
     return [f"{r.check}: {str(r.detail)[:80]}" for r in bad.itertuples()]
 
 
@@ -95,7 +101,7 @@ def gate(side: int, key: str | None = None) -> tuple[bool, list[str]]:
     """合図を送る前の最終関門。(止める?, 通知に書く注意)。
     - 点検部隊が売買の判断に関わる問題を見つけたまま → 止める
     - 監査AIの指摘 → 通知の注意に必ず書く。『1人の意見でほぼ決まっている』会議の向きと逆の合図は注意を強める"""
-    blk = inspector_block()
+    blk = inspector_block(key=key)
     if blk:
         return True, ["点検部隊が問題を検出中のため送らない: " + " / ".join(blk)]
     notes = [f"監査AI: {x}" for x in audit_notes()]
@@ -104,13 +110,18 @@ def gate(side: int, key: str | None = None) -> tuple[bool, list[str]]:
         b = pd.read_csv(os.path.join(os.path.dirname(__file__), "..", "journal", "boss.csv")).iloc[-1]
         if pd.Timestamp(b.time_utc, tz="UTC") >= pd.Timestamp.now(tz="UTC") - pd.Timedelta(hours=1.5):
             if b.boss == "停止":
+                # 止めた理由のうち『点検部隊の報告』は、上の inspector_block(key) で作戦ごとに確かめ済み (この作戦に関係する問題なら、もう止めている)
+                # ボスが止める理由は2つだけ (B1 点検部隊の報告 / B2 リスク統括が警戒)。点検の報告の文の中にも ' / ' があるので、言葉で見分ける
+                rest = "リスク統括が警戒" if "リスク統括が警戒" in str(b.overrides) else ""
+                if not rest and "点検部隊の報告" in str(b.overrides):
+                    return False, ["ボスAI: 停止中 (点検の問題) だが、この作戦には関係しない問題なので送る"] + notes
                 # 急変の作戦は、止めた理由がリスク統括の『警戒』(値動きの荒さ・指標の前後) だけなら止めない。
                 # 23年: 急変に付いていくの合図のうち値動きが普段の2.5倍以上の時 (26%) も +0.13R (作る +0.08 / 確かめ +0.19)
-                only_wild = str(b.overrides).strip() == "リスク統括が警戒" and _risk_only_wild()
+                only_wild = rest == "リスク統括が警戒" and _risk_only_wild()
                 # 流れ×タイミングは、止めた理由が資金管理 (損失の上限)・介入警戒 (段階3まで) だけなら止めない (2026-12-02 利用者の方針:
                 # 検証で不利とわかっている時だけ止める)。23年: 1日 -2R の上限で止まる取引 作る +0.37R / 確かめ +0.42R、週 -4R で +0.28 / +0.60、
                 # 月 -8R で -0.11 / +0.33 (安定しない)。けん制の時期の買いの合図 +0.12R (ふだん +0.13R)
-                if key in FLOW_KEYS and str(b.overrides).strip() == "リスク統括が警戒" and _risk_only(("資金管理", "介入警戒")) and _iv_stage() < 4:
+                if key in FLOW_KEYS and rest == "リスク統括が警戒" and _risk_only(("資金管理", "介入警戒")) and _iv_stage() < 4:
                     return False, ["ボスAI: 停止中 (損失の上限・介入警戒) だが、流れ×タイミングは23年の検証で止めない方が成績が良いので送る"] + notes
                 if not (key in SHOCK_KEYS and only_wild):
                     return True, [f"ボスAIが停止中: {b.overrides}"]

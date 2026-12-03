@@ -107,8 +107,17 @@ def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, 
         if not dry:
             scan.log_signal(now.floor("min"), key, {"side": s, "entry": price, "stop": stop, "target": None}, 0, "見送り(動いた後)", sent=False, conditions="遅れ")
         return []
-    if any(p.get("key") == key and p["side"] == s for p in positions.load()):
-        return []
+    # 同じ向きをすでに見張り中でも送る (2026-12-03 検証: 持っている間に出た合図は 23年 組織A 580回 +0.138R (作る +0.137 / 確かめ +0.140)、
+    # 組織B 667回 +0.149R (+0.141 / +0.158)。止めると2回目・3回目の押し目を逃していた)。同じ15分の枠ですでに送った合図は送らない
+    holding = sum(1 for p in positions.load() if p.get("key") == key and p["side"] == s)
+    try:
+        import os as _os
+        sg = pd.read_csv(_os.path.join(_os.path.dirname(__file__), "..", "journal", "signals.csv"), dtype=str).tail(50)
+        slot = now.floor("15min")
+        if ((sg.key == key) & (sg.sent == "True") & (pd.to_datetime(sg.time_utc, utc=True).dt.floor("15min") == slot)).any():
+            return []
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("live_tl:same_slot", _qe)
     blk, notes = signal_audit.gate(s, key=key)
     cb, ct = signal_audit.cost_gate(price, stop)
     if blk or cb:
@@ -121,6 +130,8 @@ def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, 
     cautions = [f"15分以内に入るのが基本 (遅れるほど成績は下がるが、{c + s * 0.5 * a:.3f} より先まで動いていても23年では平均プラス)", ct] + notes
     if late_note:
         cautions = [late_note] + cautions
+    if holding:
+        cautions = [f"同じ向きの合図をすでに {holding}つ見張り中 (これは{holding + 1}つ目)。23年では持っている間の合図も平均 +0.14R。合わせた損失の大きさに注意"] + cautions
     if s == 1:   # 介入警戒 (2026-12-02): 過去のけん制の時期も買いの合図は平均 +0.12R (ふだん +0.13R) → 止めずに注意を書く
         try:
             from . import specialists as _sp
