@@ -193,17 +193,14 @@ def morning_short(h: pd.DataFrame, a: dict, fc: dict, reviews: list[dict]) -> tu
     L = []
     # 判断: 方向の予想は出さない (朝の方向は検証で正解率 25%)。通知している作戦 (流れ×タイミング) が今どちらを探しているかを書く
     try:
-        from . import live_tl, flowtiming as ft, explore as ex
-        raw = live_tl._bars15()
-        d = ex.bars(tf=None, src=raw.copy()); d = d[d.atr > 0]
-        f = ft.flow_state(d)
-        look = {1: "押し目の買いを探す", -1: "戻りの売りを探す", 0: "流れがそろわず、待つ"}[f["aligned"]]
-        L.append(f"**判断: {look}**")
-        w = lambda x: "上" if x == 1 else "下"
-        L.append(f"　流れ 3日{w(f['big'])}・半日{w(f['mid'])}　合図が出たら通知します")
+        from . import live_tl
+        fb = live_tl.flow_brief()
+        L.append(f"**判断: {fb[0].split(' → ')[1]}**" if fb else "**判断: 待つ**")
+        if fb:
+            L.append(f"　流れ {fb[0].split(' → ')[0]}")
     except Exception as e:
         print("朝の判断 (流れ) のエラー:", e)
-        L.append("**判断: 合図が出るまで待つ** (合図が出たら通知します)")
+        L.append("**判断: 待つ**")
     L += ["",
           f"📍 **現在 {c:.2f}**　予想値幅 {fc['exp_low']:.2f}〜{fc['exp_high']:.2f}",
           f"　上値 {res:.2f} ／ 下値 {sup:.2f}",

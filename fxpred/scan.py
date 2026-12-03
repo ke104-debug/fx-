@@ -627,42 +627,50 @@ def run(dry=False):
             except Exception as _qe:
                 __import__("fxpred.quiet", fromlist=["note"]).note("scan:612", _qe)
                 pass
-            _nk = notify_keys()
-            active = [LABEL[k] for k in ("SF", "S") if k in _nk] + [LABEL[k] + " (記録のみ)" for (k, rg_) in RULES if rg_ == state_now and k not in _nk]
-            body_ = (f"USD/JPY {c_.iat[-1]:.2f} (3時間 {(c_.iat[-1] - c_.iat[-4]) * 100:+.0f}pips / 24時間 {(c_.iat[-1] - c_.iat[-25]) * 100:+.0f}pips)\n"
-                     f"相場の状態: {state_now} → 通知する作戦: {' / '.join(active) or 'なし'}\n"
-                     + (f"結論 (ボスAI): {res_['conclusion']}\nリスク管理部: {res_['risk']['level']}"
-                        if __import__("fxpred.org.mode", fromlist=["x"]).simple() else
-                        f"全統括AI: {res_['conclusion']}\n方向の会議: {res_['verdict']} ({res_['overall']:+.2f}) / リスク: {res_['risk']['level']}")
-                     + "".join(f"\n・{w_}: {y_}" for w_, y_ in res_["risk"]["items"][:2])
-                     + "\n━━━━━━━━━━\n直近3時間の合図: " + (" / ".join(ev_) if ev_ else "なし (作戦の条件がそろわなかった)")
-                     + "\n保有中: " + __import__("fxpred.positions", fromlist=["x"]).summary())
-            try:   # 統廃合後: 情報部の環境メモと監査・点検部の状態
-                from .org import mode as _md, infodesk as _inf
-                if _md.simple():
-                    from .signal_audit import inspector_block as _ib
-                    body_ += "\n━━━━━━━━━━\n環境メモ (情報部):\n" + "\n".join("・" + x for x in _inf.memo(h, res_)[1:])
-                    _b = _ib()
-                    body_ += "\n監査・点検部: " + ("問題あり → " + _b[0][:60] if _b else "売買に関わる問題なし")
-                    from .org import boss as _bs
-                    _oi = _bs.open_issues()
-                    if _oi:
-                        body_ = "🛑 ボスAI: 未解決の問題 " + " / ".join(_oi[:5]) + "\n━━━━━━━━━━\n" + body_
-            except Exception as e:
-                print("環境メモのエラー:", e)
-            try:   # ドル・円の強さ
+            # 2026-12-03 利用者『相場の状況も見やすく』: 値動き・流れ・強さ・注意・指標・材料・合図/保有 を1行ずつ。
+            # ボスAI・点検・AI の無料枠などシステムの連絡は入れない (システムの連絡の通知先へ)
+            import re as _re
+            p3, p24 = (c_.iat[-1] - c_.iat[-4]) * 100, (c_.iat[-1] - c_.iat[-25]) * 100
+            B = [f"📈 **値動き**　3時間 {p3:+.0f}pips ／ 24時間 {p24:+.0f}pips　(相場: {state_now})"]
+            try:
+                from . import live_tl as _lt
+                _fb = _lt.flow_brief()
+                if _fb:
+                    B.append(f"🧭 **流れ**　{_fb[0]}")
+            except Exception as _qe:
+                __import__("fxpred.quiet", fromlist=["note"]).note("scan:status_flow", _qe)
+            try:
                 from .org import strength as _sg
-                body_ += "\n━━━━━━━━━━\n" + _sg.line()
+                _sl = _sg.line()
+                _d4 = _re.search(r"ドルの強さ:.*?4時間 ([+-][\d.]+) \(([^)]+)\)", _sl)
+                _y4 = _re.search(r"円の強さ:.*?4時間 ([+-][\d.]+) \(([^)]+)\)", _sl)
+                _lead = _re.search(r"→ (.+)", _sl)
+                if _d4 and _y4:
+                    B.append(f"💪 **強さ (4時間)**　ドル {_d4.group(2)}・円 {_y4.group(2)}" + (f" → {_lead.group(1).replace('直近4時間は', '')}" if _lead else ""))
             except Exception as _qe:
-                __import__("fxpred.quiet", fromlist=["note"]).note("scan:640", _qe)
-                pass
-            try:   # 補助AIの無料枠の使用状況
-                from .org import gem as _g, groq as _q
-                body_ += "\n━━━━━━━━━━\n" + _g.status() + "\n" + _q.status()
+                __import__("fxpred.quiet", fromlist=["note"]).note("scan:status_strength", _qe)
+            for _w, _y in res_["risk"]["items"][:2]:
+                B.append(f"⚠️ **{_w}**　{str(_y)[:50]}")
+            try:
+                from . import calendar as _cal
+                _ev = _cal.upcoming(pd.Timestamp.now(tz="UTC"), 24, ("High",))
+                B.append("📅 **次の重要指標**　" + (" / ".join(f"{e['time'].tz_convert('Asia/Tokyo'):%m/%d %H:%M} {'米' if e['country'] == 'USD' else '日'}{e['title']}" for e in _ev[:2]) if _ev else "24時間以内はなし"))
             except Exception as _qe:
-                __import__("fxpred.quiet", fromlist=["note"]).note("scan:645", _qe)
-                pass
-            msgs.append(("info", f"📋 相場の状況 ({jn:%H}時)", body_))
+                __import__("fxpred.quiet", fromlist=["note"]).note("scan:status_cal", _qe)
+            try:
+                from .org import research as _rs
+                _nw = [x.split(": ", 1)[-1].split(" (確かさ")[0] for x in _rs.recent(hours=6, n=2)]
+                if _nw:
+                    B.append("📰 **材料**")
+                    B += [f"　・{x[:45]}" for x in _nw]
+            except Exception as _qe:
+                __import__("fxpred.quiet", fromlist=["note"]).note("scan:status_news", _qe)
+            _sent = [x for x in ev_ if "送った" in x]
+            B += ["━━━━━━━━━━",
+                  "🔔 **合図 (3時間)**　" + (" / ".join(x.replace(" 送った", "") for x in _sent) if _sent else "なし") + (f" (見送り {len(ev_) - len(_sent)}件)" if len(ev_) > len(_sent) else ""),
+                  "📌 **保有中**　" + __import__("fxpred.positions", fromlist=["x"]).summary()]
+            body_ = "\n".join(B)
+            msgs.append(("info", f"📋 {jn:%H}時の相場　USD/JPY {c_.iat[-1]:.2f}", body_))
             st["status_slot"] = slot
     except Exception as e:
         print("定期報告のエラー:", e)

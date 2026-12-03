@@ -213,7 +213,10 @@ def check(bars: list[tuple], save_state: bool = True) -> list[tuple[str, str, in
 
 def summary() -> str:
     ps = load()
+    gone = _user_closed()
+    rec = [p for p in ps if p.get("id") in gone]
+    ps = [p for p in ps if p.get("id") not in gone]     # 利用者が決済済みの取引は『保有中』に入れない (記録用の見張りは続く)
     if not ps:
-        return "保有中なし"
+        return "なし" + (f" (記録用の見張り {len(rec)}件)" if rec else "")
     return " / ".join(f"{'買' if p['side'] == 1 else '売'} {p['entry']:.2f}(損切 {p['stop']:.2f} "
                       + ("利確なし・伸ばす" if p.get("key") == "TF" else f"利確 {p['target']:.2f}") + ")" for p in ps)

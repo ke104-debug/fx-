@@ -156,3 +156,16 @@ def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, 
         except Exception as e:
             print("競争の記録のエラー:", e)
     return [(title, body, 5763719 if key == "TL" else 3447003)]
+
+
+def flow_brief() -> tuple[str, int] | None:
+    """朝の報告・相場の状況の通知用: 『3日 上・半日 下 → 待つ』と、そろった向き (1/-1/0)"""
+    from . import explore as ex, flowtiming as ft
+    raw = _bars15()
+    if raw is None or len(raw) < 2500:
+        return None
+    d = ex.bars(tf=None, src=raw.copy()); d = d[d.atr > 0]
+    f = ft.flow_state(d)
+    w = lambda x: "上" if x == 1 else "下"
+    look = {1: "押し目の買いを探す", -1: "戻りの売りを探す", 0: "流れがそろわず、待つ"}[f["aligned"]]
+    return f"3日 {w(f['big'])}・半日 {w(f['mid'])} → {look}", f["aligned"]

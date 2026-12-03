@@ -135,7 +135,11 @@ def signal(side: int, entry: float, stop: float, target: float | None, conf: int
     if no_trade:
         title = f"⚪ 見送り推奨 USD/JPY ({word}の条件は成立)"
     else:
-        title = f"{org_label(key)}{mark} {word} USD/JPY {entry:.2f}　{conf_word.replace('割合', '')} {conf}%"
+        # 2026-12-03 利用者『勝利 or 期待値のような形で』: 題に 勝率 と 1回平均の期待値 (pips)
+        if src and "win" in src and "R" in src:
+            title = (f"{org_label(key)}{mark} {word} USD/JPY {entry:.2f}　勝率 {src['win']:.0%}・期待値 {src['R'] * abs(entry - stop) * 100:+.1f}pips")
+        else:
+            title = f"{org_label(key)}{mark} {word} USD/JPY {entry:.2f}　勝率 {conf}%"
     lo, hi = sorted((entry - 0.05, entry + 0.05))
     sp_ = abs(entry - stop) * 100
     trail_key = key in ("S", "TF", "TL", "TLB")
@@ -143,7 +147,7 @@ def signal(side: int, entry: float, stop: float, target: float | None, conf: int
              f"**損切り {stop:.2f}**（{pips(entry, stop, side):+d}pips）　"
              + ("利確は置かない (伸ばす)" if trail_key else f"**利確 {target:.2f}**（{pips(entry, target, side):+d}pips）")]
     if ev_line and src:
-        lines.append(f"期待値 1回平均 {src['R']:+.2f}R (約 {src['R'] * sp_:+.1f}pips)・勝つ時 {src['winR']:+.1f}R (約 {src['winR'] * sp_:+.0f}pips)")
+        lines.append(f"**勝率 {src['win']:.0%}**（勝てば平均 約 {src['winR'] * sp_:+.0f}pips）・**期待値 1回平均 約 {src['R'] * sp_:+.1f}pips** ({src['R']:+.2f}R)")
     lines.append("━━━━━━━━━━")
     if no_trade:
         lines.append("見送りの理由: " + " / ".join(clean(x) for x in no_trade[:2]))
@@ -154,7 +158,7 @@ def signal(side: int, entry: float, stop: float, target: float | None, conf: int
     if key in EXIT_PLAN:
         lines.append("決済: " + EXIT_SHORT.get(key, " / ".join(EXIT_PLAN[key])).format(target=target, stop=stop))
     if src and "nolose" in src:
-        lines.append(f"📊 {(src['label'].split(' (')[0] + 'の') if src.get('label') else ''}23年 {src['n']}回: 勝ち {src['win']:.0%}・建値付近 {src['nolose'] - src['win']:.0%}・損切り {src['lose']:.0%}")
+        lines.append(f"📊 {(src['label'].split(' (')[0] + 'の') if src.get('label') else ''}23年 {src['n']}回: 勝ち {src['win']:.0%}・建値付近 {src['nolose'] - src['win']:.0%}・損切り {src['lose']:.0%} (負けない {src['nolose']:.0%})")
     elif conf_note:
         lines.append("📊 " + conf_note.strip("（）"))
     lines.append("※参考情報です。利益を保証しません")
