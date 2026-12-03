@@ -378,3 +378,8 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-03 10:56,ドル高・円安に調整圧力、日米財務相会談や市場のリスク警戒の動きに＝ロンドン為替,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,日銀,ドル高・円安に調整圧力、日米財務相会談や市場のリスク警戒の動きに＝ロンドン為替,,,
 2026-12-03 10:56,量子暗号への警戒とFRB利上げ観測が重なり、ビットコインが5万6000ドルを割り込む,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,日銀|FRB,量子暗号への警戒とFRB利上げ観測,2,1,ドル
 2026-12-03 11:38,【円安１６１円台と日米財務相会談】為替安定に向けた政策協調に注目、企業の収益環境改善にも期待 - https://kabu,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,日銀|日米財務相会談,円安、為替安定、政策協調、企業収益環境改善,2,1,
+2026-12-03 11:45,ドル高と円安に調整入る、日米財務相会談を控えて＝ロンドン為替概況,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,財務省,日米財務相会談,2,1,両方
+2026-12-03 11:55,米雇用統計とFRB決定を前に ドル1週間ボラティリティ8%突破 ヘッジコスト8カ月ぶり高値,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,ドルボラティリティ,3,1,両方
+2026-12-03 11:55,Dollar One-Week Volatility Breaks 8% Ahead of Nonfarm Payrolls and Fed Decision; Hedging Costs Hit Eight-Month High,Fed Powell OR FOMC OR Treasury yields surge,速報,今日,FRB,ドルボラティリティ,3,1,両方
+2026-12-03 11:44,Indian Rupee ends almost flat ahead of RBI policy on Friday,Fed Powell OR FOMC OR Treasury yields surge,速報,今日,海外,インドルピー,1,0,他
+2026-12-03 12:18,FRB、12月利上げをエコノミスト全員が予想―過半は追加利上げも、ロイター調査,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,FRB利上げ予想,3,1,両方
