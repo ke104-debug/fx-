@@ -17,8 +17,10 @@ from fxpred import jlog as _jlog   # 記録は最後に足すだけ (前の行�
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 LOG = os.path.join(ROOT, "journal", "ai_lab.csv")
 BARS = os.path.join(ROOT, "state", "shared", "bars15.pkl")
-MODELS_15 = ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b", "allam-2-7b"]
-MODELS_5 = ["openai/gpt-oss-20b", "allam-2-7b"]
+# 2026-12-03 (利用者: 研究室は続ける・むだを減らす): allam は答えの見本をそのまま写すことが多く (流れ 57回中37回)、流れの見立てから外す。
+# 流れの見立ては30分ごと・大きい3つ。30分の見立ては15分ごと・枠の大きい allam だけ (大きいモデルの量は本業に残す)
+MODELS_15 = ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"]
+MODELS_5 = ["allam-2-7b"]
 HORIZON = {"1時間": 4, "4時間": 16, "1日": 96, "30分": 2}       # 15分足の本数
 
 
@@ -82,25 +84,27 @@ def run(deadline_s: float = 80) -> int:
     txt, f = _material(d)
     base = {"slot": slot5, "price": round(float(d.Close.iat[-1]), 3), "flow": int(f["aligned"])}
     rows = []
-    if now.minute % 15 < 5:      # 15分ごと: 流れの見立て (4つのモデル)
+    if now.minute % 30 < 5:      # 30分ごと: 流れの見立て (大きい3つのモデル)
         p = ("あなたはドル円の流れを見る係。上か下かの当てっこではなく、今の流れが続くかを見る。材料に無いことは使わない。\n" + txt +
-             '\nJSON だけ: {"1時間": "続く|変わる|わからない", "4時間": "続く|変わる|わからない", "1日": "続く|変わる|わからない", '
-             '"局面": "トレンド|レンジ|荒れ", "4時間の高値": 数値, "4時間の安値": 数値, "理由": "40字以内"}')
+             '\n1時間・4時間・1日 はそれぞれ『続く』『変わる』『わからない』のどれか1つの言葉、局面は『トレンド』『レンジ』『荒れ』のどれか1つ。'
+             '\nJSON だけ (例: {"1時間": "続く", "4時間": "わからない", "1日": "変わる", "局面": "レンジ", "4時間の高値": 161.2, "4時間の安値": 160.8, "理由": "上値で止まっている"})。'
+             '例の値は書き方の見本で、答えは材料から決める')
         for m in MODELS_15:
             if (slot5, "流れ", m) in done or time.time() - t0 > deadline_s:
                 continue
             r = _ask(m, "AIの研究室", p)
-            if isinstance(r, dict):
+            if isinstance(r, dict) and not any("|" in str(r.get(k, "")) for k in ("1時間", "4時間", "1日")):
                 rows.append({**base, "kind": "流れ", "model": m, "h1": r.get("1時間", ""), "h4": r.get("4時間", ""), "d1": r.get("1日", ""),
                              "phase": r.get("局面", ""), "hi4": r.get("4時間の高値", ""), "lo4": r.get("4時間の安値", ""),
                              "reason": str(r.get("理由", ""))[:50].replace(",", " ")})
     p5 = ("あなたはドル円の短い流れを見る係。この先30分で、今の流れの向きに進んでいるか (続く) 、逆に進むか (変わる) を見立てる。材料に無いことは使わない。\n"
-          + txt + '\nJSON だけ: {"30分": "続く|変わる|わからない", "30分の値幅pips": 数値, "理由": "30字以内"}')
-    for m in MODELS_5:            # 5分ごと: 30分の見立て (2つのモデル)
+          + txt + '\n30分 は『続く』『変わる』『わからない』のどれか1つの言葉。JSON だけ (例: {"30分": "わからない", "30分の値幅pips": 8, "理由": "もみ合い"})。'
+          '例の値は書き方の見本で、答えは材料から決める')
+    for m in (MODELS_5 if now.minute % 15 < 5 else []):   # 15分ごと: 30分の見立て
         if (slot5, "30分", m) in done or time.time() - t0 > deadline_s:
             continue
         r = _ask(m, "AIの研究室", p5)
-        if isinstance(r, dict):
+        if isinstance(r, dict) and "|" not in str(r.get("30分", "")):
             rows.append({**base, "kind": "30分", "model": m, "m30": r.get("30分", ""), "rng30": r.get("30分の値幅pips", ""),
                          "reason": str(r.get("理由", ""))[:40].replace(",", " ")})
     _append(rows)
