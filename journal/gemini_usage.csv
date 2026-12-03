@@ -778,3 +778,6 @@ time_utc,pt_day,job,model,outcome,code,tokens
 2026-12-03 09:58:43,2026-12-03,点検の全体の見直し,gemini-3.8-flash,fail,503,0
 2026-12-03 09:59:23,2026-12-03,点検の全体の見直し,gemini-3.7-flash,fail,TimeoutError,0
 2026-12-03 09:59:30,2026-12-03,ニュース,gemini-3.1-flash-lite,ok,,3604
+2026-12-03 10:20:13,2026-12-03,急変の原因,gemini-3.1-flash-lite,ok,,997
+2026-12-03 10:20:35,2026-12-03,調査の確認,gemini-3.1-flash-lite,fail,503,0
+2026-12-03 10:20:40,2026-12-03,調査の確認,gemini-3.8-flash,fail,503,0
