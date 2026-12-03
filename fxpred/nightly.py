@@ -125,6 +125,11 @@ PROMPT = ("あなたは FX (ドル円) の売買判断チームの反省会の�
 def run(h: pd.DataFrame, now=None) -> dict:
     t0, t1, day = window(now)
     F = facts(h, t0, t1)
+    try:   # 見逃しの反省 (2026-12-03 利用者の指示: なぜ通知できなかったか・どの要素で出せていたか)。AI を使わない
+        from . import missed
+        F += missed.run(now)
+    except Exception as e:
+        print("見逃しの反省のエラー:", e)
     out = {"date": day, "facts": F}
     try:
         from .org import gem, groq

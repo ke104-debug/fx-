@@ -251,6 +251,13 @@ def morning_short(h: pd.DataFrame, a: dict, fc: dict, reviews: list[dict]) -> tu
         if r.get("cause") and str(r["cause"]) != "nan": notes.append(str(r["cause"]).split("、ニュースの主な話題: ")[-1][:50])
         if notes:
             L.append("　" + " / ".join(notes))
+    try:   # 見逃しの反省 (2026-12-03 利用者の指示)。夜2時台に作ったもの
+        from . import missed
+        ml = missed.morning()
+        if ml:
+            L += ["━━━━━━━━━━", "🔍 **昨日の大きな動きと合図**"] + ml
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("dailyplan:missed", _qe)
     L.append("※参考情報です。売買の合図は別に届きます")
     title = f"☀️ {today:%m/%d}({wd[today.weekday()]}) USD/JPY 朝の予定　{c:.2f}"
     return title, "\n".join(L)

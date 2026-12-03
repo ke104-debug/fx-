@@ -186,6 +186,13 @@ def review(h: pd.DataFrame, days: int, monthly: bool) -> tuple[str, str]:
             lines += ["", "**夜の復習で何度も出た仮説 (直近4週間)**"] + [f"・{x}" for x in nightly.weekly_hypotheses()]
         except Exception as e:
             print("仮説のまとめのエラー:", e)
+        try:   # 見逃しの反省 (2026-12-03 利用者の指示): 大きな動きをどの入り方が拾えたか
+            from . import missed
+            ml = missed.weekly()
+            if ml:
+                lines += ["", f"**{ml[0]}**"] + [f"・{x.lstrip('- ')}" for x in ml[1:]]
+        except Exception as e:
+            print("見逃しの反省のまとめのエラー:", e)
         try:   # 指標・速報で得た分とそれ以外の分 (2026-12-02 利用者の指摘 K013: ニュース・指標の急な動きによる偶然の利益と分けて見る)
             from . import luck
             lines += ["", "**指標・速報で得た分とそれ以外の分**"] + [f"・{x}" for x in luck.report(days)]
