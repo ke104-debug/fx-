@@ -127,6 +127,11 @@ def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, 
         return []
     from .org import infodesk
     reasons = [f"流れ: {ft.words(f)}", "押し目 (戻り) のトレンド転換ラインを15分足で抜けた", infodesk.fundamentals_note(s, "TL")]
+    try:   # ローソク足の反転の形を、環境の裏付けとして書く (2026-12-03 利用者の方針。止めない)
+        from . import candles
+        reasons.append(candles.pullback_note(d, s))
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("live_tl:candles", _qe)
     cautions = [f"15分以内に入るのが基本 (遅れるほど成績は下がるが、{c + s * 0.5 * a:.3f} より先まで動いていても23年では平均プラス)", ct] + notes
     if late_note:
         cautions = [late_note] + cautions
