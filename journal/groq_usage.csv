@@ -2269,3 +2269,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-03 09:21,調査,2,-,fail,
 2026-12-03 09:21,ニュースの読み取り,1,-,fail,
 2026-12-03 09:26,見出しの分類,3,allam-2-7b,ok,6999
+2026-12-03 09:31,見出しの分類,3,openai/gpt-oss-20b,ok,999
