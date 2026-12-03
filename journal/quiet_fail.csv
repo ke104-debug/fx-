@@ -44,3 +44,4 @@ time_utc,where,count,sample
 2026-12-03 10:38,newswatch:74,26,IndexError list index out of range
 2026-12-03 11:04,newswatch:74,1,IndexError list index out of range
 2026-12-03 11:19,newswatch:74,3,IndexError list index out of range
+2026-12-03 11:45,newswatch:74,15,IndexError list index out of range
