@@ -290,6 +290,12 @@ def discipline(dry=False) -> tuple[list[dict], list[tuple[str, str, str]]]:
                 continue
             d = pd.read_csv(p, usecols=["time_utc", col])
             d["e"] = pd.to_numeric(d[col], errors="coerce")
+            try:   # 直した後の記録だけで判断する (config/boss_resets.json の『ボス: 一方向の偏り|調査班』など)
+                _since = json.load(open(os.path.join(ROOT, "config", "boss_resets.json"))).get(f"ボス: 一方向の偏り|{name}", {}).get("since_utc")
+                if _since:
+                    d = d[d.time_utc >= _since]
+            except Exception as _qe:
+                __import__("fxpred.quiet", fromlist=["note"]).note("org.boss:d3_since", _qe)
             g = d[d.e.fillna(0) != 0].groupby("time_utc").e.mean()
             g = g[g != 0].tail(100)
             if len(g) < 30:

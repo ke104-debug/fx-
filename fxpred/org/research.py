@@ -87,8 +87,10 @@ def run(now=None) -> list[dict]:
         heads_by[t["q"]] = lines[:1500]
         r = groq.call("調査", f"FX (ドル円) の調査班。「{t['q']}」について直近24時間のニュースの見出し:\n{lines}\n"
                       "見出しに書かれていることだけを使い、推測はしない。英語の見出しでも答えは日本語で。JSON だけ: "
-                      '{"要点": "60字以内", "ドル円への影響": -1〜1 (円安ドル高=+), "確かさ": 0〜1, "新しさ": "最も新しい見出しの時刻 MM/DD HH:MM"}')
+                      '{"要点": "60字以内", "ドル円への影響": -1〜1 (ドル円が上がる材料=+。下がる材料 (介入・介入警戒・日銀の利上げ観測・米金利の低下・リスク回避) =-。どちらとも言えなければ 0), "確かさ": 0〜1, "新しさ": "最も新しい見出しの時刻 MM/DD HH:MM"}')
         if not isinstance(r, dict):
+            continue
+        if str(r.get("要点", "")).strip() in ("", "60字以内"):   # 答えの見本の写し (2026-12-03) は記録しない
             continue
         try:
             eff = max(-1.0, min(1.0, float(r.get("ドル円への影響", 0))))
@@ -127,4 +129,6 @@ def recent(hours=6, n=6) -> list[str]:
     d = pd.read_csv(PATH)
     d = d[pd.to_datetime(d.time_utc, utc=True) >= pd.Timestamp.now(tz="UTC") - pd.Timedelta(hours=hours)]
     d = d.sort_values("confidence", ascending=False).drop_duplicates("query").head(n)
-    return [f"{r.query}: {r.summary} (影響 {r.effect:+.1f}・確かさ {r.confidence:.1f})" for r in d.itertuples()]
+    d = d[~d.summary.astype(str).str.strip().isin(["", "60字以内"])]
+    # 向きの数字 (影響) は載せない: 2026-12-03 ボスの点検で、9割以上が同じ向きなのに4時間後の当たり 49% (91回)。検証されていない数字を会議の判断材料にしない
+    return [f"{r.query}: {r.summary} (確かさ {r.confidence:.1f})" for r in d.itertuples()]

@@ -274,7 +274,21 @@ def c_quiet(h=None):
     now = pd.Timestamp.now(tz="UTC")
     d = d[d.t >= now - pd.Timedelta(hours=24)]
     bad = []
+    fixed = {}   # 2026-12-03: 直した場所は、直した時刻より前の失敗を数えない (直した後も24時間ずっと NG のまま、台帳に再び載っていた)
+    try:
+        iss = pd.read_csv(J("journal", "issues.csv"), dtype=str)
+        iss = iss[iss.status.fillna("").str.contains("修正") & iss.resolved_utc.notna()]
+        for w in d["where"].unique():
+            m = iss[iss.detail.fillna("").str.contains(w, regex=False)]
+            if len(m):
+                fixed[w] = pd.to_datetime(m.resolved_utc, utc=True, errors="coerce").max()
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("hunt:c_quiet_fixed", _qe)
     for w, g in d.groupby("where"):
+        if w in fixed and pd.notna(fixed[w]):
+            g = g[g.t > fixed[w]]
+            if g.empty:
+                continue
         hours = g.t.dt.floor("h").nunique()
         if hours >= 12 and (g.t >= now - pd.Timedelta(hours=2)).any():
             bad.append(f"{w}: 24時間のうち {hours}時間で失敗 ({g['sample'].dropna().iloc[-1] if g['sample'].notna().any() else '内容なし'})")
