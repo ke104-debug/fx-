@@ -582,3 +582,25 @@ def c_ai_review(h=None):
     probs = kept
     return not probs, (" / ".join(f"要確認 (AI {who}): {p.get('what', '')} [根拠 {p.get('evidence', '')}]" for p in probs[:4])
                        or f"AI ({who}) の全体の見直しで矛盾・抜けは見つからず")
+
+
+def c_org2_isolation(h=None):
+    """組織2以降 (fxpred/org2plus.py) が組織1に影響していないか (2026-12-03 利用者の条件: 既存のものに影響が無ければ)。
+    組織1の判断の記録を読んでいない・通知していない・値段を取りに行っていない・5分監視とは別のプロセス"""
+    src = open(J("fxpred", "org2plus.py"), encoding="utf-8").read()
+    code = src.split('"""', 2)[-1]          # 説明文は除く
+    bad = [w for w in ("signals.csv", "positions", "boss.csv", "org.csv", "quick_ai", "levels.json", "notify", "discord", "yfinance", "urlopen", "groq", "gemini", "live_tl", "scan")
+           if w in code]
+    wf = open(J(".github", "workflows", "fx-quick.yml"), encoding="utf-8").read()
+    sep = "python -m fxpred.org2plus ||" in wf
+    msgs = []
+    if bad:
+        msgs.append("組織2以降のコードが組織1のもの・外の取得・通知を使っている: " + ", ".join(bad))
+    if not sep:
+        msgs.append("組織2以降が5分監視と別のプロセス (失敗しても続ける形) で動いていない")
+    if msgs:
+        return False, " / ".join(msgs)
+    n = 0
+    if os.path.exists(J("journal", "org2plus.csv")):
+        n = len(pd.read_csv(J("journal", "org2plus.csv")))
+    return True, f"組織2以降は組織1から切り離されている (共有の15分足だけを読み、通知しない)。記録 {n}件"
