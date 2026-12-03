@@ -48,3 +48,4 @@ time_utc,where,count,sample
 2026-12-03 14:20,specialists:34,1,HTTPError HTTP Error 429: Too Many Requests
 2026-12-03 20:17,newswatch:74,12,IndexError list index out of range
 2026-12-03 20:51,specialists:34,5,HTTPError HTTP Error 503: Service Unavailable
+2026-12-03 22:21,specialists:34,1,HTTPError HTTP Error 429: Too Many Requests
