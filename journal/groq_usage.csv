@@ -2014,3 +2014,5 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-03 00:20,調査,2,qwen/qwen3.8-27b,ok,997
 2026-12-03 00:20,調査,2,openai/gpt-oss-20b,ok,997
 2026-12-03 00:20,調査,2,-,fail,
+2026-12-03 00:23,見出しの分類,3,allam-2-7b,ok,6999
+2026-12-03 00:23,ニュース速報,1,allam-2-7b,ok,6998
