@@ -251,6 +251,13 @@ def morning_short(h: pd.DataFrame, a: dict, fc: dict, reviews: list[dict]) -> tu
         if r.get("cause") and str(r["cause"]) != "nan": notes.append(str(r["cause"]).split("、ニュースの主な話題: ")[-1][:50])
         if notes:
             L.append("　" + " / ".join(notes))
+    try:   # 利益の目標の達成度 (2026-12-03 利用者の方針: 小目標 1日 資金の1%。1回の損切り = 資金の2〜3% で換算)
+        from .org import money as _mo
+        gl = _mo.goal_lines(h)
+        if gl:
+            L += ["━━━━━━━━━━"] + gl
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("dailyplan:goal", _qe)
     try:   # 見逃しの反省 (2026-12-03 利用者の指示)。夜2時台に作ったもの
         from . import missed
         ml = missed.morning()

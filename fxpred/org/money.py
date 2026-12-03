@@ -10,7 +10,9 @@ import numpy as np
 import pandas as pd
 
 RISK_PCT = 1.0
-DAY_R, WEEK_R, MONTH_R = 2.0, 4.0, 8.0   # 何週間も続く連敗の目減りも区切るため、月の上限も置く
+USER_RISK = (2.0, 3.0)   # 利用者の設定 (2026-12-03): 1回の損切り = 資金の2〜3%。目標 (1日 資金の1%) の達成度の換算だけに使う。通知に数量は載せない
+GOAL_DAY_PCT = 1.0       # 小目標: 1日で資金の1% (CLAUDE.md)
+DAY_R, WEEK_R, MONTH_R = 3.0, 4.0, 8.0   # 2026-12-03 日 -2R → -3R (利用者の承認。23年: -2R で止めると 組織A・B +0.34R/日 → +0.31R/日 と少し悪く、-3R は +0.33R/日)   # 何週間も続く連敗の目減りも区切るため、月の上限も置く
 
 
 def size(capital_yen: float, entry: float, stop: float, conf: int, risk_pct=RISK_PCT) -> dict:
@@ -55,3 +57,32 @@ def limits(h: pd.DataFrame, now=None) -> dict:
     stop = d <= -DAY_R or w <= -WEEK_R or m <= -MONTH_R
     txt = f"今日 {d:+.1f}R / 今週 {w:+.1f}R / 今月 {m:+.1f}R (上限 日-{DAY_R:.0f}R・週-{WEEK_R:.0f}R・月-{MONTH_R:.0f}R)"
     return {"stop": bool(stop), "text": ("損失の上限に達したため新しく入らない: " if stop else "") + txt}
+
+
+def goal_lines(h: pd.DataFrame, now=None) -> list[str]:
+    """朝の報告用: 昨日の送った合図の結果と、小目標 (1日 資金の1%) の達成度。1回の損切り = 資金の2〜3% で換算。
+    実力は20営業日の平均で見る (1日ごとの達成は2割前後が普通なので、日々の結果で作戦を変えない)"""
+    now = now or pd.Timestamp.now(tz="UTC")
+    try:
+        ev = results(h)
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.money:goal", _qe)
+        return []
+    lo, hi = USER_RISK
+    jst = now + pd.Timedelta(hours=9)
+    y0 = (jst.normalize() - pd.Timedelta(days=1) + pd.Timedelta(hours=10)) - pd.Timedelta(hours=9)   # 昨日の10時〜今日1時 (日本時間)
+    if ev.empty:
+        dR, n = 0.0, 0
+        r20 = None
+    else:
+        y = ev[(ev.t >= y0) & (ev.t < y0 + pd.Timedelta(hours=15))]
+        dR, n = float(y.R.sum()), len(y)
+        day = (ev.t - pd.Timedelta(hours=1)).dt.normalize()
+        per = ev.groupby(day).R.sum()
+        bdays = pd.bdate_range(end=(now - pd.Timedelta(hours=1)).normalize().tz_localize(None), periods=20, tz="UTC")
+        r20 = float(per.reindex(bdays, fill_value=0).mean())
+    ok = dR * lo >= GOAL_DAY_PCT
+    L = [f"🎯 **昨日の合図の結果 {dR:+.1f}R**（{n}回・資金で約 {dR * lo:+.1f}〜{dR * hi:+.1f}%）　目標 1日 {GOAL_DAY_PCT:.0f}% {'✅ 達成' if ok else '未達'}"]
+    if r20 is not None:
+        L.append(f"　直近20営業日の平均 {r20:+.2f}R/日（資金で約 {r20 * lo:+.1f}〜{r20 * hi:+.1f}%/日）")
+    return L
