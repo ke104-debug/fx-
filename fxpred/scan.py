@@ -429,12 +429,17 @@ def run(dry=False):
             reasons.append("過去の検証で成績の良かった値動きのパターンが発生")
         lv = views[lead]["lines"][0] if lead == "レンジ担当" else None
         if lv: reasons.append(lv.split(" / レンジ内")[0])
-        # 介入警戒: 円安けん制が段階3以上 (断固たる措置・あらゆる手段) なら、円売り方向 (ドル円の買い) の新しい合図は送らない
+        # 介入警戒: 円安けん制が段階3以上 (断固たる措置・あらゆる手段) の時のドル円の買い。2026-12-03 検証 (けん制の時期 2022・2023・2024・2026夏の買いの合図):
+        #  流れ買い (TF) 7回 -0.40R (ふだん +0.82R、4期のうち3期マイナス) → 止める。急変に付いていく (SF) 15回 +0.65R (ふだん +0.08R)・
+        #  急変の反動 (S) 12回 -0.02R (ふだん -0.13R) → 止める根拠が無いので送り、注意を書く (利用者の方針: 検証で不利な時だけ止める)
+        iv_note = None
         if s["side"] == 1:
             try:
                 from .org import analysts as _an
                 _iv = _an.intervention_now(sp.headlines(query="為替介入 OR 財務官 OR 財務相", hours=48) + sp.headlines(hours=24))
-                if _iv["stage"] >= 3:
+                if _iv["stage"] >= 3 and key != "TF":
+                    iv_note = f"🇯🇵 介入警戒中 (段階{_iv['stage']}): 実弾介入では数十pips 一気に下がり、損切りが滑ることがある。損切り注文は必ず入れる"
+                elif _iv["stage"] >= 3:
                     print(f"(介入警戒のため買いの合図は送らない: 段階{_iv['stage']} {_iv['reason'][:40]})")
                     log_signal(t, key, s, 0, "見送り(介入警戒)", sent=False, conditions="介入警戒")
                     st.setdefault("sent", []).append(sig_id)
@@ -453,6 +458,8 @@ def run(dry=False):
         if key in _pp.TRAIL:
             reasons.append("出口: 利確の値は目安。伸ばす取引なので、1R進んだら損切りを引き上げ続ける (その都度通知)")
         cautions = [x for x in ng if not x.startswith("作戦シグナル")] + stop_why
+        if iv_note:
+            cautions = [iv_note] + cautions
         if strength_against:
             cautions = ["ドルか円の強さが逆向き (過去はこの形の成績が悪い)"] + cautions
         exit_h = {"eod": "本日 朝5時まで", "24h": "24時間", None: "48時間"}

@@ -115,17 +115,21 @@ def gate(side: int, key: str | None = None) -> tuple[bool, list[str]]:
                 rest = "リスク統括が警戒" if "リスク統括が警戒" in str(b.overrides) else ""
                 if not rest and "点検部隊の報告" in str(b.overrides):
                     return False, ["ボスAI: 停止中 (点検の問題) だが、この作戦には関係しない問題なので送る"] + notes
-                # 急変の作戦は、止めた理由がリスク統括の『警戒』(値動きの荒さ・指標の前後) だけなら止めない。
-                # 23年: 急変に付いていくの合図のうち値動きが普段の2.5倍以上の時 (26%) も +0.13R (作る +0.08 / 確かめ +0.19)
-                only_wild = rest == "リスク統括が警戒" and _risk_only_wild()
-                # 流れ×タイミングは、止めた理由が資金管理 (損失の上限)・介入警戒 (段階3まで) だけなら止めない (2026-12-02 利用者の方針:
-                # 検証で不利とわかっている時だけ止める)。23年: 1日 -2R の上限で止まる取引 作る +0.37R / 確かめ +0.42R、週 -4R で +0.28 / +0.60、
-                # 月 -8R で -0.11 / +0.33 (安定しない)。けん制の時期の買いの合図 +0.12R (ふだん +0.13R)
-                if key in FLOW_KEYS and rest == "リスク統括が警戒" and _risk_only(("資金管理", "介入警戒")) and _iv_stage() < 4:
-                    return False, ["ボスAI: 停止中 (損失の上限・介入警戒) だが、流れ×タイミングは23年の検証で止めない方が成績が良いので送る"] + notes
-                if not (key in SHOCK_KEYS and only_wild):
-                    return True, [f"ボスAIが停止中: {b.overrides}"]
-                return False, ["ボスAI: 停止中 (値動き・指標の警戒) だが、急変の作戦は例外として送る。滑りに注意"] + notes
+                # 止めた理由がリスク統括の『警戒』だけで、その中身が作戦ごとの『止めなくてよい理由』だけなら送る (2026-12-02 利用者の方針:
+                # 検証で不利とわかっている時だけ止める)。止めなくてよい理由の根拠 (23年):
+                #  急変の作戦: 値動きが普段の2.5倍以上の時の SF +0.13R (作る +0.08 / 確かめ +0.19)
+                #  流れ×タイミング: 損失の上限で止まる取引 日 作る +0.37R / 確かめ +0.42R・週 +0.28 / +0.60。けん制の時期の買い +0.12R (ふだん +0.13R)
+                #  SF・S・TF (2026-12-03): 損失の上限で止まる取引は 2〜17回で、作る・確かめるの向きがそろわない (止めて良くなる根拠なし)。
+                #   けん制の時期の買い SF 15回 +0.65R・S 12回 -0.02R (ふだん +0.08 / -0.13) → 止めない。TF 7回 -0.40R (ふだん +0.82) → 止める
+                ok_names = {"TL": ("資金管理", "介入警戒"), "TLB": ("資金管理", "介入警戒"),
+                            "SF": ("値動き異常", "指標警戒", "週末・時間帯", "資金管理", "介入警戒"),
+                            "S": ("値動き異常", "指標警戒", "週末・時間帯", "資金管理", "介入警戒"),
+                            "TF": ("資金管理",)}.get(key or "", ())
+                if rest == "リスク統括が警戒" and ok_names and _risk_only(ok_names) and ("介入警戒" not in _risk_names() or _iv_stage() < 4):
+                    why = "・".join(x for x in _risk_names() if x in ok_names)
+                    tail = "。滑りに注意" if key in SHOCK_KEYS else ""
+                    return False, [f"ボスAI: 停止中 ({why}) だが、この作戦は23年の検証で止めない方が成績が良い (または止める根拠が無い) ので送る{tail}"] + notes
+                return True, [f"ボスAIが停止中: {b.overrides}"]
             if int(b.direction) == -side:
                 notes = ["ボスAIの見立てと逆向き (検証済みの作戦なので送るが、慎重に)"] + notes
             else:
@@ -147,6 +151,16 @@ def cost_gate(entry: float, stop: float) -> tuple[bool, str]:
         print("指標の時刻を確かめられませんでした:", e)
     verdict, txt = costs.check(entry, stop, event_near=near)
     return verdict == "見送り", txt
+
+
+def _risk_names() -> list[str]:
+    import os
+    try:
+        b = pd.read_csv(os.path.join(os.path.dirname(__file__), "..", "journal", "boss.csv")).iloc[-1]
+        return [x for x in str(b.get("risk_names", "")).split("|") if x and x != "nan"]
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("signal_audit:_risk_names", _qe)
+        return []
 
 
 def _risk_only(allowed: tuple) -> bool:
