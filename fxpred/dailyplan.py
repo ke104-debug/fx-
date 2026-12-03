@@ -243,7 +243,7 @@ def morning_short(h: pd.DataFrame, a: dict, fc: dict, reviews: list[dict]) -> tu
         except Exception as _qe:
             __import__("fxpred.quiet", fromlist=["note"]).note("dailyplan:short_review", _qe)
             rng = ""
-        L += ["━━━━━━━━━━", f"🔁 **昨日の振り返り**",
+        L += ["━━━━━━━━━━", f"📏 **昨日の値幅と予想**",
               f"　値幅 {r['low']:.2f}〜{r['high']:.2f}（{r['move']:+.2f}円）" + (f"　{rng}" if rng else "")]
         notes = []
         if str(r.get("support_broken")) == "True": notes.append(f"下値を割った")
@@ -262,7 +262,14 @@ def morning_short(h: pd.DataFrame, a: dict, fc: dict, reviews: list[dict]) -> tu
         from . import missed
         ml = missed.morning()
         if ml:
-            L += ["━━━━━━━━━━", "🔍 **昨日の大きな動きと合図**"] + ml
+            L += ["━━━━━━━━━━", "🔁 **昨日の反省** (大きな動きと合図)"] + ml
+        try:   # 夜の復習 (AI) の一言
+            from . import nightly as _ng
+            nl = _ng.morning_lines()
+            if nl:
+                L.append("　" + nl[0].split(": ", 1)[-1][:60])
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("dailyplan:hansei", _qe)
     except Exception as _qe:
         __import__("fxpred.quiet", fromlist=["note"]).note("dailyplan:missed", _qe)
     L.append("※参考情報です。売買の合図は別に届きます")

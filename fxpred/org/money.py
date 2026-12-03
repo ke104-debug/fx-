@@ -79,10 +79,20 @@ def goal_lines(h: pd.DataFrame, now=None) -> list[str]:
         dR, n = float(y.R.sum()), len(y)
         day = (ev.t - pd.Timedelta(hours=1)).dt.normalize()
         per = ev.groupby(day).R.sum()
-        bdays = pd.bdate_range(end=(now - pd.Timedelta(hours=1)).normalize().tz_localize(None), periods=20, tz="UTC")
+        bdays = pd.bdate_range(end=(now - pd.Timedelta(hours=16)).normalize().tz_localize(None), periods=20, tz="UTC")
         r20 = float(per.reindex(bdays, fill_value=0).mean())
     ok = dR * lo >= GOAL_DAY_PCT
     L = [f"🎯 **昨日の合図の結果 {dR:+.1f}R**（{n}回・資金で約 {dR * lo:+.1f}〜{dR * hi:+.1f}%）　目標 1日 {GOAL_DAY_PCT:.0f}% {'✅ 達成' if ok else '未達'}"]
-    if r20 is not None:
-        L.append(f"　直近20営業日の平均 {r20:+.2f}R/日（資金で約 {r20 * lo:+.1f}〜{r20 * hi:+.1f}%/日）")
+    need = GOAL_DAY_PCT / lo                       # 達成とみなす R (資金の2%換算で1% = +0.5R。控えめな方で数える)
+    if not ev.empty:
+        m0 = (jst.normalize() - pd.Timedelta(days=jst.day - 1)).tz_localize(None)
+        mdays = pd.bdate_range(m0, (now - pd.Timedelta(hours=16)).normalize().tz_localize(None), tz="UTC")   # 終わった取引日 (日本時間 翌1時まで) だけ
+        if len(mdays):
+            pm = per.reindex(mdays, fill_value=0)
+            hit = int((pm >= need).sum())
+            L.append(f"　**ノルマ達成率 今月 {hit}/{len(mdays)}日 ({hit / len(mdays):.0%})**・今月の合計 {pm.sum():+.1f}R（資金で約 {pm.sum() * lo:+.1f}〜{pm.sum() * hi:+.1f}% / 中目標 22%）")
+        if r20 is not None:
+            b20 = per.reindex(bdays, fill_value=0)
+            L.append(f"　直近20営業日: 達成 {int((b20 >= need).sum())}/20日・平均 {r20:+.2f}R/日（資金で約 {r20 * lo:+.1f}〜{r20 * hi:+.1f}%/日）")
+    L.append(f"　※達成 = その日の合図の結果が +{need:.1f}R 以上 (1回の損切り=資金の{lo:.0f}%で1%)")
     return L
