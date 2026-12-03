@@ -56,6 +56,32 @@ def _stats(key):
         return None
 
 
+# 決済の説明の短い形 (EXIT_PLAN の要約)
+EXIT_SHORT = {"SF": "利確 {target:.2f} か24時間後。途中で損切りは動かさない",
+              "S": "1R進んだら建値 → 最も伸びた値から2ATR後ろで追う・最長9日 (都度通知)",
+              "TF": "最も伸びた値から5×日足ATR後ろで追う。毎朝10時に流れが下向きなら決済 (都度通知)",
+              "TL": "1R進んだら建値 → 最も伸びた値から4ATR後ろで追う・最長24時間 (都度通知)",
+              "TLB": "1R進んだら建値 → 最も伸びた値から4ATR後ろで追う・最長24時間 (都度通知)"}
+_NOISE = ("ボスAI: 承認", "監査AI", "15分以内に入るのが基本")
+
+
+def _noise(x: str) -> bool:
+    """通知に書かなくてよい注意 (いつも同じ文・問題なしの知らせ・安い手数料)"""
+    return x.startswith(_NOISE) or (x.startswith("手数料の目安") and "→" not in x)
+
+
+def _short(x: str) -> str:
+    """長い理由・注意を短く (括弧の中の補足を落とし、60字まで)"""
+    import re as _r
+    x = _r.sub(r"流れ: 大きな流れ \((\S+)\) (.) / 中くらい \((\S+)\) (.) / 15分足 (.) → .*", r"流れ \1\2・\3\4・15分\5", x)
+    for pat, rep in ((r"^⚡ 合図の足の確定 \(([\d.]+)\) から有利な向きに ([\d.]+)ATR 動いた後.*", r"⚡ 合図の足 (\1) から \2ATR 動いた後 (根拠は弱め・損切り幅が広い)"),
+                     (r"^🇯🇵 介入警戒中 \(段階(\d)\).*", r"🇯🇵 介入警戒 (段階\1): 急落で損切りが滑ることあり。損切り注文は必ず"),
+                     (r"^同じ向きの合図をすでに (\d+)つ見張り中 \(これは(\d+)つ目\).*", r"同じ向きは\2つ目 (合わせた損失に注意)"),
+                     (r"^手数料の目安 ([\d.]+)pips \(損切り幅 \d+pips の (\d+%)\) → (.*)", r"\3 (\1pips・損切り幅の\2)")):
+        x = _r.sub(pat, rep, x)
+    return x if len(x) <= 70 else x[:69] + "…"
+
+
 def org_label(key: str | None) -> str:
     """その作戦がどの組織のものか (config/orgs.json)。両方の組織にあれば【組織A・B 共通】"""
     if not key:
@@ -105,28 +131,31 @@ def signal(side: int, entry: float, stop: float, target: float | None, conf: int
         target = entry + side * 2 * abs(entry - stop)
     word = "買い" if side == 1 else "売り"
     mark = "🟢" if side == 1 else "🔴"
+    # 2026-12-03 利用者『必要な通知を圧縮して』: 1画面に。入る値・損切り・利確・期待値を先頭に、根拠の数字は最後の1行に
     if no_trade:
         title = f"⚪ 見送り推奨 USD/JPY ({word}の条件は成立)"
     else:
-        title = f"{org_label(key)}{mark} {word} USD/JPY {conf_word} {conf}%"
+        title = f"{org_label(key)}{mark} {word} USD/JPY {entry:.2f}　{conf_word.replace('割合', '')} {conf}%"
     lo, hi = sorted((entry - 0.05, entry + 0.05))
-    rr = abs(target - entry) / max(abs(entry - stop), 1e-9)
-    lines = [
-        f"**判断　　: {'見送り' if no_trade else word}**",
-        f"**エントリー: {lo:.2f} 〜 {hi:.2f}**",
-        f"**損切り　: {stop:.2f}**（{pips(entry, stop, side):+d} pips）",
-        (f"**利確　　: 置かない (伸ばす)**" if key in ("S", "TF", "TL", "TLB") else f"**利確　　: {target:.2f}**（{pips(entry, target, side):+d} pips）"),
-        (f"**負けない割合: {conf}%**" + conf_note) if ev_line else (f"**信頼度　: {conf}%**　損益比 1 : {rr:.1f}" + conf_note),
-        *([ev_line] if ev_line else []),
-        f"**遅れた時: {entry + side * max(0.05, 0.3 * abs(entry - stop)):.2f} より不利なら入らない**（通知から60分を過ぎたら見送り）",
-        "━━━━━━━━━━",
-    ]
+    sp_ = abs(entry - stop) * 100
+    trail_key = key in ("S", "TF", "TL", "TLB")
+    lines = [f"**{'見送り' if no_trade else word} {lo:.2f}〜{hi:.2f}**　{valid}",
+             f"**損切り {stop:.2f}**（{pips(entry, stop, side):+d}pips）　"
+             + ("利確は置かない (伸ばす)" if trail_key else f"**利確 {target:.2f}**（{pips(entry, target, side):+d}pips）")]
+    if ev_line and src:
+        lines.append(f"期待値 1回平均 {src['R']:+.2f}R (約 {src['R'] * sp_:+.1f}pips)・勝つ時 {src['winR']:+.1f}R (約 {src['winR'] * sp_:+.0f}pips)")
+    lines.append("━━━━━━━━━━")
     if no_trade:
-        lines += ["見送りの理由"] + [f"・{clean(x)}" for x in no_trade[:3]] + [""]
-    lines += ["理由"] + [f"・{clean(x)}" for x in reasons[:3]]
-    if cautions:
-        lines += ["", "注意"] + [f"・{clean(x)}" for x in cautions[:5]]
-    if key in EXIT_PLAN:   # 利確・決済のタイミング (検証した決済そのもの)
-        lines += ["", "利確・決済のタイミング"] + [f"・{x.format(target=target, stop=stop)}" for x in EXIT_PLAN[key]]
-    lines += ["", f"有効: {valid}", "※AIの分析であり利益を保証しません"]
+        lines.append("見送りの理由: " + " / ".join(clean(x) for x in no_trade[:2]))
+    lines.append("理由: " + " / ".join(_short(clean(x)) for x in reasons[:3] if x))
+    imp = [_short(clean(x)) for x in (cautions or []) if x and not _noise(x)]
+    pri = lambda x: 0 if "介入" in x else 1 if x.startswith("⚡") else 2 if "手数料" in x else 3
+    lines += [f"⚠️ {x}" for x in sorted(imp, key=pri)[:3]]
+    if key in EXIT_PLAN:
+        lines.append("決済: " + EXIT_SHORT.get(key, " / ".join(EXIT_PLAN[key])).format(target=target, stop=stop))
+    if src and "nolose" in src:
+        lines.append(f"📊 {(src['label'].split(' (')[0] + 'の') if src.get('label') else ''}23年 {src['n']}回: 勝ち {src['win']:.0%}・建値付近 {src['nolose'] - src['win']:.0%}・損切り {src['lose']:.0%}")
+    elif conf_note:
+        lines.append("📊 " + conf_note.strip("（）"))
+    lines.append("※参考情報です。利益を保証しません")
     return title, "\n".join(lines)

@@ -194,9 +194,8 @@ def check(bars: list[tuple], save_state: bool = True) -> list[tuple[str, str, in
             continue
         if moved is not None:
             _emit(p, out, (f"🔼 損切りの引き上げ USD/JPY ({word} {e:.2f})",
-                        f"**損切りを {moved:.2f} へ**（現在 {c:.2f}、{side * (c - e) * 100:+.0f} pips）\n"
-                        f"利確は置かずに伸ばす取引です。最も伸びた値から {TRAIL[p['key']]['atr']:.0f}ATR 後ろに損切りを付いていかせます。\n"
-                        f"この損切りで決済されても {side * (moved - e) * 100:+.0f} pips です。", 3447003))
+                        f"**損切りを {moved:.2f} へ**（現在 {c:.2f}、{side * (c - e) * 100:+.0f}pips）\n"
+                        f"ここで決済されても {side * (moved - e) * 100:+.0f}pips。利確は置かずに伸ばします", 3447003))
         # 利確までの半分まで進んだら、損切りを建値に動かす提案 (1回だけ。伸ばす取引では出さない)
         prog = side * (c - e) / max(abs(tgt - e), 1e-9)
         if not trail and prog >= 0.5 and not p.get("half_sent"):

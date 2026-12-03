@@ -20,14 +20,7 @@ def run(dry=False):
     notify.send = (lambda t, b, **k: print("[テスト] " + t + "\n" + b)) if dry else tagged
     full = scan.load_recent()
 
-    # 1) チャンスの通知: 11/23 17:00 (日本時間) の足が確定した時点を再現
-    state = os.path.join(tmp, "scan.json")
-    json.dump({"regime": "通常"}, open(state, "w"))
-    scan.STATE = state
-    scan.log_signal = lambda *a, **k: None
-    scan.load_recent = lambda: full.loc[:"2026-11-23 08:00"]
-    scan.run()
-
+    # 1) (2026-12-03 削除) 11/23 の場面の再現は、今の時刻と比べて『価格が更新されていない』の停止の通知になり紛らわしいため、下の 3) の見本に置き換えた
     # 2) 反省の報告: 11/20 朝10時 (日本時間) の予想を、その後24時間の実際の値動きで答え合わせ
     dp.J = tmp
     dp.FORECAST, dp.REVIEW, dp.LEARN = (os.path.join(tmp, f) for f in ("f.csv", "r.csv", "l.json"))
@@ -42,7 +35,17 @@ def run(dry=False):
     learn = dp.load_learning()
     a = dp.analyze(h, learn)
     fc = dp.forecast(h, a, learn)
-    title, body = dp.morning_message(h, a, fc, reviews[-1:], learn)
-    note = ("(テスト用の再現: 11/20 朝10時の予想を、その後24時間の実際の値動きで答え合わせしたもの。"
-            "過去の日の原因推定には今日時点のニュースを使っています)\n\n")
+    title, body = dp.morning_short(h, a, fc, reviews[-1:])
+    note = "(テスト: 2026-12-03 からの短い朝の報告。値は今の相場、振り返りは過去の日の再現)\n\n"
     notify.send(title, note + body, color=3447003)
+
+    # 3) 流れ×タイミングの合図の見本 (2026-12-03 からの短い形)。値は今の値段で作った見本
+    from . import fmt
+    c = float(h.Close.iat[-1]); a15 = 0.15
+    t, b = fmt.signal(1, c, round(c - a15, 3), None, 0,
+                      ["流れ: 大きな流れ (3日) 上 / 中くらい (半日) 上 / 15分足 上 → 上でそろう → 押し目で買う形を探す",
+                       "押し目 (戻り) のトレンド転換ラインを15分足で抜けた"],
+                      ["🇯🇵 介入警戒中 (段階3): 実弾介入では数十pips 一気に下がり、損切りが滑ることがある。損切り注文は必ず入れる",
+                       "手数料の目安 0.2pips (損切り幅 15pips の 1%)", "ボスAI: 承認 (検証済みの作戦・点検の問題なし)"],
+                      "(見本) から15分以内", None, key="TL", state="good")
+    notify.send(t, "(テスト: 合図の見本。実際の合図ではありません)\n\n" + b, color=5763719)
