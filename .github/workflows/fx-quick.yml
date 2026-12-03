@@ -63,6 +63,8 @@ jobs:
             # 毎回まず最新の記録を取り込む。起動を待たされた回は、待つ前の古い記録で始まってしまう
             # (2026-12-02 M027: 前の回が書いた決済を知らずに、同じ損切りをもう一度通知した)
             git pull -q --rebase --autostash || echo "::warning::最新の記録を取り込めなかった"
+            # 指標の発表直後の速報 (2026-12-03 利用者の指示)。この回の5分間に 🟠/🔴 の発表があれば、別のプロセスで発表まで待って約40秒後に送る
+            ( timeout 420 python -m fxpred.release || echo "発表の速報は今回やめた" ) &
             python -m fxpred.quick || echo "5分監視のエラー (次の回で続ける)"
             # AI の研究室 (別のプロセス・最長100秒。失敗しても5分監視は続ける。通知・売買には使わない)
             timeout 100 python -m fxpred.ai_lab || echo "AI の研究室は今回やめた"
@@ -73,6 +75,8 @@ jobs:
             python3 fxpred/market.py >/dev/null || break   # 市場が閉まっていれば1回で終える (手動で起動した時など)
             w=$(( 300 - ($(date +%s) - t0) )); [ $w -gt 0 ] && sleep $w
           done
+          wait   # 発表の速報が待っている途中なら、送り終わるまで待つ (最長7分)
+          bash tools/save.sh "記録を更新 (発表の速報) $(date -u +%Y-%m-%dT%H:%MZ)" journal || true
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           DISCORD_WEBHOOK_URL_OPS: ${{ secrets.DISCORD_WEBHOOK_URL_OPS }}
