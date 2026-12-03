@@ -25,7 +25,9 @@ PROMPT = ("あなたはドル円の速報デスク。次の見出しから『今
           '"影響": -2〜2 (ドル円が上がる=+), "時期": "今日|昨日|数日前|それ以前|不明 (出来事そのものが起きた時。記事の日付ではない)", '
           '"話題": "同じ出来事なら同じになる短い名前 (例: 植田総裁講演・12月利上げ示唆)。すでに通知した話題と同じ出来事なら、その名前をそのまま書く", '
           '"既出": true/false (すでに通知した話題と同じ出来事で、新しい事実が無いなら true), "要点": "40字以内"}]}\n'
-          "予定・見通し (来週の指標・証言・会合の予告) は速報ではない。同じ人の同じ講演・会見は1つの出来事。\n\n")
+          "予定・見通し (来週の指標・証言・定例の会合の予告) は速報ではない。同じ人の同じ講演・会見は1つの出来事。\n"
+          "ただし、為替・円安をめぐる臨時の会談・協議・三者会合 (財務省・日銀・金融庁)・要人の緊急会見が『開かれることが決まった』という知らせは、"
+          "決まったこと自体が新しい出来事 (介入の前触れになりうる) なので、種類は速報・時期は今日・重要度3・影響は -1 か -2 にする。\n\n")
 # 2026-11-30 利用者の指示『多すぎる。チャートに影響を及ぼしそうなものだけ』: 1日で72件 (ほとんどが植田総裁の講演の言い換え)、通知後60分の値幅は普段と同じ。
 # → 重要度3 (政策の驚き・介入・要人の強い発言) だけ通知し、同じ話題は12時間に1回 (新しい事実がある時だけ続報)
 NOTIFY_IMP = 3
@@ -83,11 +85,42 @@ def classify_queue(st: dict, batch: int = 12, max_calls: int = 2) -> int:
     return n
 
 
+# 2026-12-03 利用者の指摘: 『日米財務相が3日に会談へ (円相場も議題)』は 12/2 22:05 JST に出て、システムも 23:27 JST には見出しを取っていたが、
+# AI が『会合の予告 = 予定』として重要度1〜2にし、通知は翌朝 10:51 (約13時間遅れ)。その間にドル円は 161.36 → 160.93 (2時間で -43pips)。
+# → AI の読み違いに頼らず、為替をめぐる財務当局の会談・協議の知らせは言葉で見つけて必ず通知する (12時間に1回)
+import re as _re
+_WHO = _re.compile(r"財務相|財務大臣|財務官|財務長官|ベッセント|ベセント|三者会合|Katayama|Bessent|Mimura|三村")
+_WHAT = _re.compile(r"会談|協議|会合|電話|オンライン|緊急|talks|meet", _re.I)
+_FX = _re.compile(r"円|為替|介入|yen|currenc", _re.I)
+TALK_TOPIC = "為替をめぐる財務当局の会談・協議"
+
+
+def _fx_talks(st: dict, recent: list, now: pd.Timestamp, price: float, weekend: bool):
+    hits = [x for x in recent if _WHO.search(x["title"]) and _WHAT.search(x["title"]) and _FX.search(x["title"])]
+    if not hits:
+        return [], []
+    last = [t for t in st.get("news_topics", []) if now - pd.Timestamp(t["t"]) <= pd.Timedelta(hours=TOPIC_HOURS)
+            and (_same(TALK_TOPIC, t["topic"]) or (_WHO.search(t["topic"] + t.get("summary", "")) and _WHAT.search(t["topic"] + t.get("summary", ""))))]   # AI がすでに通知した同じ話題
+    if last:
+        return [], []
+    x = sorted(hits, key=lambda y: y["time"])[0]
+    st.setdefault("news_topics", []).append({"t": f"{now}", "topic": TALK_TOPIC, "summary": x["title"][:40]})
+    row = {"time_utc": f"{now:%Y-%m-%d %H:%M}", "headline_utc": f"{x['time']:%Y-%m-%d %H:%M}", "title": x["title"][:120], "importance": 3, "effect": -1,
+           "summary": "財務当局が為替をめぐって会談・協議 (介入の前触れになりうる)", "price": round(price, 3), "ai": "言葉の決まり", "kind": "速報", "when": "今日",
+           "topic": TALK_TOPIC, "notified": True}
+    body = (f"**財務当局が為替をめぐって会談・協議する知らせ (介入の前触れになりうる)**\n{x['title'][:90]}\n"
+            f"🕒 記事の時刻 {(x['time'] + JST):%m/%d %H:%M} (関連の記事 {len(hits)}件)\n━━━━━━━━━━\n"
+            "↓ 介入の前触れになりうるので、円高の方向に注意 (会談・協議の後の値動きは、このシステムではまだ検証していない。記録して答え合わせする)。\n"
+            "買いを持っている時は損切りの注文を確かめてください。※売買の合図ではありません"
+            + ("\n🗓️ 市場は週末で閉まっています" if weekend else ""))
+    return [(f"📰 速報 (重要度3) 財務当局の為替の会談・協議 USD/JPY {price:.3f}", body, 15105570)], [row]
+
+
 def check(st: dict, price: float, now_epoch: int, window_min: int = 40, weekend: bool = False) -> list[tuple[str, str, int]]:
     from . import specialists as sp
     seen = set(st.get("news_seen", []))
     now = pd.Timestamp(now_epoch, unit="s", tz="UTC")
-    fresh = []
+    fresh, recent = [], []
     for q, lang in QUERIES:
         for x in sp.headlines(query=q, hours=max(1, -(-window_min // 60)), lang=lang)[:10]:
             k = x["title"][:60]
@@ -98,15 +131,22 @@ def check(st: dict, price: float, now_epoch: int, window_min: int = 40, weekend:
             q_.append({"t": f"{x['time']:%Y-%m-%d %H:%M}", "title": x["title"][:150], "q": q})
             if now - x["time"] <= pd.Timedelta(minutes=window_min):
                 fresh.append(x)
+            if now - x["time"] <= pd.Timedelta(hours=3):      # 言葉の決まり用 (Google ニュースに載るのが遅れた記事も拾う)
+                recent.append(x)
     st["news_seen"] = list(seen)[-400:]
     st["hl_queue"] = st.get("hl_queue", [])[-200:]
     try:
         classify_queue(st)
     except Exception as e:
         print("見出しの分類の失敗:", e)
-    if not fresh or not st.get("news_primed"):
+    if not st.get("news_primed"):
         st["news_primed"] = True          # 初回は今ある見出しを覚えるだけ (古いものを速報にしない)
         return []
+    talk_out, talk_rows = _fx_talks(st, recent, now, price, weekend)
+    if talk_rows:
+        _jlog.append(LOG, pd.DataFrame(talk_rows))
+    if not fresh:
+        return talk_out
     lines = "\n".join(f"- {(x['time'] + JST):%m/%d %H:%M} {x['title']}" for x in fresh[:12])
     from .org import groq
     r, who = groq.ask("ニュース速報", PROMPT + _topic_note(st, now) + "\n".join(f"{i + 1}. {x['title']}" for i, x in enumerate(fresh[:12])))
@@ -143,7 +183,7 @@ def check(st: dict, price: float, now_epoch: int, window_min: int = 40, weekend:
         old = pd.read_csv(LOG) if os.path.exists(LOG) else pd.DataFrame()
         os.makedirs(os.path.dirname(LOG), exist_ok=True)
         _jlog.append(LOG, pd.DataFrame(rows))
-    return out[:3]
+    return (talk_out + out)[:3]
 
 
 def quality(days: int = 7) -> dict:
