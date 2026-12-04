@@ -592,3 +592,11 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-04 18:05,米雇用統計は強弱混在、FRBはインフレ注視を維持,FRB OR パウエル OR FOMC OR 米利下げ,解説,今日,FRB,米雇用統計とFRBのインフレ注視,3,0,両方
 2026-12-04 17:54,ヤルデニ氏、FRB大幅利上げの予想撤回－米雇用統計が予想外の弱さ,FRB OR パウエル OR FOMC OR 米利下げ,解説,今日,FRB,ヤルデニ氏の利上げ予想撤回,3,-1,ドル
 2026-12-04 18:06,ＮＹ各市場 ３時台 ダウ平均は２８９ドル安 ナスダックは２．５％の大幅安,ドル円 急,速報,今日,市場,NY株式市場の大幅下落,2,-1,ドル
+2026-12-04 18:00,為替相場 ５日（日本時間 ３時）,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,今日,市場,為替相場 5日,1,0,両方
+2026-12-04 18:22,Dollar Retreats After Surprise U.S. Job Losses Lift the Euro and Pound While Easing Yen Pressure,Bank of Japan OR Ueda OR yen intervention,速報,今日,米政府,ドル下落 米雇用統計,2,-1,両方
+2026-12-04 18:05,WSJ日本版：米雇用統計は強弱混在、FRBはインフレ注視を維持,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,米政府,米雇用統計 FRB注視,2,0,両方
+2026-12-04 18:05,米雇用統計は強弱混在、FRBはインフレ注視を維持 | The Wall Street Journal発,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,米政府,米雇用統計 FRB注視,2,0,両方
+2026-12-04 19:00,日経平均は荒い値動き、為替介入の警戒根強く,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,市場,日経荒値 介入警戒,1,0,円
+2026-12-04 18:47,The Federal Reserve has a new problem brewing in the bond market,Fed Powell OR FOMC OR Treasury yields surge,速報,今日,FRB,FRB 債券市場問題,2,0,両方
+2026-12-04 18:57,為替市場動向 「高い警戒感」 日米財務相が会談,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,財務省,為替警戒 日米会談,2,0,両方
+2026-12-04 18:55,【見通し】株式明日の戦略ー金曜に急落も週間では4桁上昇、来週は今年最後のFOMCに注目,FRB OR パウエル OR FOMC OR 米利下げ,予定,今日,米政府,株式戦略 FOMC注目,1,0,両方
