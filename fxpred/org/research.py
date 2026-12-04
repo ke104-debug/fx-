@@ -95,7 +95,8 @@ def run(now=None) -> list[dict]:
             fails += 1
             continue
         fails = 0
-        if str(r.get("要点", "")).strip() in ("", "60字以内"):   # 答えの見本の写し (2026-12-03) は記録しない
+        sm = str(r.get("要点", "")).strip()
+        if sm in ("", "60字以内") or any(w in sm for w in ("60字以内", "確かさ", "MM/DD")) or sm.startswith("["):   # 答えの見本の写し (12/04 allam-2-7b) も記録しない   # 答えの見本の写し (2026-12-03) は記録しない
             continue
         try:
             eff = max(-1.0, min(1.0, float(r.get("ドル円への影響", 0))))

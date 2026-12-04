@@ -446,11 +446,13 @@ def c_reconcile(h=None):
         if os.path.exists(positions.UREG):
             u_ids = {x["id"] for x in csv.DictReader(open(positions.UREG)) if x["event"] == "register"}
         sig_t = [(r.key, r.t.timestamp()) for r in sg[sg.sent.astype(str) == "True"].itertuples()]
+        # 2026-12-04: 同じ向きを見張り中の合図は通知せず、記録だけで紙の上の見張り (silent) をする → その見張りは『記録のみ(保有中)』の合図と突き合わせる
+        sig_hold = [(r.key, r.t.timestamp()) for r in sg[sg.verdict.astype(str) == "記録のみ(保有中)"].itertuples()] if "verdict" in sg.columns else []
         for p in raw:
             if p["key"] == "U":
                 if p["id"] not in u_ids and p["opened"] > 1796083200:      # 2026-12-01 以降の登録は記録があるはず
                     bad.append(f"見張りの {p['id']} に登録の記録が無い")
-            elif p["key"] != "TF" and not any(k == p["key"] and abs(o - p["opened"]) < 30 * 60 for k, o in sig_t):
+            elif p["key"] != "TF" and not any(k == p["key"] and abs(o - p["opened"]) < 30 * 60 for k, o in (sig_t + sig_hold if p.get("silent") else sig_t)):
                 bad.append(f"見張りの {p['id']} に、もとの合図の記録が無い")
         # 二重の決済・二重の通知 (M027: 待たされた5分監視が古い記録で始まり、同じ損切りを2回通知した)。直した後 (12/2 04:00 UTC) から数える
         since = pd.Timestamp("2026-12-02 04:00", tz="UTC")
