@@ -73,8 +73,9 @@ def classify_queue(st: dict, batch: int = 12, max_calls: int = 2) -> int:
         for it in r.get("items", []):
             try:
                 x = part[int(it.get("no", 0)) - 1]
-            except Exception as _qe:
-                __import__("fxpred.quiet", fromlist=["note"]).note("newswatch:74", _qe)
+            except Exception:      # 番号が読めない分類は飛ばさず REVIEW に残す (2026-12-04 利用者の指示)
+                from .org.ai_review import log as _rv
+                _rv("見出しの分類", "groq", it, kind="番号が読めない")
                 continue
             rows.append({"time_utc": x["t"], "title": x["title"], "query": x["q"], **{k: it.get(k, "") for k in ("種類", "時期", "主体", "話題", "重要度", "影響", "通貨")}})
         if rows:

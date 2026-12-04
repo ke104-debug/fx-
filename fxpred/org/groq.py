@@ -26,10 +26,10 @@ BUDGET = os.getenv("FX_GROQ_BUDGET", "state/groq_budget.json")
 USAGE = os.path.join(os.path.dirname(__file__), "..", "..", "journal", "groq_usage.csv")
 # 既存の仕事の確保分 (1日)。実際の使用に合わせて見直す (週次の見直しが journal/groq_usage.csv から提案する)
 # 2026-11-30: 『調査』380→150 (実際は1日100前後)、『5分監視』300→0 (統廃合で休止中)
-JOBS = {"ニュース速報": 200, "ニュースの読み取り": 40, "反対意見": 16, "統括補佐": 12,
+JOBS = {"ニュース速報": 200, "ニュースの読み取り": 80, "合図の検討": 30, "教訓": 30, "反対意見": 16, "統括補佐": 12,
         "相談役": 50, "監査の補助": 4, "点検の補助": 12, "検証の補助": 2, "夜の復習": 2, "仮説のまとめ": 1, "指標の報告": 10,
         "調査": 400, "ボスとの会話": 40, "5分監視": 0, "点検の全体の見直し": 250, "流れの見立て": 100}
-URGENT = ("ニュース速報", "ニュースの読み取り", "反対意見", "統括補佐")
+URGENT = ("ニュース速報", "ニュースの読み取り", "反対意見", "統括補佐", "合図の検討")
 REGULAR = tuple(k for k in JOBS if k not in URGENT)
 # モデルごとの1日の上限 (Groq が返事のヘッダーで知らせる値で上書きする。2026-12-01 に調べた値)
 MODEL_LIMITS = {"openai/gpt-oss-120b": 1000, "qwen/qwen3.8-27b": 1000, "openai/gpt-oss-20b": 1000, "allam-2-7b": 7000}
@@ -40,6 +40,13 @@ EMERGENCY = 0        # (旧) 固定の緊急用の枠。2026-12-01 からは本�
 # 量の多い仕事 (3) は、緊急用を除いた枠 (650回) を一日にならして使う: その時刻までに使ってよい量 = 650 × (経過した時間+1)/24。
 # 日付が変わる前の3時間 (UTC 21〜24時) は、緊急用を50回まで減らして残りを使い切る
 BULK_GAP = 3.0       # 量の多い仕事は、呼ぶ間を3秒あける (1分ごとの上限に引っかからないよう)
+
+
+def retry_conf(who: str) -> dict:
+    """429 のやり直しの設定 (config/ai.json)。値の確認は起動時に config_check が行う"""
+    p = os.path.join(os.path.dirname(__file__), "..", "..", "config", "ai.json")
+    c = json.load(open(p))["retry_429"][who]
+    return {"max_retries": int(c["max_retries"]), "wait_s": float(c["wait_s"]), "max_wait_s": float(c["max_wait_s"])}
 
 
 def _day():
@@ -225,12 +232,42 @@ def call(job: str, prompt: str, as_json=True) -> dict | str | None:
     # 2026-12-02: allam-2-7b は扱える長さが短く (約4千トークン)、長い文は毎回 400 で断られていた → 長い文は送らない
     ms = [m for m in ms if len(prompt) <= MAX_CHARS.get(m, 10 ** 9)]
     errs = []
+    rc = retry_conf("groq")
+    import time as _t
     for m in list(dict.fromkeys(ms))[:3]:
         body = {"model": m, "temperature": 0.2, "messages": [{"role": "user", "content": prompt}]}
         if as_json:
             body["response_format"] = {"type": "json_object"}
-        try:
-            out, hd = _req("chat/completions", body)
+        for attempt in range(1 + rc["max_retries"]):
+            try:
+                out, hd = _req("chat/completions", body)
+            except urllib.error.HTTPError as e:
+                if e.code == 429:
+                    # 1日の回数を使い切った時だけその日は休む。1分あたりの上限なら、設定 (config/ai.json retry_429.groq) の回数・間隔で
+                    # 同じモデルをやり直し、それでもだめなら言われた秒数 (または2分) だけ休む
+                    left = e.headers.get("x-ratelimit-remaining-requests")
+                    retry = e.headers.get("retry-after")
+                    daily = left is not None and str(left).strip() == "0"
+                    ra = float(retry) if retry else rc["wait_s"]
+                    if not daily and attempt < rc["max_retries"] and ra <= rc["max_wait_s"]:
+                        errs.append(f"{m}: 429 ({ra:.0f}秒待ってやり直し)")
+                        _t.sleep(ra)
+                        continue
+                    wait = 24 * 3600 if daily else min(float(retry) if retry else 120, 900)
+                    b = _load()
+                    b["exhausted"][m] = _t.time() + wait
+                    _save(b)
+                    errs.append(f"{m}: 429 ({'1日の上限' if daily else f'{wait:.0f}秒休む'})")
+                    break
+                try:      # 断られた理由 (400 など) をログに残す。原因を調べられるように (鍵などは含まれない)
+                    why = e.read().decode("utf-8", "replace")[:120].replace("\n", " ")
+                except Exception:
+                    why = ""
+                errs.append(f"{m}: {e.code} {why}".strip())
+                break
+            except Exception as e:
+                errs.append(f"{m}: {str(e)[:60]}")
+                break
             txt = out["choices"][0]["message"]["content"]
             b = _load()
             b["count"] += 1
@@ -238,37 +275,23 @@ def call(job: str, prompt: str, as_json=True) -> dict | str | None:
             if job not in BULK:
                 b["model"] = m
             if tier(job) == 3:
-                import time as _t
                 b["last_bulk"] = _t.time()
             try:   # 返事のヘッダーから、今日の残りの回数と上限を覚える
                 b.setdefault("limits", {})[m] = {"limit": int(hd.get("x-ratelimit-limit-requests") or hd.get("X-Ratelimit-Limit-Requests")),
                                                  "remaining": int(hd.get("x-ratelimit-remaining-requests") or hd.get("X-Ratelimit-Remaining-Requests"))}
             except Exception as _qe:
                 __import__("fxpred.quiet", fromlist=["note"]).note("org.groq:234", _qe)
-                pass
             _save(b)
             _log(job, m, "ok", b.get("limits", {}).get(m, {}).get("remaining", ""))   # Groq が返す、そのモデルの今日の残り
-            return json.loads(txt) if as_json else txt.strip()
-        except urllib.error.HTTPError as e:
-            if e.code == 429:
-                # 1日の回数を使い切った時だけその日は休む。1分あたりの量の上限なら、言われた秒数 (または2分) だけ休む
-                import time as _t
-                left = e.headers.get("x-ratelimit-remaining-requests")
-                retry = e.headers.get("retry-after")
-                daily = left is not None and str(left).strip() == "0"
-                wait = 24 * 3600 if daily else min(float(retry) if retry else 120, 900)
-                b = _load()
-                b["exhausted"][m] = _t.time() + wait
-                _save(b)
-                errs.append(f"{m}: 429 ({'1日の上限' if daily else f'{wait:.0f}秒休む'})")
-                continue
-            try:      # 断られた理由 (400 など) をログに残す。原因を調べられるように (鍵などは含まれない)
-                why = e.read().decode("utf-8", "replace")[:120].replace("\n", " ")
-            except Exception:
-                why = ""
-            errs.append(f"{m}: {e.code} {why}".strip())
-        except Exception as e:
-            errs.append(f"{m}: {str(e)[:60]}")
+            if not as_json:
+                return txt.strip()
+            try:
+                return json.loads(txt)
+            except Exception:      # 読めない出力は飛ばさず REVIEW に残し、次のモデルへ (2026-12-04 利用者の指示)
+                from .ai_review import log as _rv
+                _rv(job, m, txt)
+                errs.append(f"{m}: 読めない出力 (REVIEW)")
+                break
     b = _load()
     b["errors"] = b.get("errors", 0) + 1
     _save(b)

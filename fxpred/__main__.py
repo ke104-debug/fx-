@@ -92,6 +92,11 @@ def main(argv):  # noqa: C901
             st["morning_done"] = f"{now:%Y-%m-%d}"
             os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
             json.dump(st, open(path, "w"), ensure_ascii=False, indent=1)
+        try:   # 決着した合図の教訓を書く (2026-12-04 利用者の指示。毎時、まだ書いていない分を少しずつ)
+            from .org import lessons
+            lessons.process()
+        except Exception as e:
+            print("教訓のエラー:", e)
         scan.run()
     elif cmd == "study":
         from . import daily

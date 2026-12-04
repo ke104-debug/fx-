@@ -1,0 +1,10 @@
+{
+ "note": "AI の使い分けと 429 (使いすぎ) の扱い (2026-12-04 利用者の指示: TradingAgents の仕組みを取り入れる)。値が不正なら起動時に止まる (fxpred/config_check.py)",
+ "retry_429": {
+  "groq": {"max_retries": 1, "wait_s": 8, "max_wait_s": 30},
+  "gemini": {"max_retries": 1, "wait_s": 8, "max_wait_s": 30}
+ },
+ "light_first_groq": ["ニュース"],
+ "council": {"enabled": true, "lessons_n": 5, "event_window_min": 60, "light": "groq", "final_check": "gemini"},
+ "lessons": {"enabled": true, "max_per_run": 6, "days_back": 7}
+}

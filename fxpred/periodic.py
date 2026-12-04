@@ -193,6 +193,18 @@ def review(h: pd.DataFrame, days: int, monthly: bool) -> tuple[str, str]:
                 lines += ["", f"**{ml[0]}**"] + [f"・{x.lstrip('- ')}" for x in ml[1:]]
         except Exception as e:
             print("見逃しの反省のまとめのエラー:", e)
+        try:   # AI の読めない出力 (REVIEW) と、教訓・合図の検討 (2026-12-04 利用者の指示: TradingAgents の仕組み)
+            from .org import ai_review as _rv
+            _n = pd.Timestamp.now(tz="UTC")
+            lines += ["", "**AI の出力の確認**", "・" + _rv.line(_n - pd.Timedelta(days=7), _n, "直近7日")]
+            import os as _o
+            _lp = _o.path.join(_o.path.dirname(__file__), "..", "journal", "lessons.csv")
+            if _o.path.exists(_lp):
+                _l = pd.read_csv(_lp, dtype=str)
+                _l = _l[pd.to_datetime(_l.written_utc, utc=True) >= _n - pd.Timedelta(days=7)]
+                lines.append(f"・教訓 {len(_l)}件 (うち判断できない {int((_l.undetermined == 'True').sum())}件・REVIEW {int((_l.status == 'REVIEW').sum())}件)")
+        except Exception as e:
+            print("AI の出力の確認のまとめのエラー:", e)
         try:   # 指標・速報で得た分とそれ以外の分 (2026-12-02 利用者の指摘 K013: ニュース・指標の急な動きによる偶然の利益と分けて見る)
             from . import luck
             lines += ["", "**指標・速報で得た分とそれ以外の分**"] + [f"・{x}" for x in luck.report(days)]

@@ -97,21 +97,41 @@ def ask(price: float, now=None) -> dict | None:
     body = {"contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"}}
     res, model, errs, tokens = None, None, [], 0
+    groq_tried = False
+    try:   # 軽い処理 (見出しの読み取り・分類) は Groq を先に (2026-12-04 利用者の指示: 軽い処理は Groq、最終チェックは Gemini。config/ai.json)
+        if "ニュース" in json.load(open(os.path.join(os.path.dirname(__file__), "..", "..", "config", "ai.json"))).get("light_first_groq", []):
+            from . import groq as _gq
+            groq_tried = True
+            r0 = _gq.call("ニュースの読み取り", prompt)
+            if isinstance(r0, dict) and r0.get("roles"):
+                res, model = r0, "groq"
+                gem.record("ニュース", "groq (先に)", "ok")
+            elif r0 is not None:
+                from .ai_review import log as _rv
+                _rv("ニュースの読み取り", "groq", r0, kind="形が違う出力 (roles が無い)")
+    except Exception as e:
+        errs.append(f"Groq: {str(e)[:40]}")
     try:
-        allm = _models()
-        gem.set_models(len(allm), allm)
+        allm = _models() if res is None else []
+        if allm:
+            gem.set_models(len(allm), allm)
         cands = ([st["model"]] if st.get("model") in allm else []) + [m for m in allm if m != st.get("model")]
     except Exception as e:
         print("Gemini のモデル一覧を取れませんでした:", str(e)[:120])
         cands = [st["model"]] if st.get("model") else []
-    cands = gem.usable(cands)
+    cands = gem.usable(cands) if res is None else []
     busy = st.get("busy", {})
     cands = [m for m in cands if time.time() - busy.get(m, 0) > 3600] + [m for m in cands if time.time() - busy.get(m, 0) <= 3600]   # 1時間以内に混雑したモデルは後回し
     for m in cands[:3]:              # 無料枠が無い・使い切った・混雑したモデルは次の候補へ (1回の実行で3つまで)
         try:
             out = _get(f"{API}/{m}:generateContent", body)
             txt = out["candidates"][0]["content"]["parts"][0]["text"]
-            res = json.loads(txt)
+            try:
+                res = json.loads(txt)
+            except Exception:
+                from .ai_review import log as _rv
+                _rv("ニュース", m, txt)
+                raise
             model = m
             tokens = out.get("usageMetadata", {}).get("totalTokenCount", 0)
             gem.record("ニュース", m, "ok", tokens=tokens)
@@ -131,7 +151,7 @@ def ask(price: float, now=None) -> dict | None:
             if q == "day":
                 gem.exhausted(m)
             errs.append(f"{m.split('/')[-1]}: {('429(' + q + ') ') if q else ''}{str(e)[:60]}")
-    if res is None:   # Gemini が使えない時は Groq で同じ読み取りをする (M016: ニュースの見張りが止まらないように)
+    if res is None and not groq_tried:   # Gemini が使えない時は Groq で同じ読み取りをする (M016: ニュースの見張りが止まらないように)
         try:
             from . import groq
             r2 = groq.call("ニュースの読み取り", prompt)

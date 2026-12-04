@@ -1,0 +1,20 @@
+name: AI の仕組みの試験
+# 合図の検討 (プレモーテム・ロットの3つの視点) と教訓を、実際の AI で1回ずつ試す (手動。記録は保存しない)。Groq・Gemini の無料枠を数回使うだけ
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: python -m fxpred.config_check
+      - run: python tools/ai_selftest.py
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

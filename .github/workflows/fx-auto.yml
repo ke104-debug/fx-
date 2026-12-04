@@ -47,6 +47,8 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.13", cache: pip }
       - run: pip install -r requirements.txt
+      - name: 設定の確認 (値が不正なら初期値で動かさず、ここで止める。2026-12-04 利用者の指示)
+        run: python -m fxpred.config_check
       - name: 前回の状態と記録を復元
         uses: actions/cache/restore@v4
         with:

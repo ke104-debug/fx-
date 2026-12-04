@@ -243,6 +243,13 @@ def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, 
                              key=key, state=state)
     if late_note:
         title = "⚡ 動いた後 " + title
+    try:   # 送る前の検討 (2026-12-04 利用者の指示): プレモーテムと、1回の損の推奨 (上限は config/risk.json)。向きは変えない
+        from .org import council
+        cl = council.run(key, s, price, stop, reasons, now=now, dry=dry)
+        if cl["lines"]:
+            body += "\n━━━━━━━━━━\n" + "\n".join(cl["lines"])
+    except Exception as e:
+        print("(合図の検討) エラー:", e)
     if not dry:
         scan.log_signal(now.floor("min"), key, {"side": s, "entry": price, "stop": stop, "target": None}, 28, "買い" if s == 1 else "売り",
                         sent=True, conditions=f"{'流れ×タイミング' if flow_key else 'もみ合い放れ' if key == 'D1' else 'MACD'} ({o['name']})")

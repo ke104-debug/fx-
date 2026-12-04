@@ -31,7 +31,7 @@ NORMAL_SHARE = 0.7
 JOBS = {"急変の原因": (8, 0), "統括補佐": (12, 1), "指標の結果": (16, 1), "ニュース": (30, 2), "朝の見立て": (2, 2), "監査の補助": (4, 2),
         "相談役": (10, 3), "反省": (2, 2), "反対意見": (16, 3), "週次の振り返り": (2, 3),
         "15分の見立て": (96, 3), "相談役G": (12, 3), "調査の確認": (24, 3),
-        "夜の復習": (2, 1), "仮説のまとめ": (1, 3), "指標の報告": (10, 1)}
+        "夜の復習": (2, 1), "仮説のまとめ": (1, 3), "指標の報告": (10, 1), "合図の最終確認": (30, 1)}
 
 
 LEDGER = os.path.join(os.path.dirname(__file__), "..", "..", "journal", "gemini_usage.csv")
@@ -255,16 +255,39 @@ def call(job: str, prompt: str, as_json=True, temperature=0.2, quiet=False) -> d
         return None
     quota_hits, errs = 0, []
     busy_n = 0
-    for m in cands[:3]:
+    from .groq import retry_conf
+    import time as _t
+    rc = retry_conf("gemini")
+    seq = [m for m in cands[:3] for _ in range(1 + rc["max_retries"])]
+    again = None
+    for k_, m in enumerate(seq):
+        if k_ and seq[k_ - 1] == m and again != m:
+            continue          # 同じモデルのやり直しは、1分あたりの上限 (429) の時だけ (config/ai.json retry_429.gemini)
+        again = None
         try:
             out = llm._get(f"{llm.API}/{m}:generateContent", body)
             txt = out["candidates"][0]["content"]["parts"][0]["text"]
             tk = out.get("usageMetadata", {}).get("totalTokenCount", 0)
             note(job, ok=True, model=m, tokens=tk)
             record(job, m, "ok", tokens=tk)
-            return json.loads(txt) if as_json else txt.strip()
+            if not as_json:
+                return txt.strip()
+            try:
+                return json.loads(txt)
+            except Exception:      # 読めない出力は飛ばさず REVIEW に残し、次のモデルへ (2026-12-04 利用者の指示)
+                from .ai_review import log as _rv
+                _rv(job, m, txt)
+                errs.append(f"{m.split('/')[-1]}: 読めない出力 (REVIEW)")
+                again = "x"
+                continue
         except Exception as e:
             kind = learn(e, m)
+            if kind == "minute" and k_ + 1 < len(seq) and seq[k_ + 1] == m:
+                record(job, m, "fail", code="429minute")
+                errs.append(f"{m.split('/')[-1]}: 429 ({rc['wait_s']:.0f}秒待ってやり直し)")
+                _t.sleep(min(rc["wait_s"], rc["max_wait_s"]))
+                again = m
+                continue
             code = getattr(e, "code", None)
             record(job, m, "fail", code=f"429{kind}" if kind else str(code or type(e).__name__)[:20])
             if code == 404:
