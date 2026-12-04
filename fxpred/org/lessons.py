@@ -113,6 +113,8 @@ def process(now: pd.Timestamp | None = None, dry: bool = False) -> int:
             print(PROMPT.format(facts=f)[-700:])
             n += 1
             continue
+        if n:
+            __import__("time").sleep(4)     # 続けて呼ぶと1分あたりの上限 (429) に当たりやすい
         r = groq.call("教訓", PROMPT.format(facts=f))
         lesson, und, status = "", "", "REVIEW"
         if isinstance(r, dict) and isinstance(r.get("教訓"), str) and 10 <= len(r["教訓"].strip()) <= 600:
