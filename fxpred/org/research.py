@@ -75,11 +75,14 @@ def run(now=None) -> list[dict]:
         todo += [{"unit": "夜の調査", "q": s, "lang": "en"} for s in half]
     rest = q[PER_HOUR:]
     rows, heads_by = [], {}
+    fails = 0
     for t in todo:
-        if not groq.allowed("調査"):
+        if not groq.allowed("調査") or fails >= 2:
+            # 2026-12-04: 2秒おきに続けて呼ぶと、1分あたりの量の上限 (429) で全部のモデルが休みに入り、残りが全部『モデルなし』で失敗していた
+            # (12/02〜 失敗が成功より多い)。続けて2回だめなら、この回はやめる (次の30分の回に回す)
             break
         import time as _t
-        _t.sleep(2)     # 1分あたりの量の上限に当たらないよう少し間をあける
+        _t.sleep(6)     # 1分あたりの量の上限に当たらないよう間をあける (2秒 → 6秒)
         heads = sp.headlines(query=t["q"], hours=12 if t.get("lang") == "en" else 24, lang=t.get("lang", "ja"))[:15]
         if not heads:
             continue
@@ -89,7 +92,9 @@ def run(now=None) -> list[dict]:
                       "見出しに書かれていることだけを使い、推測はしない。英語の見出しでも答えは日本語で。JSON だけ: "
                       '{"要点": "60字以内", "ドル円への影響": -1〜1 (ドル円が上がる材料=+。下がる材料 (介入・介入警戒・日銀の利上げ観測・米金利の低下・リスク回避) =-。どちらとも言えなければ 0), "確かさ": 0〜1, "新しさ": "最も新しい見出しの時刻 MM/DD HH:MM"}')
         if not isinstance(r, dict):
+            fails += 1
             continue
+        fails = 0
         if str(r.get("要点", "")).strip() in ("", "60字以内"):   # 答えの見本の写し (2026-12-03) は記録しない
             continue
         try:
