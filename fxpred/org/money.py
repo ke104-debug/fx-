@@ -96,3 +96,28 @@ def goal_lines(h: pd.DataFrame, now=None) -> list[str]:
             L.append(f"　直近20営業日: 達成 {int((b20 >= need).sum())}/20日・平均 {r20:+.2f}R/日（資金で約 {r20 * lo:+.1f}〜{r20 * hi:+.1f}%/日）")
     L.append(f"　※達成 = その日の合図の結果が +{need:.1f}R 以上 (1回の損切り=資金の{lo:.0f}%で1%)")
     return L
+
+
+_DAY = {}
+
+
+def day_stop(now=None) -> str | None:
+    """1日の損失の上限 (2026-12-04 利用者の指示『一定以上の損失が出たら、その日は停止』)。日本時間の今日、送った合図の決済済みの結果が
+    -DAY_R 以下なら、その日の新しいチャンス通知をすべて止める (作戦の例外なし)。20年: 組織A・B・C で -3R で止めても +0.41R/日 のまま"""
+    now = now or pd.Timestamp.now(tz="UTC")
+    if _DAY.get("t") and (now - _DAY["t"]).total_seconds() < 300:
+        return _DAY["msg"]
+    msg = None
+    try:
+        from .. import scan
+        ev = results(scan.load_recent())
+        if not ev.empty:
+            jst = now + pd.Timedelta(hours=9)
+            day0 = jst.normalize() - pd.Timedelta(hours=9)
+            d = float(ev.R[ev.t >= day0].sum())
+            if d <= -DAY_R:
+                msg = f"今日の損失が上限に達した ({d:+.1f}R、上限 -{DAY_R:.0f}R)。今日は新しいチャンス通知を止める (持っている取引の決済の通知は続ける)"
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.money:day_stop", _qe)
+    _DAY.update(t=now, msg=msg)
+    return msg

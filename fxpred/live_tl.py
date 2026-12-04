@@ -81,14 +81,38 @@ def check(st: dict, now_epoch: int, price: float, dry=False) -> list[tuple[str, 
                 out += msgs
         except Exception as e:
             print(f"({o['name']}) 流れ×タイミングのエラー:", e)
+    # 組織C: 勢いの変わり目 (MACD)。2026-12-04 利用者の指示『毎日3通知を送れる様に』
+    try:
+        from . import macd_live
+        ms = macd_live.signals(d)
+        c_sent = None
+        for key in ("MC", "MC4"):
+            s = int(ms[key][-1])
+            if not s:
+                continue
+            same = [k for k, v in sent.items() if v[0] == s]
+            if same or (c_sent and c_sent[0] == s):        # 同じ時・同じ向きの合図は1通にまとめる
+                idx = sent[same[0]][1] if same else c_sent[1]
+                t_, b_, col_ = out[idx]
+                out[idx] = (t_, b_ + f"\n━━━━━━━━━━\n🤝 組織C (MACD{'・4時間足の一目' if key == 'MC4' else ''}) も同じ向きの合図", col_)
+                continue
+            msgs = _entry(key, dict(name="組織C", big=3.0, mid=0.5), d, now, price, active, dry, sig=ms[key], reason=macd_live.REASON[key])
+            if msgs:
+                c_sent = (s, len(out))
+                out += msgs
+    except Exception as e:
+        print("(組織C) MACD のエラー:", e)
     return out
 
 
-def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, active: bool, dry: bool, silent: bool = False) -> list:
-    """入る合図 (最後に確定した15分足)。組織ごとに同じ手順・同じ関門"""
+def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, active: bool, dry: bool, silent: bool = False,
+           sig=None, reason: str | None = None) -> list:
+    """入る合図 (最後に確定した15分足)。組織ごとに同じ手順・同じ関門。sig を渡すと流れ×タイミング以外の作戦 (MACD の組織C)"""
     from . import flowtiming as ft, fmt, positions, scan, signal_audit
     f = ft.flow_state(d, o["big"], o["mid"])
-    sig = ft.trendline_signal(d, big=o["big"], mid=o["mid"])
+    flow_key = sig is None
+    if sig is None:
+        sig = ft.trendline_signal(d, big=o["big"], mid=o["mid"])
     s = int(sig[-1])
     print(f"({o['name']} 流れ×タイミング) {ft.words(f)} / 合図 {s}")
     if not s or not active or key not in scan.notify_keys():
@@ -103,6 +127,8 @@ def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, 
     if moved > 0.5:
         late_note = (f"⚡ 合図の足の確定 ({c:.3f}) から有利な向きに {moved:.1f}ATR 動いた後の通知。23年ではこの形も平均プラス "
                      f"(作る +0.05R / 確かめ +0.21R) だが、ふだんより根拠は弱い。損切りは確定値が基準なので幅が広い")
+    elif moved < -0.5 and not flow_key:     # MACD (組織C) は動いた後の成績を確かめていないので止めない (検証で不利とわかった時だけ止める)
+        late_note = (f"⚡ 合図の足の確定 ({c:.3f}) から逆向きに {-moved:.1f}ATR 動いた後の通知。損切りは確定値が基準なので幅が狭い")
     elif moved < -0.5:
         if not dry:
             scan.log_signal(now.floor("min"), key, {"side": s, "entry": price, "stop": stop, "target": None}, 0, "見送り(動いた後)", sent=False, conditions="遅れ")
@@ -126,7 +152,9 @@ def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, 
             scan.log_signal(now.floor("min"), key, {"side": s, "entry": price, "stop": stop, "target": None}, 0, "見送り(関門)", sent=False, conditions="関門")
         return []
     from .org import infodesk
-    reasons = [f"流れ: {ft.words(f)}", "押し目 (戻り) のトレンド転換ラインを15分足で抜けた", infodesk.fundamentals_note(s, "TL")]
+    reasons = [f"流れ: {ft.words(f)}", reason or "押し目 (戻り) のトレンド転換ラインを15分足で抜けた", infodesk.fundamentals_note(s, "TL" if flow_key else key)]
+    if not flow_key:
+        reasons.append("組織A (流れ×タイミング) より1回の期待値は低い (23年 +0.07〜0.08R)。回数を増やすための作戦")
     try:   # ローソク足の反転の形を、環境の裏付けとして書く (2026-12-03 利用者の方針。止めない)
         from . import candles
         reasons.append(candles.pullback_note(d, s))
@@ -146,18 +174,19 @@ def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, 
                 cautions = [f"🇯🇵 介入警戒中 (段階{_iv['stage']}): 実弾介入では数十pips 一気に下がり、損切りが滑ることがある。損切り注文は必ず入れる"] + cautions
         except Exception as _e:
             print("介入警戒の確認のエラー:", _e)
-    state = "good" if ft.good_state(d, sig)[-1] else "other"      # ボリンジャー・移動平均線で見た状態 → 信頼度 (K009)
+    state = ("good" if ft.good_state(d, sig)[-1] else "other") if flow_key else None      # ボリンジャー・移動平均線で見た状態 → 信頼度 (K009)
     title, body = fmt.signal(s, price, stop, None, 0, reasons, cautions, f"{(now + pd.Timedelta(hours=9)):%m/%d %H:%M} から15分以内", None,
                              key=key, state=state)
     if late_note:
         title = "⚡ 動いた後 " + title
     if not dry:
         scan.log_signal(now.floor("min"), key, {"side": s, "entry": price, "stop": stop, "target": None}, 28, "買い" if s == 1 else "売り",
-                        sent=True, conditions=f"流れ×タイミング ({o['name']})")
+                        sent=True, conditions=f"{'流れ×タイミング' if flow_key else 'MACD'} ({o['name']})")
         positions.add(s, price, stop, price + s * 50.0, key, int(now.timestamp()), atr=a, silent=silent)
         try:   # 2つの組織の競争: 通知した時の相場の環境 (環境別の成績・得意分野の認定に使う)
             from .org import rivalry
-            rivalry.record_env(key, pd.Timestamp(int(now.timestamp()), unit="s", tz="UTC"), d, state)
+            if flow_key:
+                rivalry.record_env(key, pd.Timestamp(int(now.timestamp()), unit="s", tz="UTC"), d, state)
         except Exception as e:
             print("競争の記録のエラー:", e)
     return [(title, body, 5763719 if key == "TL" else 3447003)]

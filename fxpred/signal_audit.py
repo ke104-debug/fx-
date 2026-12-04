@@ -104,6 +104,13 @@ def gate(side: int, key: str | None = None) -> tuple[bool, list[str]]:
     blk = inspector_block(key=key)
     if blk:
         return True, ["点検部隊が問題を検出中のため送らない: " + " / ".join(blk)]
+    try:   # 1日の損失の上限 (2026-12-04 利用者の指示)。作戦の例外なし
+        from .org import money as _mo
+        ds = _mo.day_stop()
+        if ds:
+            return True, [ds]
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("signal_audit:day_stop", _qe)
     notes = [f"監査AI: {x}" for x in audit_notes()]
     try:   # ボスAI (組織の最上位) の直近の判断
         import os
@@ -121,7 +128,7 @@ def gate(side: int, key: str | None = None) -> tuple[bool, list[str]]:
                 #  流れ×タイミング: 損失の上限で止まる取引 日 作る +0.37R / 確かめ +0.42R・週 +0.28 / +0.60。けん制の時期の買い +0.12R (ふだん +0.13R)
                 #  SF・S・TF (2026-12-03): 損失の上限で止まる取引は 2〜17回で、作る・確かめるの向きがそろわない (止めて良くなる根拠なし)。
                 #   けん制の時期の買い SF 15回 +0.65R・S 12回 -0.02R (ふだん +0.08 / -0.13) → 止めない。TF 7回 -0.40R (ふだん +0.82) → 止める
-                ok_names = {"TL": ("資金管理", "介入警戒"), "TLB": ("資金管理", "介入警戒"),
+                ok_names = {"TL": ("資金管理", "介入警戒"), "TLB": ("資金管理", "介入警戒"), "MC": ("資金管理", "介入警戒"), "MC4": ("資金管理", "介入警戒"),
                             "SF": ("値動き異常", "指標警戒", "週末・時間帯", "資金管理", "介入警戒"),
                             "S": ("値動き異常", "指標警戒", "週末・時間帯", "資金管理", "介入警戒"),
                             "TF": ("資金管理",)}.get(key or "", ())
