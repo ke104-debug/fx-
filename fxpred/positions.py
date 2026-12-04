@@ -85,13 +85,24 @@ def weekend_note(now_epoch: int) -> tuple[str, str, int] | None:
     t = time.gmtime(now_epoch + 9 * 3600)   # 日本時間
     if not (t.tm_wday == 4 and t.tm_hour == 23):
         return None
-    ps = load()
+    # 2026-12-04 利用者の指摘『週末前の確認が少しおかしい』: あなたが決済済みの取引・通知していない紙の上の見張り (silent) まで『保有中』に並べ、
+    # 利確を置かない取引に仮の値 (入値+50円) を『利確』と書いていた → あなたが持っているはずの取引だけ、作戦の名前と今の損切りで書く
+    uc = _user_closed()
+    ps = [p for p in load() if not p.get("silent") and p["id"] not in uc]
     if not ps:
         return None
-    lines = [f"・{'買い' if p['side'] == 1 else '売り'} {p['entry']:.2f}（損切り {p['stop']:.2f} / 利確 {p['target']:.2f}）" for p in ps]
+    from .fmt import org_label
+    lines = []
+    for p in ps:
+        tp = "利確は置かない (追いかけ)" if p.get("mode") == "trail" or p.get("key") == "TF" else f"利確 {p['target']:.2f}"
+        who = "あなたの登録した取引" if p.get("key") == "U" else (org_label(p.get("key")) or p.get("key"))
+        lines.append(f"・{who} {'買い' if p['side'] == 1 else '売り'} {p['entry']:.2f}（今の損切り {p['stop']:.2f} / {tp}）")
+    long_ = any(p.get("key") == "TF" for p in ps)
     return ("📅 週末前の確認 USD/JPY",
-            "保有中:\n" + "\n".join(lines) + "\n━━━━━━━━━━\n週明けは窓を開けて、損切りより不利な価格で決済されることがあります。\n"
-            "週末をまたがずに決済するか、損切りの位置を見直すことをおすすめします。", 16776960)
+            "システムの合図で持っているはずの取引:\n" + "\n".join(lines) + "\n━━━━━━━━━━\n週明けは窓を開けて、損切りより不利な価格で決済されることがあります。\n"
+            + ("流れ買い (TF) は数か月持つ作戦で、23年の検証も週末をまたいだ成績です。持ち続けるなら損切り注文は必ず入れておく。\n" if long_ else "")
+            + "短い取引は、週末をまたがずに決済するか、損切りの位置を見直すことをおすすめします。\n"
+            "もう決済した取引があれば教えてください (以後の通知を『記録用』にします)", 16776960)
 
 
 def add(side: int, entry: float, stop: float, target: float, key: str, t_epoch: int, atr: float | None = None, silent: bool = False):
