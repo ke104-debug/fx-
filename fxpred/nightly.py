@@ -130,6 +130,13 @@ def run(h: pd.DataFrame, now=None) -> dict:
         F += missed.run(now)
     except Exception as e:
         print("見逃しの反省のエラー:", e)
+    try:   # CFTC の建玉は週1回の見直しで取っていたが、祝日で発表が遅れると次の週まで古いまま (12/04 点検 NG: 17日前) → 毎晩も確かめる (新しい週がある時だけ足す)
+        from .org import memory as _mem
+        n_cf = _mem.update_cftc()
+        if n_cf:
+            print(f"CFTC の建玉を {n_cf}週分 追加")
+    except Exception as e:
+        print("CFTC の取得のエラー:", e)
     out = {"date": day, "facts": F}
     try:
         from .org import gem, groq
