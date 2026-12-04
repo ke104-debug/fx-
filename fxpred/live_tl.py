@@ -149,7 +149,19 @@ def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, 
         return []
     # 同じ向きをすでに見張り中でも送る (2026-12-03 検証: 持っている間に出た合図は 23年 組織A 580回 +0.138R (作る +0.137 / 確かめ +0.140)、
     # 組織B 667回 +0.149R (+0.141 / +0.158)。止めると2回目・3回目の押し目を逃していた)。同じ15分の枠ですでに送った合図は送らない
-    holding = sum(1 for p in positions.load() if p.get("key") == key and p["side"] == s)
+    # 2026-12-04 利用者の指示『既にシステムからの通知で買いに入っているのに、再びチャンス通知を送られても困る』:
+    # どの組織の合図でも、同じ向きの取引を見張り中 (通知したもの・あなたの取引) なら新しいチャンス通知は送らない。
+    # 23年では持っている間の合図も平均 +0.14R なので、紙の上では記録を続ける (silent で見張り、成績を確かめる)。流れ買い (TF・長期) は数えない
+    uc = positions._user_closed()
+    held = [p for p in positions.load() if p["side"] == s and not p.get("silent") and p.get("key") != "TF" and p["id"] not in uc]
+    if held:
+        print(f"({o['name']}) 同じ向きを見張り中 ({', '.join(p['key'] for p in held)}) → 通知せず記録だけ")
+        if not dry:
+            scan.log_signal(now.floor("min"), key, {"side": s, "entry": price, "stop": stop, "target": None}, 0, "記録のみ(保有中)", sent=False, conditions="保有中")
+            if not ((pd.Timestamp.now(tz="UTC") - now) > pd.Timedelta(minutes=15)):
+                positions.add(s, price, stop, price + s * 50.0, key, int(now.timestamp()), atr=a, silent=True)
+        return []
+    holding = 0
     try:
         import os as _os
         sg = pd.read_csv(_os.path.join(_os.path.dirname(__file__), "..", "journal", "signals.csv"), dtype=str).tail(50)

@@ -22,7 +22,7 @@
   "target": 210.878,
   "key": "MC",
   "opened": 1796367886,
-  "expire": 1796540686,
+  "expire": 1796454286,
   "half_sent": false,
   "risk0": 0.1287,
   "mode": "trail",
@@ -39,13 +39,14 @@
   "target": 210.919,
   "key": "D1",
   "opened": 1796369428,
-  "expire": 1796542228,
+  "expire": 1796455828,
   "half_sent": false,
   "risk0": 0.0938,
   "mode": "trail",
   "atr": 0.0878,
   "best": 160.93899536132812,
   "risk": 0.0938001360212013,
-  "checked": 1796370071
+  "checked": 1796370071,
+  "silent": true
  }
 ]
