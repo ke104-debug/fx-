@@ -81,6 +81,10 @@ def check(st: dict, now_epoch: int, price: float, dry=False) -> list[tuple[str, 
                 out += msgs
         except Exception as e:
             print(f"({o['name']}) 流れ×タイミングのエラー:", e)
+    try:   # 勢いが逆へ変わったら利確 (組織C の MC だけ。2026-12-04 利用者の指摘『流れが変わったら本来得られた利益を逃す』)
+        out += momentum_exit(d, now, price, dry)
+    except Exception as e:
+        print("(勢いの反転の決済) エラー:", e)
     # 組織C: 勢いの変わり目 (MACD)。2026-12-04 利用者の指示『毎日3通知を送れる様に』
     try:
         from . import macd_live
@@ -116,6 +120,39 @@ def check(st: dict, now_epoch: int, price: float, dry=False) -> list[tuple[str, 
                 out += _entry("D1", dict(name="組織D", big=3.0, mid=0.5), d, now, price, active, dry, sig=r["D1"], reason=breakout_live.reason(r))
     except Exception as e:
         print("(組織D) もみ合い放れのエラー:", e)
+    return out
+
+
+# 23年の比較 (2026-12-04、決済の仕方 7通り × いつでも/1R以上伸びた後 + 利益の確保 3通り。reports/technical_study.md):
+#  組織A・B・D は今の決め方 (2Rで建値・4ATRで追いかけ) が最も良い。流れの変化で早く降りると勝ちは増えるが、大きく伸びる取引を切ってしまい平均が下がる
+#  組織C (MC) だけは『1R 以上伸びた後に15分足の MACD ヒストグラムが逆になったら降りる』が良い: +0.078R → +0.089R (作る +0.055→+0.061 / 確かめ +0.104→+0.122)・勝ち 17%→27%
+EXIT_MOMENTUM = {"MC": 1.0}
+
+
+def momentum_exit(d: pd.DataFrame, now: pd.Timestamp, price: float, dry: bool) -> list:
+    from . import positions
+    c = d.Close
+    m = c.ewm(span=12).mean() - c.ewm(span=26).mean()
+    hs = int(np.sign((m - m.ewm(span=9).mean()).iat[-1]))
+    ps, keep, out = positions.load(), [], []
+    uc = positions._user_closed()
+    for p in ps:
+        need = EXIT_MOMENTUM.get(p.get("key"))
+        risk = p.get("risk0") or p.get("risk") or 0
+        if need is None or not risk or hs != -p["side"] or p["side"] * (p.get("best", p["entry"]) - p["entry"]) < need * risk:
+            keep.append(p); continue
+        s, e = p["side"], p["entry"]
+        pips = s * (price - e) * 100
+        if not p.get("silent") and p["id"] not in uc:
+            from .fmt import org_label
+            out.append(((org_label(p.get("key")) or "").replace("】", " の合図】", 1) + f"✅ 勢いが逆へ → 利確 USD/JPY ({'買い' if s == 1 else '売り'} {e:.2f})",
+                        f"**今の値段 {price:.2f} で決済を**（{pips:+.0f}pips、最も伸びた所 {p['best']:.2f}）\n"
+                        f"1R 以上伸びた後に、15分足の MACD ヒストグラムが逆向きになった (勢いが{'下' if s == 1 else '上'}へ変わった)\n"
+                        "組織C (MACD) の取引はここで降りるのが23年で良い (持ち続ける +0.078R → 降りる +0.089R・勝ち 17% → 27%)", 5763719))
+        if not dry:
+            positions._record(p, price, "勢いの反転で利確", int(now.timestamp()))
+    if not dry and len(keep) != len(ps):
+        positions.save(keep)
     return out
 
 
