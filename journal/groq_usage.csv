@@ -2702,3 +2702,5 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-04 01:01,AIの研究室,3,qwen/qwen3.8-27b,ok,999
 2026-12-04 01:01,AIの研究室,3,openai/gpt-oss-20b,ok,999
 2026-12-04 01:01,AIの研究室,3,openai/gpt-oss-20b,ok,998
+2026-12-04 01:05,見出しの分類,3,allam-2-7b,ok,6999
+2026-12-04 01:06,ニュース速報,1,qwen/qwen3.8-27b,ok,999
