@@ -102,6 +102,20 @@ def check(st: dict, now_epoch: int, price: float, dry=False) -> list[tuple[str, 
                 out += msgs
     except Exception as e:
         print("(組織C) MACD のエラー:", e)
+    # 組織D: もみ合い放れ (2026-12-04 利用者の指示『トレンドの強さを参考に、一目・移動平均で確認して入る』)
+    try:
+        from . import breakout_live
+        r = breakout_live.signals(d)
+        s = int(r["D1"][-1])
+        if s:
+            done = [i for i, (t_, b_, _) in enumerate(out) if ("買い" in t_ if s == 1 else "売り" in t_) and "流れの変化" not in t_]
+            if done:                                 # 同じ時・同じ向きの合図は1通にまとめる
+                t_, b_, col_ = out[done[0]]
+                out[done[0]] = (t_, b_ + f"\n━━━━━━━━━━\n🤝 組織D (もみ合い放れ) も同じ向きの合図: {breakout_live.reason(r)}", col_)
+            else:
+                out += _entry("D1", dict(name="組織D", big=3.0, mid=0.5), d, now, price, active, dry, sig=r["D1"], reason=breakout_live.reason(r))
+    except Exception as e:
+        print("(組織D) もみ合い放れのエラー:", e)
     return out
 
 
@@ -154,7 +168,8 @@ def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, 
     from .org import infodesk
     reasons = [f"流れ: {ft.words(f)}", reason or "押し目 (戻り) のトレンド転換ラインを15分足で抜けた", infodesk.fundamentals_note(s, "TL" if flow_key else key)]
     if not flow_key:
-        reasons.append("組織A (流れ×タイミング) より1回の期待値は低い (23年 +0.07〜0.08R)。回数を増やすための作戦")
+        reasons.append("組織A (流れ×タイミング) より1回の期待値は低い (23年 +0.12〜0.13R)。トレンドが弱い時の始まりを取る作戦" if key == "D1"
+                       else "組織A (流れ×タイミング) より1回の期待値は低い (23年 +0.07〜0.08R)。回数を増やすための作戦")
     try:   # ローソク足の反転の形を、環境の裏付けとして書く (2026-12-03 利用者の方針。止めない)
         from . import candles
         reasons.append(candles.pullback_note(d, s))
@@ -181,7 +196,7 @@ def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, 
         title = "⚡ 動いた後 " + title
     if not dry:
         scan.log_signal(now.floor("min"), key, {"side": s, "entry": price, "stop": stop, "target": None}, 28, "買い" if s == 1 else "売り",
-                        sent=True, conditions=f"{'流れ×タイミング' if flow_key else 'MACD'} ({o['name']})")
+                        sent=True, conditions=f"{'流れ×タイミング' if flow_key else 'もみ合い放れ' if key == 'D1' else 'MACD'} ({o['name']})")
         positions.add(s, price, stop, price + s * 50.0, key, int(now.timestamp()), atr=a, silent=silent)
         try:   # 2つの組織の競争: 通知した時の相場の環境 (環境別の成績・得意分野の認定に使う)
             from .org import rivalry

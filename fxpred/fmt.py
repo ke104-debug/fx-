@@ -50,6 +50,9 @@ EXIT_PLAN = {
     "MC4": ["利確の値は置かずに伸ばす (最長24時間)",
            "2R (損切り幅の2倍) 進んだら損切りを建値へ、その後は最も伸びた値から4ATR (15分足) 後ろへ引き上げ (その都度通知)",
            "引き上げた損切りか24時間で決済 (通知します)"],
+    "D1": ["利確の値は置かずに伸ばす (最長24時間)",
+           "2R (損切り幅の2倍) 進んだら損切りを建値へ、その後は最も伸びた値から4ATR (15分足) 後ろへ引き上げ (その都度通知)",
+           "引き上げた損切りか24時間で決済 (通知します)"],
 }
 
 
@@ -69,7 +72,8 @@ EXIT_SHORT = {"SF": "利確 {target:.2f} か24時間後。途中で損切りは�
               "TL": "2R進んだら建値 → 最も伸びた値から4ATR後ろで追う・最長24時間 (都度通知)",
               "TLB": "2R進んだら建値 → 最も伸びた値から4ATR後ろで追う・最長24時間 (都度通知)",
               "MC": "2R進んだら建値 → 最も伸びた値から4ATR後ろで追う・最長24時間 (都度通知)",
-              "MC4": "2R進んだら建値 → 最も伸びた値から4ATR後ろで追う・最長24時間 (都度通知)"}
+              "MC4": "2R進んだら建値 → 最も伸びた値から4ATR後ろで追う・最長24時間 (都度通知)",
+              "D1": "2R進んだら建値 → 最も伸びた値から4ATR後ろで追う・最長24時間 (都度通知)"}
 _NOISE = ("ボスAI: 承認", "監査AI", "15分以内に入るのが基本")
 
 
@@ -150,7 +154,7 @@ def signal(side: int, entry: float, stop: float, target: float | None, conf: int
             title = f"{org_label(key)}{mark} {word} USD/JPY {entry:.2f}　勝率 {conf}%"
     lo, hi = sorted((entry - 0.05, entry + 0.05))
     sp_ = abs(entry - stop) * 100
-    trail_key = key in ("S", "TF", "TL", "TLB", "MC", "MC4")
+    trail_key = key in ("S", "TF", "TL", "TLB", "MC", "MC4", "D1")
     lines = [f"**{'見送り' if no_trade else word} {lo:.2f}〜{hi:.2f}**　{valid}",
              f"**損切り {stop:.2f}**（{pips(entry, stop, side):+d}pips）　"
              + ("利確は置かない (伸ばす)" if trail_key else f"**利確 {target:.2f}**（{pips(entry, target, side):+d}pips）")]
