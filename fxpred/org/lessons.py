@@ -15,7 +15,7 @@ PATH = os.path.join(ROOT, "journal", "lessons.csv")
 COLS = ["id", "key", "side", "opened_utc", "closed_utc", "R", "result", "lesson", "undetermined", "model", "status", "written_utc"]
 PROMPT = ("FX (ドル円) の取引の振り返り係。次の取引が、なぜこの結果になったかを2〜4文の日本語で書く。"
           "数字に書かれていないこと (ニュースなど) は推測しない。観察期間が短く判断できない場合は、そう明記すること。"
-          "最後の1文は、同じ作戦の次の合図で気をつけること。売買の向きの決まりを変える提案はしない。\n\n{facts}\n\n"
+          "最後の1文は、同じ作戦の次の合図で気をつけること。売買の向きの決まりと決済の決まり (2Rで建値・4ATRで追いかけ。23年の検証で、早く降りると平均が下がると確かめ済み) を変える提案はしない。\n\n{facts}\n\n"
           'JSON だけを返す: {{"教訓": "2〜4文", "判断できない": true か false}}')
 
 
@@ -54,7 +54,7 @@ def facts(row, bars: pd.DataFrame | None) -> tuple[str, float]:
          f"結果: {R:+.2f}R ({row.result})  損切り幅 {risk or 0:.1f}pips  持った時間 {hrs:.1f}時間",
          f"入った時刻 (日本時間) {(t0 + pd.Timedelta(hours=9)):%m/%d %H:%M}"]
     if bars is not None and risk:
-        w = bars[(bars.index >= t0.floor("15min")) & (bars.index <= t1)]
+        w = bars[(bars.index >= t0.ceil("15min")) & (bars.index <= t1)]      # 入る前の値動きを含めない (入った後に始まる足から)
         if len(w):
             r = risk / 100
             mfe = (s * (w.High.max() - e) if s == 1 else s * (w.Low.min() - e)) / r
