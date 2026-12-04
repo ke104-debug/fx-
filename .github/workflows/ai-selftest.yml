@@ -14,7 +14,7 @@ jobs:
         with: { python-version: "3.13", cache: pip }
       - run: pip install -r requirements.txt
       - run: python -m fxpred.config_check
-      - run: python tools/ai_selftest.py
+      - run: PYTHONPATH=. python tools/ai_selftest.py
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
