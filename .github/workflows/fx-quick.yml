@@ -81,6 +81,8 @@ jobs:
           bash tools/save.sh "記録を更新 (発表の速報) $(date -u +%Y-%m-%dT%H:%MZ)" journal || true
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          ACCOUNT_BALANCE: ${{ secrets.ACCOUNT_BALANCE }}   # 口座の金額 (通知の通貨数用。ログ・記録には出さない)
+          USUAL_UNITS: ${{ secrets.USUAL_UNITS }}
           DISCORD_WEBHOOK_URL_OPS: ${{ secrets.DISCORD_WEBHOOK_URL_OPS }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
@@ -116,4 +118,6 @@ jobs:
           PY
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          ACCOUNT_BALANCE: ${{ secrets.ACCOUNT_BALANCE }}   # 口座の金額 (通知の通貨数用。ログ・記録には出さない)
+          USUAL_UNITS: ${{ secrets.USUAL_UNITS }}
           DISCORD_WEBHOOK_URL_OPS: ${{ secrets.DISCORD_WEBHOOK_URL_OPS }}

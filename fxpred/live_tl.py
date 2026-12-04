@@ -246,8 +246,9 @@ def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, 
     try:   # 送る前の検討 (2026-12-04 利用者の指示): プレモーテムと、1回の損の推奨 (上限は config/risk.json)。向きは変えない
         from .org import council
         cl = council.run(key, s, price, stop, reasons, now=now, dry=dry)
-        if cl["lines"]:
-            body += "\n━━━━━━━━━━\n" + "\n".join(cl["lines"])
+        from . import sizing
+        lines_ = cl["lines"] + [sizing.marker(price, stop, key, cl.get("pct"), council.cap_for(key))]   # 通貨数 (送る直前に計算。2026-12-04 利用者の指示)
+        body += "\n━━━━━━━━━━\n" + "\n".join(lines_)
     except Exception as e:
         print("(合図の検討) エラー:", e)
     if not dry:

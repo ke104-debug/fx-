@@ -94,6 +94,7 @@ def goal_lines(h: pd.DataFrame, now=None) -> list[str]:
         if r20 is not None:
             b20 = per.reindex(bdays, fill_value=0)
             L.append(f"　直近20営業日: 達成 {int((b20 >= need).sum())}/20日・平均 {r20:+.2f}R/日（資金で約 {r20 * lo:+.1f}〜{r20 * hi:+.1f}%/日）")
+    L.append("[[GOAL_YEN]]")      # 送る直前に金額へ (口座の金額は Secret から。fxpred/sizing.py)
     L.append(f"　※達成 = その日の合図の結果が +{need:.1f}R 以上 (1回の損切り=資金の{lo:.0f}%で1%)")
     return L
 

@@ -33,6 +33,11 @@ def send(title: str, description: str, color: int = 3447003, fields: list | None
     if not url:
         print("[notify] DISCORD_WEBHOOK_URL 未設定のため送信しません\n" + title + "\n" + description)
         return
+    try:   # 通貨数・目標の金額は送る直前に入れる (口座の金額を公開のログ・記録に出さない。fxpred/sizing.py)
+        from . import sizing
+        description = sizing.fill(description)
+    except Exception as e:
+        print("(通貨数) エラー:", type(e).__name__)
     embed = {"title": title[:250], "description": description[:3900], "color": color}
     if fields:
         embed["fields"] = fields[:25]

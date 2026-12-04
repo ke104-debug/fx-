@@ -90,17 +90,19 @@ def check() -> list[str]:
             _load(name, errs)
     # 環境変数 (設定されている時だけ値を確かめる)
     env_num = {"FX_THRESHOLD": (0.0, 1.0, False), "FX_HORIZON": (1, 240, True), "FX_COST_PIPS": (0.0, 20.0, False),
-               "FX_CAPITAL": (1, 10 ** 12, True), "GEMINI_DAILY_CAP": (1, 100000, True)}
+               "FX_CAPITAL": (1, 10 ** 12, True), "GEMINI_DAILY_CAP": (1, 100000, True),
+               "ACCOUNT_BALANCE": (1, 10 ** 11, False), "USUAL_UNITS": (0, 10 ** 8, True)}
     for k, (lo, hi, integer) in env_num.items():
         v = os.environ.get(k)
-        if v is None:
+        if v is None or (k in ("ACCOUNT_BALANCE", "USUAL_UNITS") and v == ""):     # Secret が未登録だと空になる (未登録は通知に『未登録』と出すだけ)
             continue
         try:
             x = int(v) if integer else float(v)
             if not lo <= x <= hi:
                 raise ValueError
         except ValueError:
-            errs.append(f"環境変数 {k} の値が不正 ({lo}〜{hi}{'の整数' if integer else ''}): {v!r}")
+            shown = "(値は出さない)" if k in ("ACCOUNT_BALANCE", "USUAL_UNITS") else repr(v)      # 口座の金額を公開のログに出さない
+            errs.append(f"環境変数 {k} の値が不正 ({lo}〜{hi}{'の整数' if integer else ''}): {shown}")
     for k in ("FX_SCAN_STATE", "FX_GEMINI_STATE", "FX_STATE_FILE", "FX_RESEARCH_QUEUE", "FX_QUICK_STATE", "FX_ORG_CACHE", "FX_LEVELS",
               "FX_JOURNAL", "FX_INSPECT_STATE", "FX_HUNT_STATE", "FX_GROQ_BUDGET", "FX_GEMINI_BUDGET", "FX_FF_CACHE", "FX_DATA_DIR",
               "GROQ_MODEL", "GEMINI_MODEL"):
