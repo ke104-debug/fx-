@@ -64,3 +64,9 @@ time_utc,where,count,sample
 2026-12-04 18:39,org.gem:76,45,FileNotFoundError [Errno 2] No such file or directory: 'state/gemini_budget.js
 2026-12-04 18:39,org.gem:98,75,FileNotFoundError [Errno 2] No such file or directory: 'state/gemini_budget.js
 2026-12-04 18:39,org.groq:52,3,FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json
+2026-12-04 19:48,hunt:285,1,FileNotFoundError [Errno 2] No such file or directory: 'state/hunt.json'
+2026-12-04 19:48,inspector:370,1,FileNotFoundError [Errno 2] No such file or directory: 'state/inspector.json'
+2026-12-04 19:48,org.gem:64,2,FileNotFoundError [Errno 2] No such file or directory: 'state/gemini_budget.js
+2026-12-04 19:48,org.gem:76,2,FileNotFoundError [Errno 2] No such file or directory: 'state/gemini_budget.js
+2026-12-04 19:48,org.gem:98,5,FileNotFoundError [Errno 2] No such file or directory: 'state/gemini_budget.js
+2026-12-04 19:48,org.groq:52,3,FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json
