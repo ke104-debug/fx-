@@ -3546,3 +3546,5 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-05 20:03,論文の読み取り,2,openai/gpt-oss-120b,ok,989
 2026-12-05 20:03,論文の読み取り,2,openai/gpt-oss-120b,ok,988
 2026-12-05 20:04,作戦の提案,2,qwen/qwen3.8-27b,ok,999
+2026-12-05 20:09,見出しの分類,3,allam-2-7b,ok,6999
+2026-12-05 20:09,ニュース速報,1,allam-2-7b,ok,6998
