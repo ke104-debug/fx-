@@ -207,6 +207,7 @@ def study(cache: dict, miss=None) -> pd.DataFrame:
 def report_lines(r: pd.DataFrame) -> list[str]:
     if r is None or not len(r):
         return []
+    r = r.copy(); r["使い方"] = r["使い方"].fillna("")          # CSV から読むと空が NaN になる
     n_tests = int((r["指標"] != "(全体)").sum())
     L = ["", f"## テクニカル分析の使い方 (今ある作戦の合図を、指標の状態で分けた {n_tests}通り。fxpred/ta_usage.py)", "",
          "効く = 作る・確かめる・2022年以降のすべてで全体より +0.03R 以上 (取引の15%以上)。避ける = 作る・確かめるの両方で -0.05R 以上悪い。"
@@ -233,8 +234,155 @@ def prompt_text(r: pd.DataFrame, n=30) -> str:
     """AI (まとめ・点検) に渡す要約"""
     if r is None or not len(r):
         return "まだ無い"
+    r = r.copy(); r["使い方"] = r["使い方"].fillna("")
     u = r[r["使い方"] != ""].sort_values("差 確かめ", ascending=False)
     lines = []
     for _, x in u.head(n).iterrows():
         lines.append(f"- {x['作戦'][:14]} / {x['指標']} = {x['状態']}: {x['使い方']} 回数{x['回数']} 差 作る {x['差 作る']:+.3f} 確かめ {x['差 確かめ']:+.3f} 2022- {x['差 2022-']:+.3f} 1日のR {x.get('1日のR (前→後)', '') if isinstance(x.get('1日のR (前→後)'), str) else '?'}")
+    try:
+        import os
+        xp = os.path.join(os.path.dirname(__file__), "..", "journal", "ta_exit.csv")
+        if os.path.exists(xp):
+            x = pd.read_csv(xp)
+            for name, g in x.groupby("作戦", sort=False):
+                b = g.iloc[0]
+                best = g.iloc[1:].sort_values("1日のR", ascending=False).drop_duplicates("決済").head(2)
+                lines += [f"- 決済 {name[:14]}: 今 {b['平均R']:+.3f}R (1日 {b['1日のR']:+.3f}) → {r['決済']} {r['平均R']:+.3f}R 作る {r['作る']:+.3f} 確かめ {r['確かめ']:+.3f} (1日 {r['1日のR']:+.3f})"
+                          for _, r in best.iterrows()]
+    except Exception:
+        pass
     return "\n".join(lines) or "効く・避ける使い方は見つからなかった"
+
+
+# ------------------------------------------------------------------ 決済としての使い方
+from numba import njit  # noqa: E402
+
+
+@njit(cache=True)
+def _gen_exit(O, H, L, C, A, sig, cost, dead, sl, be, trail, xl, xs, min_bars, hold):
+    """損切り (sl×ATR)・建値 (be R)・追いかけ (trail×ATR) に加えて、指標の手じまいの合図 (xl = 買いを閉じる / xs = 売りを閉じる) が
+    足の終わりに出たら、次の足の始値で手じまう。合図は入ってから min_bars 本たってから見る"""
+    n = len(O)
+    ent = np.empty(n, np.int64); ext = np.empty(n, np.int64); R = np.empty(n)
+    m = 0; busy = -1
+    for i in range(n - 2):
+        s = sig[i]
+        if s == 0 or not (A[i] > 0) or i <= busy:
+            continue
+        e = O[i + 1]; a = A[i]
+        stop = e - s * sl * a
+        best = e; j = i + 1; px = np.nan
+        while True:
+            if (s == 1 and L[j] <= stop) or (s == -1 and H[j] >= stop):
+                px = stop
+                if (s == 1 and O[j] < stop) or (s == -1 and O[j] > stop):
+                    px = O[j]
+                break
+            if j - i >= hold or j >= dead[i] or j >= n - 2:
+                px = C[j]; break
+            if j - i >= min_bars and ((s == 1 and xl[j]) or (s == -1 and xs[j])):
+                px = O[j + 1]; j = j + 1; break
+            if s == 1:
+                best = max(best, H[j])
+            else:
+                best = min(best, L[j])
+            if be > 0 and s * (best - e) >= be * a:
+                stop = max(stop, e) if s == 1 else min(stop, e)
+            if trail > 0:
+                ts = best - s * trail * a
+                stop = max(stop, ts) if s == 1 else min(stop, ts)
+            j += 1
+        ent[m] = i + 1; ext[m] = j; R[m] = (s * (px - e) - cost[i]) / (sl * a)
+        m += 1; busy = j
+    return ent[:m], ext[:m], R[:m]
+
+
+def exit_flags(d: pd.DataFrame) -> dict:
+    """決済の合図 (名前 → (買いを閉じる, 売りを閉じる))。どれも足が閉じた時点の値だけ"""
+    c, h, l = d.Close, d.High, d.Low
+    pd_ = d.attrs.get("per_day", 96)
+    out = {}
+    mh = c.ewm(span=12).mean() - c.ewm(span=26).mean(); mh = mh - mh.ewm(span=9).mean()
+    out["MACD ヒストグラムが逆を向いたら"] = ((mh < 0).values, (mh > 0).values)
+    for n in (20, 50):
+        em = c.ewm(span=n).mean()
+        out[f"{n}本の平均線を逆に抜けたら"] = ((c < em).values, (c > em).values)
+    r = _rsi(c)
+    out["RSI が70/30に届いたら (利確)"] = ((r >= 70).values, (r <= 30).values)
+    m20, sd = c.rolling(20).mean(), c.rolling(20).std()
+    out["ボリンジャー +2σ/-2σ に届いたら (利確)"] = ((c >= m20 + 2 * sd).values, (c <= m20 - 2 * sd).values)
+    tk = (h.rolling(9).max() + l.rolling(9).min()) / 2
+    out["一目の転換線を逆に抜けたら"] = ((c < tk).values, (c > tk).values)
+    try:
+        from . import flowtiming as ft
+        old = ft.PER_DAY; ft.PER_DAY = pd_
+        try:
+            fl = np.asarray(ft.trend(d, 3.0, 0.5))
+        finally:
+            ft.PER_DAY = old
+        out["流れ (3日+半日) が逆になったら"] = (fl == -1, fl == 1)
+    except Exception:
+        pass
+    lo, hi = l.rolling(10).min().shift(1), h.rolling(10).max().shift(1)
+    out["直近10本の安値/高値を割ったら"] = ((c < lo).values, (c > hi).values)
+    jh = ((d.index + (d.index[1] - d.index[0])) + pd.Timedelta(hours=9)).hour.values
+    eod = (jh == 4)          # 日本時間4時台 (NY の終わり)。早朝の薄い時間の前に手じまう
+    out["日本時間4時 (NY の終わり) に手じまう"] = (eod, eod)
+    return out
+
+
+def exit_study(cache: dict, miss=None) -> pd.DataFrame:
+    """今の決済 (損1・2Rで建値・4ATR追いかけ) に、指標の手じまいを足したらどうなるか"""
+    from . import costs, zoo
+    rows = []
+    for name, (tf, sig, ex) in bases(cache).items():
+        d, _ = cache[tf]
+        s = np.sign(np.nan_to_num(np.asarray(sig, float))).astype(np.int64)
+        s[np.isin(d.jst_h.values, (5, 6, 7))] = 0
+        mult = np.array([costs.DEFAULT.get(h, 1.0) for h in range(24)])
+        cost = (0.2 * mult[d.jst_h.values] + 0.1) / 100
+        yr = d.index.year.values
+        last = np.r_[np.where(np.diff(yr) != 0)[0], len(d) - 1]
+        dead = last[np.searchsorted(np.unique(yr), yr)]
+        O, H, L, C, A = (d[k].values.astype(np.float64) for k in ("Open", "High", "Low", "Close", "atr"))
+        no = np.zeros(len(d), bool)
+        hold = int(ex.get("hold", 10 ** 6))
+        flags = {"(今の決済のまま)": (no, no), **exit_flags(d)}
+        base = None
+        for xn, (xl, xs) in flags.items():
+            for mb in ((0, 4) if xn != "(今の決済のまま)" else (0,)):
+                e, x, R = _gen_exit(O, H, L, C, A, s, cost, dead, ex.get("sl", 1.0), ex.get("be", 0.0), ex.get("trail", 0.0),
+                                    np.asarray(xl, bool), np.asarray(xs, bool), mb, hold)
+                t = pd.DataFrame({"entry": d.index[e], "R": R})
+                if miss is not None and len(miss):
+                    xt = d.index[np.minimum(x, len(d) - 1)]
+                    k0 = np.searchsorted(miss, t.entry.values.astype("datetime64[ns]")); k1 = np.searchsorted(miss, xt.values.astype("datetime64[ns]"))
+                    t = t[k1 == k0]
+                y = t.entry.dt.year
+                hold_bars = float(np.median(x - e)) if len(e) else 0
+                st = {"ver": VER, "作戦": name, "決済": xn, "待つ本数": mb, "回数": len(t), "平均R": t.R.mean(), "作る": t.R[y <= 2015].mean(),
+                      "確かめ": t.R[y >= 2016].mean(), "2022-": t.R[y >= 2022].mean(), "1日のR": t.R.sum() / (y.nunique() * 250), "持つ本数 (中央)": hold_bars}
+                if base is None:
+                    base = st
+                st["良い"] = bool(st["作る"] - base["作る"] >= 0.02 and st["確かめ"] - base["確かめ"] >= 0.02 and st["2022-"] - base["2022-"] > 0
+                                and st["1日のR"] > base["1日のR"])
+                rows.append(st)
+        base = None
+    out = pd.DataFrame(rows)
+    for k in out.columns:
+        if out[k].dtype.kind == "f":
+            out[k] = out[k].round(4)
+    return out
+
+
+def exit_report_lines(r: pd.DataFrame) -> list[str]:
+    if r is None or not len(r):
+        return []
+    L = ["", "## テクニカル分析を決済に使う (今の決済 = 損切り1ATR・2Rで建値・4ATR追いかけ に、指標の手じまいを足す)", "",
+         "良い = 作る・確かめるの両方で今の決済より +0.02R 以上・2022年以降も上・1日のRも上。待つ本数 = 入ってから何本は指標の手じまいを見ないか", ""]
+    for name, g in r.groupby("作戦", sort=False):
+        L += [f"### {name}", "", "| 決済 | 待つ本数 | 回数 | 平均R | 作る | 確かめ | 2022- | 1日のR | 持つ本数 | 良い |", "|---|---|---|---|---|---|---|---|---|---|"]
+        L += [f"| {x['決済']} | {x['待つ本数']} | {x['回数']} | {x['平均R']:+.3f} | {x['作る']:+.3f} | {x['確かめ']:+.3f} | {x['2022-']:+.3f} | {x['1日のR']:+.3f} | {x['持つ本数 (中央)']:.0f} | {'◎' if str(x['良い']) == 'True' else ''} |"
+              for _, x in g.iterrows()]
+        L.append("")
+    return L

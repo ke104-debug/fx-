@@ -786,6 +786,8 @@ def write_report(now, res, papers, learn, n_total, n_cand_total, events=None, ta
     try:
         from . import ta_usage
         L += ta_usage.report_lines(tau)
+        if os.path.exists(J("journal", "ta_exit.csv")):
+            L += ta_usage.exit_report_lines(pd.read_csv(J("journal", "ta_exit.csv")))
     except Exception as e:
         print("(テクニカル分析の使い方の表) エラー:", e)
     if os.path.exists(IDEAS):
@@ -922,6 +924,7 @@ def main():
                     cache[tf] = _bars(m1, tf)
             tau = ta_usage.study(cache, miss)
             tau.to_csv(TAU, index=False)
+            ta_usage.exit_study(cache, miss).to_csv(J("journal", "ta_exit.csv"), index=False)
             print("(テクニカル分析の使い方) 計算し直した:", len(tau), "通り", flush=True)
         except Exception as e:
             print("(テクニカル分析の使い方) エラー:", e)
