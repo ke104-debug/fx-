@@ -342,6 +342,15 @@ def c_event_paths(h=None):
     return not bad, " / ".join(bad) or "作った指標の予定・急変で、指標の前後・急変の15分後のレポートと指標のシミュレーションが最後まで作られた"
 
 
+def _open_hours(a: pd.Timestamp, b: pd.Timestamp) -> float:
+    """a〜b のうち、為替市場が開いていた時間 (時間)。15分きざみで数える"""
+    from . import market
+    if b <= a:
+        return 0.0
+    ts = pd.date_range(a, b, freq="15min")
+    return sum(market.is_open(t.to_pydatetime()) for t in ts) * 0.25
+
+
 def c_checks_ran(h=None):
     """点検そのものが全部動いているか: 毎時の点検の各項目が2時間以内に、毎晩の点検の各項目が30時間以内に記録されているか。
     『点検部隊が一部の項目を黙って飛ばしている』を見つける (点検の一覧は inspector.LIGHT・DEEP から毎回読む)"""
@@ -358,7 +367,8 @@ def c_checks_ran(h=None):
         for n in names:
             if n == "点検そのものが動いているか":
                 continue
-            if n not in last or now - last[n] > pd.Timedelta(hours=hrs):
+            # 市場が閉まっている間 (週末) は点検も止まる決まりなので、開いていた時間だけで数える (2026-12-05: 土曜に『動いていない』と誤って載せた #127)
+            if n not in last or _open_hours(last[n], now) > hrs:
                 when = "記録なし" if n not in last else f"最後は {(last[n] + pd.Timedelta(hours=9)):%m/%d %H:%M} (日本時間)"
                 if n in last:     # 記録が1つも無い項目は、追加したばかり (次の点検で記録される)。毎回の点検は例外も記録するので黙って抜けることはない
                     bad.append(f"{n}: {when}")
