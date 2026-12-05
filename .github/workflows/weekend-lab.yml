@@ -1,0 +1,62 @@
+name: AI_FX 週末の研究所
+# 2026-12-05 利用者の指示: 週末は力が余っているので、作戦の模索・テクニカル分析の使い方・論文の学習に使う。
+# Claude が起動する (workflow_dispatch) か、土日に決まった時刻に動く。システムの AI (Groq・Gemini の無料枠) が論文を読み、作戦を提案し、
+# 23年の1分足で確かめ、学びをまとめる (fxpred/weekend_lab.py)。通知・売買の決まりは変えない。費用: 公開リポジトリの Actions と AI の無料枠だけ
+on:
+  schedule:
+    - cron: "13 2,8,14 * * 6"    # 土曜 11:13・17:13・23:13 (日本時間)
+    - cron: "13 2,8,14 * * 0"    # 日曜 11:13・17:13・23:13 (日本時間。市場が開く 20:00 UTC より前に終わる)
+  workflow_dispatch:
+    inputs:
+      trials:
+        description: "確かめる組み合わせの数"
+        default: "150"
+      papers:
+        description: "読む論文の数 (新しいもの)"
+        default: "12"
+permissions:
+  contents: write
+concurrency:
+  group: weekend-lab
+  cancel-in-progress: false
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -r requirements.txt numba
+      - name: 設定の確認
+        run: python -m fxpred.config_check
+      - name: 23年分の1分足 (data-m1 ブランチ)
+        run: |
+          git fetch -q --depth 1 origin data-m1
+          mkdir -p data && git archive FETCH_HEAD m1 | tar -x -C data
+      - name: 週末の研究所 (論文 → 提案 → 23年で確かめる → 学びのまとめ)
+        run: python -m fxpred.weekend_lab --trials "${{ inputs.trials || '150' }}" --papers "${{ inputs.papers || '12' }}"
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL_OPS: ${{ secrets.DISCORD_WEBHOOK_URL_OPS }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - name: 記録を保存
+        if: always()
+        run: |
+          git config user.name "ai-fx-bot"; git config user.email "ai-fx-bot@users.noreply.github.com"
+          bash tools/save.sh "週末の研究所 $(date -u +%Y-%m-%dT%H:%MZ)" journal/lab_papers.csv journal/weekend_trials.csv journal/weekend_notes.csv journal/ai_review.csv journal/groq_usage.csv journal/gemini_usage.csv reports/weekend_lab.md
+      - name: 失敗したら Discord に知らせる
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          url = os.environ.get("DISCORD_WEBHOOK_URL_OPS") or os.environ.get("DISCORD_WEBHOOK_URL")
+          if url:
+              run = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+              body = {"embeds": [{"title": "❌ AI_FX: 週末の研究所が失敗しました", "color": 15548997, "description": f"詳細: {run}\n(監視・通知には影響しません)"}]}
+              urllib.request.urlopen(urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", "User-Agent": "fxpred"}), timeout=15)
+          PY
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL_OPS: ${{ secrets.DISCORD_WEBHOOK_URL_OPS }}

@@ -1,0 +1,365 @@
+"""週末の研究所 (2026-12-05 利用者の指示: 『週末は力が余っているので、作戦の模索・テクニカル分析の使い方・論文を読んで学習に使ってほしい。
+Claude がシステムを起動して、システムの AI 達に処理させる形』)。市場が閉まっている土日に GitHub Actions で動く (weekend-lab.yml)。
+売買の合図・通知の決まりは変えない (研究と記録だけ。候補が出ても、採用は Claude と利用者が確かめてから)。
+
+1. 論文を読む: arXiv (無料の公開 API) から FX・テクニカル分析・短い足の論文の要旨を集め、Groq が要点と『この仕組みで確かめられる形』に直す
+   → journal/papers.csv
+2. 作戦を探す: Gemini (使えなければ Groq) が、論文の要点・これまでの試行の結果を読み、決まったメニュー (テクニカルの作戦の種類 × 時間足 ×
+   時間帯 × 流れの絞り込み × 決済) から新しい組み合わせを提案する。あわせて、まだ試していない組み合わせを機械的にも選ぶ (AI だけに偏らない)
+3. 確かめる: 23年分の1分足から作った足で計算 (fxpred/zoo.py の部品: 手数料 往復0.2pips×時間帯の倍率+滑り0.1pips、次の足で入る、
+   年末に手じまい)。作る期間 (〜2015) / 確かめる期間 (2016〜)・適当に入る場合と比べる → journal/weekend_trials.csv
+   候補の条件: 両期間プラス・確かめる期間の t値 3以上 (週末ごとに数百通り試すので、2では偶然の候補が多すぎる)・適当に入るより +0.05R 以上・年50回以上。何百通りも試すので偶然の候補も混ざる
+   (試した数を必ず書く)。候補は本番の見張りで確かめてから
+4. 学びをまとめる: AI が結果と論文から『効いた・効かなかった・テクニカル分析の使い方・次に試すこと』を書く
+   → reports/weekend_lab.md (最新) と journal/weekend_notes.csv (積み上げ)。Discord に要点
+送るのは論文の要旨と検証の数字だけ (金額・個人の情報は送らない)。費用: Actions (公開リポジトリ) と AI の無料枠だけ
+使い方: python -m fxpred.weekend_lab [--trials 60] [--papers 12] [--dry]"""
+import argparse
+import json
+import os
+import re
+import time
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+
+import numpy as np
+import pandas as pd
+
+ROOT = os.path.join(os.path.dirname(__file__), "..")
+J = lambda *p: os.path.join(ROOT, *p)
+PAPERS = J("journal", "lab_papers.csv")      # 週次の見直しの論文の自主学習 (paperstudy.py・papers.csv) とは別。こちらは確かめる形まで出す
+TRIALS = J("journal", "weekend_trials.csv")
+NOTES = J("journal", "weekend_notes.csv")
+REPORT = J("reports", "weekend_lab.md")
+
+QUERIES = ["forex intraday trading strategy", "foreign exchange technical analysis profitability", "currency momentum intraday",
+           "FX market session open volatility", "trend following foreign exchange", "mean reversion exchange rate high frequency",
+           "USD/JPY", "technical trading rules data snooping", "time series momentum currencies", "order flow foreign exchange"]
+
+TFS = {"5min": 288, "15min": 96, "1h": 24}
+WINDOWS = {"いつでも": None, "運用時間 (日本時間10時〜翌1時)": "ops", "東京の始まり (9-11時)": ("Asia/Tokyo", 9, 11),
+           "ロンドンの始まり (7-10時)": ("Europe/London", 7, 10), "NYの始まり (8-11時)": ("America/New_York", 8, 11),
+           "ロンドン+NYの始まり": "LN"}
+FLT = ["なし", "流れ3日+半日", "流れ20日"]
+EXITS = {"損1・2Rで建値・追4": dict(sl=1.0, trail=4.0, be=2.0, hold=10 ** 6), "損1・追2": dict(sl=1.0, trail=2.0, be=1.0, hold=10 ** 6),
+         "損1.5・利3": dict(sl=1.5, tp=3.0), "損1・利1.5": dict(sl=1.0, tp=1.5), "損2・追4": dict(sl=2.0, trail=4.0, hold=10 ** 6)}
+
+
+# ------------------------------------------------------------------ 1. 論文
+def fetch_papers(per_query=6) -> list[dict]:
+    out, ns = [], {"a": "http://www.w3.org/2005/Atom"}
+    for q in QUERIES:
+        url = "https://export.arxiv.org/api/query?" + urllib.parse.urlencode(
+            {"search_query": f"all:{q}", "start": 0, "max_results": per_query, "sortBy": "relevance"})
+        try:
+            x = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "fxpred-weekend-lab"}), timeout=30).read()
+            for e in ET.fromstring(x).findall("a:entry", ns):
+                out.append({"id": e.findtext("a:id", "", ns).split("/abs/")[-1], "title": " ".join(e.findtext("a:title", "", ns).split()),
+                            "summary": " ".join(e.findtext("a:summary", "", ns).split())[:1800], "published": e.findtext("a:published", "", ns)[:10],
+                            "query": q})
+        except Exception as ex:
+            print("(論文) 取得できず:", q, type(ex).__name__, ex)
+        time.sleep(3.5)          # arXiv の決まり (3秒あける)
+    seen, uniq = set(), []
+    for p in out:
+        if p["id"] and p["id"] not in seen:
+            seen.add(p["id"]); uniq.append(p)
+    return uniq
+
+
+READ = ("FX (為替) の研究者の助手。次の論文の要旨を読み、日本語で答える。要旨に書かれていないことは推測しない。\n\n"
+        "題: {title}\n要旨: {summary}\n\n"
+        "この仕組みで確かめられるのは、次のメニューの組み合わせだけ: 作戦の種類 {fams} / 時間足 {tfs} / 時間帯 {wins} / 流れの絞り込み {flts} / 決済 {exits}\n"
+        'JSON だけを返す: {{"要点": "2〜3文", "FXでの使い道": "1〜2文", "関係の深さ": 0〜3 の整数 (0=FXの売買と無関係), '
+        '"確かめる形": [{{"種類": "", "時間足": "", "時間帯": "", "絞り込み": "", "決済": ""}}] (メニューに無い時は空), "注意": "1文 (データの期間・コストなど)"}}')
+
+
+def read_papers(n: int, menu: dict, dry=False) -> pd.DataFrame:
+    done = set(pd.read_csv(PAPERS, dtype=str).id) if os.path.exists(PAPERS) else set()
+    new = [p for p in fetch_papers() if p["id"] not in done][:n]
+    print(f"(論文) 新しい要旨 {len(new)}件を読む")
+    from .org import groq
+    rows = []
+    for k, p in enumerate(new):
+        prompt = READ.format(title=p["title"], summary=p["summary"], **menu)
+        if dry:
+            print(prompt[:400]); continue
+        if k:
+            time.sleep(5)
+        r = groq.call("論文の読み取り", prompt)
+        if not isinstance(r, dict) or not isinstance(r.get("要点"), str):
+            if r is not None:
+                from .org.ai_review import log as _rv
+                _rv("論文の読み取り", "groq", r, kind="形が違う出力")
+            continue
+        rows.append({"id": p["id"], "title": p["title"], "published": p["published"], "query": p["query"], "point": r.get("要点", "")[:400],
+                     "use": str(r.get("FXでの使い道", ""))[:300], "relevance": r.get("関係の深さ", ""), "tests": json.dumps(r.get("確かめる形", []), ensure_ascii=False)[:600],
+                     "caution": str(r.get("注意", ""))[:200], "read_utc": f"{pd.Timestamp.now(tz='UTC'):%Y-%m-%d %H:%M}"})
+    d = pd.DataFrame(rows)
+    if len(d) and not dry:
+        d.to_csv(PAPERS, mode="a", header=not os.path.exists(PAPERS), index=False)
+    return d
+
+
+# ------------------------------------------------------------------ 3. 確かめる (足・合図・計算)
+def _bars(m1, tf):
+    from . import zoo
+    d = m1.resample(tf, label="left", closed="left").agg({"Open": "first", "High": "max", "Low": "min", "Close": "last"}).dropna()
+    c, hi, lo = d.Close, d.High, d.Low
+    tr = pd.concat([hi - lo, (hi - c.shift()).abs(), (lo - c.shift()).abs()], axis=1).max(axis=1)
+    d["atr"] = tr.rolling(14).mean()
+    pd_ = TFS[tf]
+    d["jst_h"] = (d.index + pd.Timedelta(hours=9)).hour
+    d["wd"] = (d.index + pd.Timedelta(hours=9)).weekday
+    d["up"] = c.ewm(span=20 * pd_).mean().diff(pd_) > 0
+    d["up3"] = c.ewm(span=3 * pd_).mean().diff(max(pd_ // 10, 1)) > 0
+    d.attrs["per_day"] = pd_
+    d = d[d.atr > 0]
+    from . import flowtiming as ft
+    old = ft.PER_DAY; ft.PER_DAY = pd_
+    try:
+        d["flow"] = ft.trend(d, 3.0, 0.5)
+        fams = dict(zoo.families(d, tf))
+        if tf == "5min":        # 5分足の転換ライン (組織E と同じ形)
+            fams["転換ライン3日+0.5日"] = ft.trendline_signal(d, big=3.0, mid=0.5)
+    finally:
+        ft.PER_DAY = old
+    return d, fams
+
+
+def _win_mask(d, w):
+    spec = WINDOWS[w]
+    if spec is None:
+        return np.ones(len(d), bool)
+    if spec == "ops":
+        jh = d.jst_h.values
+        return (jh >= 10) | (jh < 1)
+    if spec == "LN":
+        return _win_mask(d, "ロンドンの始まり (7-10時)") | _win_mask(d, "NYの始まり (8-11時)")
+    tz, a, b = spec
+    bar = d.index[1] - d.index[0]
+    x = (d.index + bar).tz_convert(tz)
+    h = x.hour + x.minute / 60
+    return np.asarray((h > a) & (h <= b) & (x.weekday < 5))
+
+
+def _apply(d, sig, w, f):
+    s = np.where(_win_mask(d, w), sig, 0)
+    if f == "流れ3日+半日":
+        s = np.where(s == d.flow.values, s, 0)
+    elif f == "流れ20日":
+        up = d.up.values
+        s = np.where((s == 1) & up | (s == -1) & ~up, s, 0)
+    return s
+
+
+def _stats(t):
+    if len(t) < 30:
+        return None
+    y = t.entry.dt.year
+    b, c = t.R[y <= 2015], t.R[y >= 2016]
+    yr = t.groupby(y).R.mean()
+    tc = c.mean() / (c.std() / np.sqrt(len(c))) if len(c) > 2 and c.std() > 0 else 0
+    return {"n_year": round(len(t) / y.nunique(), 1), "R": round(t.R.mean(), 4), "build": round(b.mean(), 4) if len(b) else None,
+            "check": round(c.mean(), 4) if len(c) else None, "t_check": round(tc, 2), "pos_years": f"{(yr > 0).sum()}/{len(yr)}",
+            "r2022": round(t.R[y >= 2022].mean(), 4), "day_R": round(t.R.sum() / (y.nunique() * 250), 4)}
+
+
+def evaluate(combo, cache, m1, miss):
+    from . import zoo
+    tf = combo["時間足"]
+    if tf not in cache:
+        cache[tf] = _bars(m1, tf)
+    d, fams = cache[tf]
+    if combo["種類"] not in fams:
+        return None
+    s = _apply(d, np.asarray(fams[combo["種類"]]), combo["時間帯"], combo["絞り込み"])
+    ex = EXITS[combo["決済"]]
+    t = zoo.trades(d, s, ex, stack=False, miss=miss)
+    st = _stats(t)
+    if st is None:
+        return {"note": f"回数が少ない ({len(t)}回)"}
+    # 比べる: 同じ時間帯・同じ絞り込みの中で、同じ回数・同じ向きの割合で適当に入る (3回の平均)
+    pool = np.where(_apply(d, np.where(d.flow.values != 0, d.flow.values, 1), combo["時間帯"], "なし") != 0)[0]
+    nz = s[s != 0]
+    rng = np.random.default_rng(11)
+    rr = []
+    for _ in range(3):
+        ri = rng.choice(pool, size=min(len(nz), len(pool)), replace=False)
+        rs = np.zeros(len(d), int); rs[ri] = rng.permutation(nz)[:len(ri)]
+        tr_ = zoo.trades(d, rs, ex, stack=False, miss=miss)
+        if len(tr_):
+            rr.append(tr_.R.mean())
+    st["random_R"] = round(float(np.mean(rr)), 4) if rr else None
+    st["candidate"] = bool(st["build"] and st["build"] > 0 and st["check"] and st["check"] > 0 and st["t_check"] >= 3
+                           and st["random_R"] is not None and st["R"] - st["random_R"] >= 0.05 and st["n_year"] >= 50)
+    return st
+
+
+# ------------------------------------------------------------------ 2. 作戦の提案
+PROPOSE = ("FX (ドル円) の作戦を探す研究者。決まったメニューの組み合わせから、まだ試していない有望なものを {k}個提案する。\n"
+           "目的: 組織A (15分足の転換ライン) とは別に、短い足 (5分足など) で何度も取引して利益を上げる作戦も探す (利用者の目的)。\n"
+           "メニュー: 種類 {fams} / 時間足 {tfs} / 時間帯 {wins} / 絞り込み {flts} / 決済 {exits}\n\n"
+           "これまでにわかったこと:\n{known}\n\n最近読んだ論文の要点:\n{papers}\n\nすでに試した組み合わせ (成績の良い順・悪い順の一部):\n{tried}\n\n"
+           '同じ組み合わせは出さない。JSON だけを返す: {{"提案": [{{"種類": "", "時間足": "", "時間帯": "", "絞り込み": "", "決済": "", "理由": "30字以内"}}]}}')
+KNOWN = ("- 組織A: 15分足の転換ライン (流れ3日+半日) は23年 +0.18R。損切りを狭くしても上がらない\n"
+         "- 5分足の転換ラインはロンドン・NYの始まりに絞ると +0.135R (作る +0.088 / 確かめ +0.191)。時間を絞らないと作る期間でマイナス\n"
+         "- 1分足は手数料に負ける (損切り約2pips)。日本時間の早朝 (2〜7時) はどの作戦も悪い\n"
+         "- 決済は『利確を置かず追いかける』方が良いことが多い")
+
+
+def _menu_text(fams):
+    return {"fams": "・".join(fams), "tfs": "・".join(TFS), "wins": "・".join(WINDOWS), "flts": "・".join(FLT), "exits": "・".join(EXITS)}
+
+
+def _key(c):
+    return "|".join(str(c.get(k, "")) for k in ("種類", "時間足", "時間帯", "絞り込み", "決済"))
+
+
+def propose(k, fams, papers, tried, dry=False) -> list[dict]:
+    pt = "\n".join(f"- {r.title[:80]}: {r.point[:160]} (使い道: {r.use[:100]})" for r in papers.tail(12).itertuples()) if len(papers) else "まだ無い"
+    if len(tried):
+        ok = tried.dropna(subset=["R"]).sort_values("R", ascending=False)
+        tt = "\n".join(f"- {r.key} → {r.R:+.3f}R (作る {r.build} / 確かめ {r.check})" for r in pd.concat([ok.head(12), ok.tail(6)]).itertuples())
+    else:
+        tt = "まだ無い"
+    prompt = PROPOSE.format(k=k, known=KNOWN, papers=pt, tried=tt, **_menu_text(fams))
+    if dry:
+        print(prompt[:1500]); return []
+    from .org import gem, groq
+    r = gem.call("作戦の提案", prompt, quiet=True) or groq.call("作戦の提案", prompt)
+    if not isinstance(r, dict) or not isinstance(r.get("提案"), list):
+        if r is not None:
+            from .org.ai_review import log as _rv
+            _rv("作戦の提案", "gemini/groq", r, kind="形が違う出力")
+        return []
+    out = []
+    for c in r["提案"]:
+        if isinstance(c, dict) and c.get("種類") in fams and c.get("時間足") in TFS and c.get("時間帯") in WINDOWS and c.get("絞り込み") in FLT and c.get("決済") in EXITS:
+            out.append({**c, "by": "AI"})
+    return out
+
+
+def systematic(k, fams, tried_keys, rng) -> list[dict]:
+    """まだ試していない組み合わせを機械的に選ぶ (短い足・市場の始まりを少し多めに)"""
+    out, guard = [], 0
+    while len(out) < k and guard < 5000:
+        guard += 1
+        tf = rng.choice(list(TFS), p=[0.5, 0.3, 0.2])
+        c = {"種類": rng.choice(fams), "時間足": tf, "時間帯": rng.choice(list(WINDOWS)), "絞り込み": rng.choice(FLT), "決済": rng.choice(list(EXITS)), "by": "機械", "理由": ""}
+        if _key(c) not in tried_keys and _key(c) not in {_key(x) for x in out}:
+            out.append(c)
+    return out
+
+
+# ------------------------------------------------------------------ 4. 学びをまとめる
+LEARN = ("FX の研究所の記録係。今週末の研究の結果を、利用者 (FX の手動トレーダー) とシステムの AI 達が読む学びとして日本語でまとめる。\n"
+         "試した組み合わせ {n}個 (偶然でも数個は良く見える。候補は本番の見張りで確かめるまで採用しない)。\n\n結果 (良い順):\n{best}\n\n悪かったもの:\n{worst}\n\n"
+         "論文の要点:\n{papers}\n\n"
+         'JSON だけを返す: {{"効いたこと": ["", ...最大4], "効かなかったこと": ["", ...最大4], "テクニカル分析の使い方の学び": ["", ...最大4], '
+         '"次の週末に試すこと": ["", ...最大4], "一言": "40字以内"}}')
+
+
+def summarize(res: pd.DataFrame, papers: pd.DataFrame, n_tried: int, dry=False) -> dict:
+    ok = res.dropna(subset=["R"]).sort_values("R", ascending=False)
+    f = lambda x: "\n".join(f"- {r.key}: {r.R:+.3f}R 作る {r.build} 確かめ {r.check} t {r.t_check} 適当 {r.random_R} 年{r.n_year}回 {'★候補' if r.candidate else ''}" for r in x.itertuples()) or "なし"
+    pt = "\n".join(f"- {r.title[:70]}: {r.point[:140]}" for r in papers.itertuples()) if len(papers) else "今回は無し"
+    prompt = LEARN.format(n=n_tried, best=f(ok.head(10)), worst=f(ok.tail(5)), papers=pt)
+    if dry:
+        print(prompt[:1200]); return {}
+    from .org import gem, groq
+    r = gem.call("週末のまとめ", prompt, quiet=True) or groq.call("週末のまとめ", prompt)
+    return r if isinstance(r, dict) else {}
+
+
+def write_report(now, res, papers, learn, n_total, n_cand_total):
+    L = [f"# 週末の研究所 ({(now + pd.Timedelta(hours=9)):%Y-%m-%d %H:%M} 日本時間)", "",
+         "土日の余った力で、システムの AI 達が論文を読み・作戦を探し・23年で確かめた結果 (fxpred/weekend_lab.py)。通知・売買の決まりは変えていない。",
+         f"今回試した組み合わせ {len(res)}個・これまでの合計 {n_total}個 (候補 {n_cand_total}個)。たくさん試すほど偶然の候補が混ざるので、候補は本番の見張りで確かめてから採用する", ""]
+    if learn:
+        for k in ("効いたこと", "効かなかったこと", "テクニカル分析の使い方の学び", "次の週末に試すこと"):
+            v = learn.get(k) or []
+            if v:
+                L += [f"## {k}", ""] + [f"- {x}" for x in v if isinstance(x, str)] + [""]
+    ok = res.dropna(subset=["R"]).sort_values("R", ascending=False)
+    L += ["## 今回の結果 (1回の平均R・手数料+滑り込み)", "", "| 組み合わせ | 提案 | 年回数 | 平均R | 作る | 確かめ | t値 | 適当に入る | 1日のR | 候補 |", "|---|---|---|---|---|---|---|---|---|---|"]
+    for r in ok.itertuples():
+        L.append(f"| {r.key} | {r.by} | {r.n_year} | {r.R:+.3f} | {r.build} | {r.check} | {r.t_check} | {r.random_R} | {r.day_R} | {'★' if r.candidate else ''} |")
+    if len(papers):
+        L += ["", "## 読んだ論文", ""] + [f"- [{r.title}](https://arxiv.org/abs/{r.id}) ({r.published}): {r.point} 使い道: {r.use}" for r in papers.itertuples()]
+    os.makedirs(os.path.dirname(REPORT), exist_ok=True)
+    open(REPORT, "w").write("\n".join(L) + "\n")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--trials", type=int, default=60)
+    ap.add_argument("--papers", type=int, default=12)
+    ap.add_argument("--dry", action="store_true")
+    a = ap.parse_args()
+    now = pd.Timestamp.now(tz="UTC")
+    from . import m1data, zoo
+    m1 = m1data.load()
+    miss = zoo.missing_days()
+    cache = {}
+    d5, f5 = _bars(m1, "5min"); cache["5min"] = (d5, f5)
+    fams = sorted(f5)
+    menu = _menu_text(fams)
+    papers = read_papers(a.papers, menu, dry=a.dry)
+    tried = pd.read_csv(TRIALS) if os.path.exists(TRIALS) else pd.DataFrame(columns=["key", "R"])
+    tried_keys = set(tried.key) if len(tried) else set()
+    allp = pd.read_csv(PAPERS) if os.path.exists(PAPERS) else papers
+    combos = propose(a.trials // 2, fams, allp, tried, dry=a.dry)
+    # 論文が示した確かめる形も入れる
+    for r in papers.itertuples() if len(papers) else []:
+        try:
+            for c in json.loads(r.tests or "[]")[:2]:
+                if isinstance(c, dict) and c.get("種類") in fams and c.get("時間足") in TFS and c.get("時間帯") in WINDOWS and c.get("絞り込み") in FLT and c.get("決済") in EXITS:
+                    combos.append({**c, "by": "論文", "理由": r.title[:40]})
+        except Exception:
+            pass
+    combos = [c for c in combos if _key(c) not in tried_keys]
+    combos += systematic(max(a.trials - len(combos), 0), fams, tried_keys | {_key(c) for c in combos}, np.random.default_rng(int(now.timestamp()) % 100000))
+    seen, todo = set(), []
+    for c in combos:
+        if _key(c) not in seen:
+            seen.add(_key(c)); todo.append(c)
+    todo = todo[:a.trials]
+    print(f"(作戦) 確かめる組み合わせ {len(todo)}個 (AI {sum(c['by'] == 'AI' for c in todo)}・論文 {sum(c['by'] == '論文' for c in todo)}・機械 {sum(c['by'] == '機械' for c in todo)})", flush=True)
+    rows = []
+    for k, c in enumerate(todo):
+        t0 = time.time()
+        try:
+            st = evaluate(c, cache, m1, miss)
+        except Exception as e:
+            st = {"note": f"エラー {type(e).__name__}: {str(e)[:80]}"}
+        row = {"time_utc": f"{now:%Y-%m-%d %H:%M}", "key": _key(c), "by": c.get("by", ""), "reason": str(c.get("理由", ""))[:60], **(st or {"note": "作れない"})}
+        rows.append(row)
+        print(f"[{k + 1}/{len(todo)}] {row['key']}: {row.get('R', row.get('note'))} {'★' if row.get('candidate') else ''} ({time.time() - t0:.0f}s)", flush=True)
+    res = pd.DataFrame(rows)
+    for col in ("R", "build", "check", "t_check", "random_R", "n_year", "day_R", "candidate"):
+        if col not in res:
+            res[col] = np.nan
+    if a.dry:
+        print(res.head(20).to_string()); return
+    from . import jlog
+    jlog.append(TRIALS, res) if os.path.exists(TRIALS) else res.to_csv(TRIALS, index=False)
+    allt = pd.read_csv(TRIALS)
+    learn = summarize(res, papers, len(allt), dry=a.dry)
+    write_report(now, res, papers, learn, len(allt), int(allt.candidate.fillna(False).astype(bool).sum()))
+    nr = {"time_utc": f"{now:%Y-%m-%d %H:%M}", "trials": len(res), "candidates": int(res.candidate.fillna(False).astype(bool).sum()),
+          "papers": len(papers), "learn": json.dumps(learn, ensure_ascii=False)[:3000]}
+    pd.DataFrame([nr]).to_csv(NOTES, mode="a", header=not os.path.exists(NOTES), index=False)
+    from . import notify
+    best = res.dropna(subset=["R"]).sort_values("R", ascending=False).head(5)
+    body = [f"試した組み合わせ {len(res)}個・候補 {nr['candidates']}個・読んだ論文 {len(papers)}本 (これまでの合計 {len(allt)}個)"]
+    body += [f"{'★' if r.candidate else '・'} {r.key}: {r.R:+.3f}R (作る {r.build} / 確かめ {r.check})" for r in best.itertuples()]
+    if learn.get("一言"):
+        body.append(f"💡 {learn['一言']}")
+    body.append("候補は本番の見張りで確かめるまで通知に使わない。詳細: reports/weekend_lab.md")
+    notify.send("🧪 週末の研究所の結果", "\n".join(body), color=3447003)
+
+
+if __name__ == "__main__":
+    main()

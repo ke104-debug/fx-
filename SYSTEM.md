@@ -23,6 +23,7 @@ GitHub (リポジトリ `ke104-debug/fx-`、公開) の Actions で自動運用�
 |---|---|---|
 | `fx-quick.yml` | 5分ごと (3,8,13…分) | `python -m fxpred.quick`: 1分足で急変検知 (時間外も)、保有中の決済判定、下値・上値で5分足の反発を確認したら AI の詳しい分析 → 通知 |
 | `fx-auto.yml` | 毎時17・47分、土曜10:17 | `python -m fxpred auto`: 毎時の分析 (相場状態・担当AI・作戦シグナル)、平日10時台に朝の予想・振り返り、土曜に週次 (月初は月次) の見直し |
+| `weekend-lab.yml` | 土日 11:13・17:13・23:13 (日本時間)・Claude から起動 | `python -m fxpred.weekend_lab`: 週末の研究所。論文を読む → 作戦の提案 → 23年で確かめる → 学びのまとめ (reports/weekend_lab.md)。通知・売買の決まりは変えない |
 | `duka-download.yml` | 手動 | Dukascopy の1時間足 (2004〜2024) を `data-duka` ブランチに取得 |
 | `fx-validate.yml` | 取得が終わるたび | データ不足なら取得を再起動。そろえば20年検証 (`validate_all`) → 研究 (`research --apply`) |
 | `research.yml` | 手動 | 研究だけを実行 |
