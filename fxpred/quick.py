@@ -300,6 +300,11 @@ def run(dry=False):
         out += open5_live.check(st, now, c, dry=dry)
     except Exception as e:
         print("(組織E) 5分足の見張りのエラー:", e)
+    try:   # 組織F (候補): 五十日の仲値の後に売る。通知しない見張り (記録だけ。2026-12-05 利用者の承認)
+        from . import gotobi_live
+        out += gotobi_live.check(st, now, bars, dry=dry)
+    except Exception as e:
+        print("(組織F) 五十日の見張りのエラー:", e)
     try:   # 持ち中の危ない場面をすぐ知らせる (すぐ利確・決済か、持ち続けるかを23年の結果つきで)
         from . import exit_alert
         for m_ in exit_alert.check(st, now):
