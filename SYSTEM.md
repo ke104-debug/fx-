@@ -23,7 +23,7 @@ GitHub (リポジトリ `ke104-debug/fx-`、公開) の Actions で自動運用�
 |---|---|---|
 | `fx-quick.yml` | 5分ごと (3,8,13…分) | `python -m fxpred.quick`: 1分足で急変検知 (時間外も)、保有中の決済判定、下値・上値で5分足の反発を確認したら AI の詳しい分析 → 通知 |
 | `fx-auto.yml` | 毎時17・47分、土曜10:17 | `python -m fxpred auto`: 毎時の分析 (相場状態・担当AI・作戦シグナル)、平日10時台に朝の予想・振り返り、土曜に週次 (月初は月次) の見直し |
-| `weekend-lab.yml` | 土日 2時間ごと (日本時間 土曜 10:13〜月曜 02:13)・Claude から起動 | `python -m fxpred.weekend_lab`: 週末の研究所。論文を読む → 作戦の提案 → 23年で確かめる → 有望なものを深く確かめる (手数料2倍・遅れ・偽物の相場) → 時刻で決まる取引 (仲値・月末のロンドン16時、journal/weekend_events.csv) → 研究の点検 (Gemini の上位モデル・Groq の最大モデルが試し方の漏れを指摘、journal/lab_review.csv) → 学びのまとめ (reports/weekend_lab.md)。Discord は日曜の最後の回だけ。通知・売買の決まりは変えない |
+| `weekend-lab.yml` | 土日 2時間ごと (日本時間 土曜 10:13〜月曜 02:13)・Claude から起動 | `python -m fxpred.weekend_lab`: 週末の研究所。論文・記事を読む (arXiv・OpenAlex・RSS、config/lab_sources.json。メニューに無い考えは journal/lab_ideas.csv) → 作戦の提案 → 23年で確かめる → 有望なものを深く確かめる (手数料2倍・遅れ・偽物の相場) → 時刻で決まる取引 (仲値・月末のロンドン16時、journal/weekend_events.csv) → テクニカル分析の使い方 (fxpred/ta_usage.py、journal/ta_usage.csv) → 研究の点検 (Gemini の上位モデル・Groq の最大モデルが試し方の漏れを指摘、journal/lab_review.csv) → 学びのまとめ (reports/weekend_lab.md)。Discord は日曜の最後の回だけ。通知・売買の決まりは変えない |
 | `duka-download.yml` | 手動 | Dukascopy の1時間足 (2004〜2024) を `data-duka` ブランチに取得 |
 | `fx-validate.yml` | 取得が終わるたび | データ不足なら取得を再起動。そろえば20年検証 (`validate_all`) → 研究 (`research --apply`) |
 | `research.yml` | 手動 | 研究だけを実行 |
@@ -52,6 +52,7 @@ Claude のセッション内の進み具合の通知は `discord-notify` コマ�
 - 組織C (fxpred/macd_live.py、2026-12-04〜): 15分足の MACD ヒストグラムの0越え × 環境 (MC 組織Aの流れ / MC4 4時間足の一目)。1日3通の目標のため。1日 -3R で全作戦を止める (org/money.day_stop)
 - 組織D (fxpred/breakout_live.py、2026-12-04〜): もみ合い放れ。1時間足 ADX20未満 (トレンドが弱い) × 上の足の向き (4時間足の一目・流れ) × 15分足の放れ (転換線・20本高値・雲)。23年 +0.12〜0.13R。強い時は押し目 (未採用の候補 +0.122R)
 - 組織E 候補 (fxpred/open5_live.py、2026-12-05〜・**通知しない見張り**): 5分足の転換ライン × ロンドン 7-10時 / NY 8-11時 (現地時刻)。23年 +0.135R・1日約1回 (reports/short_org.md)。利用者の目的『短い足で何度も取引して利益』の最初の候補。本番の記録を見て通知するか決める
+- 組織F 候補 (fxpred/gotobi_live.py、2026-12-05〜・**通知しない見張り**): 五十日 (5・10・15・20・25日と月末。休みなら前の営業日、祝日は config/jp_holidays.json を毎年末に足す) の 9:55 に売り 11:00 に手じまい。23年 +2.81pips/回 (t 5.6・2022年以降 +3.97)。週末の研究所の時刻で決まる取引で発見。本番の記録を見て通知するか決める
 - TradingAgents の仕組み (2026-12-04〜): 教訓のメモリー (org/lessons.py → journal/lessons.csv)・送る前の検討 (org/council.py: プレモーテム・ロットの3つの視点、上限 config/risk.json)・読めない出力は REVIEW (journal/ai_review.csv)・AI の使い分けと 429 のやり直し (config/ai.json)・設定ミスは起動時に止める (config_check.py)。向きを決めるルールは変えていない
 - 指標の発表直後の速報 (fxpred/release.py、2026-12-03〜): 🟠/🔴 の発表の約40秒後に値動きで速報。結果の数字は約15分後のレポート
 - テクニカルの使い方 (reports/technical_study.md、2026-12-03): 上の足で向き・15分足で反転の確定 (転換ライン抜け・一目の転換線の上抜け) が強い。売られすぎで入る形・全部そろってから入る形は弱い

@@ -1,0 +1,7 @@
+{"note": "週末の研究所が読む無料の情報源 (2026-12-05 利用者『システムに web から様々な情報を拾わせて、その中身を研究させる』)。鍵の要らない公開の API と RSS だけ。有料の検索 API は使わない",
+ "openalex": ["foreign exchange technical trading rules profitability", "currency intraday seasonality returns", "exchange rate order flow intraday",
+              "foreign exchange fixing price pressure", "stop-loss take-profit orders currency", "yen exchange rate intraday", "currency momentum time series",
+              "technical analysis moving average foreign exchange", "foreign exchange market microstructure liquidity hours", "carry trade crash risk yen"],
+ "rss": {"Quantpedia": "https://quantpedia.com/feed/", "Alpha Architect": "https://alphaarchitect.com/feed/", "Robot Wealth": "https://robotwealth.com/feed/",
+         "BIS の研究": "https://www.bis.org/doclist/wppubls.rss", "NY連銀 Liberty Street": "https://libertystreeteconomics.newyorkfed.org/feed/",
+         "FRB FEDS": "https://www.federalreserve.gov/feeds/feds.xml"}}

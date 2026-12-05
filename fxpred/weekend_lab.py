@@ -77,21 +77,95 @@ def fetch_papers(per_query=15) -> list[dict]:
     return uniq
 
 
-READ = ("FX (為替) の研究者の助手。次の論文の要旨を読み、日本語で答える。要旨に書かれていないことは推測しない。\n\n"
+SOURCES = J("config", "lab_sources.json")
+IDEAS = J("journal", "lab_ideas.csv")       # メニューに無い考え。Claude が利用者に頼まれた時に、計算できる形にして試す
+
+
+def _get(url, timeout=30) -> bytes:
+    return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "fxpred-weekend-lab"}), timeout=timeout).read()
+
+
+def fetch_openalex(queries, per_query=8) -> list[dict]:
+    """OpenAlex (無料・鍵なしの学術論文の目録。学術誌の論文も入る)。要旨がある論文だけ"""
+    out = []
+    for q in queries:
+        url = "https://api.openalex.org/works?" + urllib.parse.urlencode(
+            {"search": q, "per-page": per_query, "filter": "has_abstract:true,from_publication_date:1995-01-01",
+             "select": "id,title,publication_year,abstract_inverted_index,primary_location,cited_by_count"})
+        try:
+            for w in json.loads(_get(url)).get("results", []):
+                inv = w.get("abstract_inverted_index") or {}
+                pos = sorted((i, word) for word, ii in inv.items() for i in ii)
+                ab = " ".join(word for _, word in pos)
+                src = ((w.get("primary_location") or {}).get("source") or {}).get("display_name") or ""
+                out.append({"id": w["id"].split("/")[-1], "title": " ".join((w.get("title") or "").split()), "summary": ab[:1800],
+                            "published": str(w.get("publication_year", "")), "query": q, "source": f"OpenAlex ({src[:40]}・引用{w.get('cited_by_count', 0)})",
+                            "url": w["id"]})
+        except Exception as ex:
+            print("(OpenAlex) 取得できず:", q, type(ex).__name__, ex)
+        time.sleep(1)
+    return out
+
+
+def fetch_rss(feeds: dict, per_feed=10) -> list[dict]:
+    """研究者・実務家のブログや中央銀行の研究の RSS。題と概要だけ (本文は読まない)"""
+    out = []
+    for name, url in feeds.items():
+        try:
+            root = ET.fromstring(_get(url))
+            items = root.findall(".//item")
+            atom = "{http://www.w3.org/2005/Atom}"
+            items = items or root.findall(f".//{atom}entry")
+            for it in items[:per_feed]:
+                t = it.findtext("title") or it.findtext(f"{atom}title") or ""
+                link = it.findtext("link") or ((it.find(f"{atom}link") is not None and it.find(f"{atom}link").get("href")) or "")
+                desc = it.findtext("description") or it.findtext(f"{atom}summary") or it.findtext(f"{atom}content") or ""
+                desc = re.sub(r"<[^>]+>", " ", desc)
+                date = it.findtext("pubDate") or it.findtext(f"{atom}updated") or ""
+                if link:
+                    out.append({"id": link.strip(), "title": " ".join(t.split()), "summary": " ".join(desc.split())[:1800],
+                                "published": date[:16], "query": "", "source": name, "url": link.strip()})
+        except Exception as ex:
+            print("(RSS) 取得できず:", name, type(ex).__name__, ex)
+    return out
+
+
+def fetch_sources() -> list[dict]:
+    """arXiv・OpenAlex・RSS をまとめ、情報源ごとに交互に並べる (1つの情報源に偏らない)"""
+    try:
+        cfg = json.load(open(SOURCES))
+    except Exception:
+        cfg = {}
+    groups = {"arXiv": [{**p, "source": "arXiv", "url": f"https://arxiv.org/abs/{p['id']}"} for p in fetch_papers()],
+              "OpenAlex": fetch_openalex(cfg.get("openalex", [])), "RSS": fetch_rss(cfg.get("rss", {}))}
+    for k, v in groups.items():
+        print(f"(情報集め) {k}: {len(v)}件")
+    out, i = [], 0
+    while any(i < len(v) for v in groups.values()):
+        out += [v[i] for v in groups.values() if i < len(v)]
+        i += 1
+    return out
+
+
+READ = ("FX (為替) の研究者の助手。次の論文・記事の要旨を読み、日本語で答える。要旨に書かれていないことは推測しない。\n"
+        "情報源: {source}\n\n"
         "題: {title}\n要旨: {summary}\n\n"
         "この仕組みで確かめられるのは、次のメニューの組み合わせだけ: 作戦の種類 {fams} / 時間足 {tfs} / 時間帯 {wins} / 流れの絞り込み {flts} / 決済 {exits}\n"
+        "メニューに無くても、ドル円の値動き (1分足) だけで計算できる考えがあれば『メニューに無い考え』に書く (計算の仕方を具体的に)。"
+        "テクニカル指標の使い方 (合図として・絞り込みとして・決済として など) についての知見があれば『テクニカル分析の使い方』に書く。\n"
         'JSON だけを返す: {{"要点": "2〜3文", "FXでの使い道": "1〜2文", "関係の深さ": 0〜3 の整数 (0=FXの売買と無関係), '
-        '"確かめる形": [{{"種類": "", "時間足": "", "時間帯": "", "絞り込み": "", "決済": ""}}] (メニューに無い時は空), "注意": "1文 (データの期間・コストなど)"}}')
+        '"確かめる形": [{{"種類": "", "時間足": "", "時間帯": "", "絞り込み": "", "決済": ""}}] (メニューに無い時は空), '
+        '"メニューに無い考え": [{{"名前": "", "計算の仕方": ""}}] (無ければ空), "テクニカル分析の使い方": "1文 (無ければ空)", "注意": "1文 (データの期間・コストなど)"}}')
 
 
 def read_papers(n: int, menu: dict, dry=False) -> pd.DataFrame:
     done = set(pd.read_csv(PAPERS, dtype=str).id) if os.path.exists(PAPERS) else set()
-    new = [p for p in fetch_papers() if p["id"] not in done][:n]
-    print(f"(論文) 新しい要旨 {len(new)}件を読む")
+    new = [p for p in fetch_sources() if p["id"] not in done][:n]
+    print(f"(論文・記事) 新しい要旨 {len(new)}件を読む")
     from .org import groq
     rows = []
     for k, p in enumerate(new):
-        prompt = READ.format(title=p["title"], summary=p["summary"], **menu)
+        prompt = READ.format(title=p["title"], summary=p["summary"], source=p.get("source", "arXiv"), **menu)
         if dry:
             print(prompt[:400]); continue
         if k:
@@ -104,10 +178,21 @@ def read_papers(n: int, menu: dict, dry=False) -> pd.DataFrame:
             continue
         rows.append({"id": p["id"], "title": p["title"], "published": p["published"], "query": p["query"], "point": r.get("要点", "")[:400],
                      "use": str(r.get("FXでの使い道", ""))[:300], "relevance": r.get("関係の深さ", ""), "tests": json.dumps(r.get("確かめる形", []), ensure_ascii=False)[:600],
-                     "caution": str(r.get("注意", ""))[:200], "read_utc": f"{pd.Timestamp.now(tz='UTC'):%Y-%m-%d %H:%M}"})
+                     "caution": str(r.get("注意", ""))[:200], "read_utc": f"{pd.Timestamp.now(tz='UTC'):%Y-%m-%d %H:%M}",
+                     "source": p.get("source", "arXiv"), "url": p.get("url", ""), "ta_use": str(r.get("テクニカル分析の使い方", "") or "")[:300]})
+        ideas = [x for x in (r.get("メニューに無い考え") or []) if isinstance(x, dict) and x.get("名前")]
+        try:
+            rel = int(r.get("関係の深さ", 0) or 0)
+        except Exception:
+            rel = 0
+        if ideas and rel >= 2:
+            from . import jlog
+            jlog.append(IDEAS, [{"time_utc": rows[-1]["read_utc"], "name": str(x["名前"])[:80], "how": str(x.get("計算の仕方", ""))[:400],
+                                 "from": p["title"][:120], "url": p.get("url", ""), "by": "論文・記事", "status": "未実装"} for x in ideas[:3]])
     d = pd.DataFrame(rows)
     if len(d) and not dry:
-        d.to_csv(PAPERS, mode="a", header=not os.path.exists(PAPERS), index=False)
+        from . import jlog
+        jlog.append(PAPERS, d)          # 列が増えても崩れないように
     return d
 
 
@@ -517,6 +602,8 @@ REVIEW_P = ("あなたはクオンツ運用の研究責任者 (審査役)。下�
             "試しているメニュー:\n種類 {fams}\n時間足 {tfs}\n時間帯 {wins}\n絞り込み {flts}\n決済 {exits}\n\n"
             "確かめ方: {method}\n\n要素ごとの集計 (年30回以上。平均R / 両期間プラスの割合 / 数):\n{agg}\n\n"
             "深く確かめた結果:\n{deep}\n\n時刻で決まる取引 (仲値・ロンドンフィックス。pips):\n{events}\n\n"
+            "テクニカル指標の使い方 (今ある作戦の合図を指標の状態で分けた結果。差は作戦全体との差):\n{ta}\n\n"
+            "論文・記事から集めた、メニューに無い考え (未実装):\n{ideas}\n\n"
             "Claude が文献で調べたこと:\n{lit}\n\n"
             "答えること: (1) まだ試していないが、文献や市場の仕組みから試す価値が高い作戦 (このメニューにない型も可。どう計算するか具体的に)、"
             "(2) 試し方の弱点 (先読み・過剰な調整・比べる相手の不公平・手数料の甘さ など。具体的に)、(3) 結果の読み方で気をつけること、"
@@ -552,15 +639,21 @@ def _top_model_gemini() -> str | None:
         return None
 
 
-def review(allt: pd.DataFrame, fams, events: pd.DataFrame | None, now, dry=False) -> list[dict]:
+def review(allt: pd.DataFrame, fams, events: pd.DataFrame | None, now, dry=False, tau=None) -> list[dict]:
     """Gemini の上位モデルと Groq の一番大きいモデルの2つに、それぞれ点検させる (見方が偏らないように)"""
     ag = aggregate(allt)
     agt = "\n".join(f"- {r.要素} {r.値}: {r.平均R:+.3f}R / {r.両期間プラス:.0%} / {r.数}" for r in ag.itertuples()) if len(ag) else "まだ少ない"
-    dp = pd.read_csv(DEEP).tail(20) if os.path.exists(DEEP) else pd.DataFrame()
+    dp = pd.read_csv(DEEP).tail(10) if os.path.exists(DEEP) else pd.DataFrame()
     dpt = "\n".join(f"- {r.key}: 平均 {r.R} 手数料2倍 {r.cost2_R} 1本遅れ {r.delay_R} 偽物 {r.fake_R} 強い {r.strong}" for r in dp.itertuples()) if len(dp) else "まだ無い"
     evt = "\n".join(f"- {r['作戦']} [{r['日']}]: {r['回数']}回 {r['平均pips']:+.2f} (作る {r['作る']} / 確かめ {r['確かめ']} / 2022- {r['2022-']}) t {r['t値(確かめ)']}"
-                     for _, r in events.iterrows()) if events is not None and len(events) else "まだ無い"
-    prompt = REVIEW_P.format(n=len(allt), method=METHOD, agg=agt[:4000], deep=dpt[:2500], events=evt[:2500], lit=LIT, **_menu_text(fams))
+                     for _, r in events[~events["日"].str.endswith("以外の平日")].iterrows()) if events is not None and len(events) else "まだ無い"
+    from . import ta_usage
+    tat = ta_usage.prompt_text(tau, 15)          # Groq の1分あたりの上限に収まるように短く
+    try:
+        idd = pd.read_csv(IDEAS); ideas = "\n".join(f"- {r.name}: {str(r.how)[:150]}" for r in idd[idd.status == "未実装"].tail(15).itertuples()) or "まだ無い"
+    except Exception:
+        ideas = "まだ無い"
+    prompt = REVIEW_P.format(n=len(allt), method=METHOD, agg=agt[:4000], deep=dpt[:2500], events=evt[:2500], lit=LIT, ta=tat[:3000], ideas=ideas[:2000], **_menu_text(fams))
     if dry:
         print(prompt[:2500]); return []
     from .org import gem, groq
@@ -581,6 +674,14 @@ def review(allt: pd.DataFrame, fams, events: pd.DataFrame | None, now, dry=False
     r2 = groq.call("研究の点検", prompt)
     if isinstance(r2, dict):
         out.append({"who": "Groq (一番大きいモデル)", **r2})
+    try:
+        from . import jlog
+        q = [{"time_utc": f"{now:%Y-%m-%d %H:%M}", "name": str(x.get("名前", ""))[:80], "how": str(x.get("計算の仕方", ""))[:400], "from": str(x.get("根拠", ""))[:200],
+              "url": "", "by": f"研究の点検 {o['who']}", "status": "未実装"} for o in out for x in (o.get("足りない作戦") or []) if isinstance(x, dict) and x.get("名前")]
+        if q:
+            jlog.append(IDEAS, q)
+    except Exception as e:
+        print("(考えの記録) エラー:", e)
     if out:
         rows = [{"time_utc": f"{now:%Y-%m-%d %H:%M}", "who": o["who"], "review": json.dumps({k: v for k, v in o.items() if k != "who"}, ensure_ascii=False)} for o in out]
         pd.DataFrame(rows).to_csv(REVIEW, mode="a", header=not os.path.exists(REVIEW), index=False)
@@ -638,6 +739,12 @@ def summarize(res: pd.DataFrame, papers: pd.DataFrame, allt: pd.DataFrame, dry=F
     agt = "\n".join(f"- {r.要素} {r.値}: {r.平均R:+.3f}R / {r.両期間プラス:.0%} / {r.数}" for r in ag.itertuples()) if len(ag) else "まだ少ない"
     rel = papers[pd.to_numeric(papers.get("relevance", pd.Series(dtype=float)), errors="coerce") >= 2] if len(papers) else papers
     pt = "\n".join(f"- {r.title[:70]}: {r.point[:140]}" for r in rel.itertuples()) if len(rel) else "今回は無し"
+    try:
+        from . import ta_usage
+        tp = os.path.join(ROOT, "journal", "ta_usage.csv")
+        pt += "\n\nテクニカル指標の使い方の結果 (作戦全体との差):\n" + ta_usage.prompt_text(pd.read_csv(tp) if os.path.exists(tp) else None, 15)
+    except Exception:
+        pass
     prompt = LEARN.format(n=len(allt), agg=agt[:3500], best=f(ok.head(10)), worst=f(ok.tail(5)), papers=pt)
     if dry:
         print(prompt[:1500]); return {}
@@ -646,7 +753,7 @@ def summarize(res: pd.DataFrame, papers: pd.DataFrame, allt: pd.DataFrame, dry=F
     return r if isinstance(r, dict) else {}
 
 
-def write_report(now, res, papers, learn, n_total, n_cand_total, events=None):
+def write_report(now, res, papers, learn, n_total, n_cand_total, events=None, tau=None):
     L = [f"# 週末の研究所 ({(now + pd.Timedelta(hours=9)):%Y-%m-%d %H:%M} 日本時間)", "",
          "土日の余った力で、システムの AI 達が論文を読み・作戦を探し・23年で確かめた結果 (fxpred/weekend_lab.py)。通知・売買の決まりは変えていない。",
          f"今回試した組み合わせ {len(res)}個・これまでの合計 {n_total}個 (候補 {n_cand_total}個)。たくさん試すほど偶然の候補が混ざるので、候補は本番の見張りで確かめてから採用する", ""]
@@ -676,6 +783,18 @@ def write_report(now, res, papers, learn, n_total, n_cand_total, events=None):
               "| 作戦 | 日 | 回数 | 平均pips | 作る | 確かめ | t値 | 2022- | プラスの年 | 手数料2倍 | ばらつき | 有望 |", "|---|---|---|---|---|---|---|---|---|---|---|---|"]
         L += [f"| {r['作戦']} | {r['日']} | {r['回数']} | {r['平均pips']:+.2f} | {r['作る']} | {r['確かめ']} | {r['t値(確かめ)']} | {r['2022-']} | {r['プラスの年']} | "
               f"{r['手数料2倍']} | {r.get('ばらつき', '')} | {'◎' if str(r['有望']) == 'True' else ''} |" for _, r in events.iterrows()]
+    try:
+        from . import ta_usage
+        L += ta_usage.report_lines(tau)
+    except Exception as e:
+        print("(テクニカル分析の使い方の表) エラー:", e)
+    if os.path.exists(IDEAS):
+        idd = pd.read_csv(IDEAS)
+        op = idd[idd.status == "未実装"].tail(15)
+        if len(op):
+            L += ["", f"## メニューに無い考え (論文・記事・点検から。未実装 {int((idd.status == '未実装').sum())}件。Claude が計算できる形にして試す)", ""]
+            L += [f"- {r.name}: {str(r.how).replace('|', '／')} ([出典]({r.url}))" if isinstance(r.url, str) and r.url else f"- {r.name}: {str(r.how).replace('|', '／')} ({r.by})"
+                  for r in op.itertuples()]
     if os.path.exists(REVIEW):
         rv = pd.read_csv(REVIEW)
         last = rv[rv.time_utc == rv.time_utc.iloc[-1]]
@@ -707,7 +826,7 @@ def write_report(now, res, papers, learn, n_total, n_cand_total, events=None):
         print("(集計) エラー:", e)
     if len(papers):
         rel = papers[pd.to_numeric(papers["relevance"], errors="coerce") >= 1] if "relevance" in papers else papers
-        L += ["", f"## 読んだ論文 (関係のあるもの {len(rel)}本 / 読んだ {len(papers)}本)", ""] + [f"- [{r.title}](https://arxiv.org/abs/{r.id}) ({r.published}): {r.point} 使い道: {r.use}" for r in rel.itertuples()]
+        L += ["", f"## 読んだ論文・記事 (関係のあるもの {len(rel)}本 / 読んだ {len(papers)}本)", ""] + [f"- [{r.title}]({r.url if isinstance(getattr(r, 'url', None), str) and r.url else f'https://arxiv.org/abs/{r.id}'}) ({getattr(r, 'source', 'arXiv') if isinstance(getattr(r, 'source', None), str) else 'arXiv'}・{r.published}): {r.point} 使い道: {r.use}" for r in rel.itertuples()]
     os.makedirs(os.path.dirname(REPORT), exist_ok=True)
     open(REPORT, "w").write("\n".join(L) + "\n")
 
@@ -792,13 +911,27 @@ def main():
             print("(時刻で決まる取引) 計算し直した:\n" + events.to_string(), flush=True)
         except Exception as e:
             print("(時刻で決まる取引) エラー:", e)
+    # テクニカル分析の使い方 (今ある作戦の合図を指標の状態で分ける)。版が変わった時だけ計算する
+    from . import ta_usage
+    TAU = J("journal", "ta_usage.csv")
+    tau = pd.read_csv(TAU) if os.path.exists(TAU) else None
+    if tau is None or "ver" not in tau or int(tau.ver.max()) != ta_usage.VER:
+        try:
+            for tf in ("15min", "5min"):
+                if tf not in cache:
+                    cache[tf] = _bars(m1, tf)
+            tau = ta_usage.study(cache, miss)
+            tau.to_csv(TAU, index=False)
+            print("(テクニカル分析の使い方) 計算し直した:", len(tau), "通り", flush=True)
+        except Exception as e:
+            print("(テクニカル分析の使い方) エラー:", e)
     learn = summarize(res, papers, allt, dry=a.dry)
     # 研究の点検: 1つの週末に1回 (土曜の最初の回か、Claude が起動した回)。上位モデルの枠は少ないので毎回は呼ばない
     reviews = []
     rv_done = os.path.exists(REVIEW) and (pd.to_datetime(pd.read_csv(REVIEW).time_utc, utc=True) >= now - pd.Timedelta(hours=36)).any()
     if a.notify or a.review or not rv_done:
         try:
-            reviews = review(allt, fams, events, now)
+            reviews = review(allt, fams, events, now, tau=tau)
         except Exception as e:
             print("(研究の点検) エラー:", e)
     write_report(now, res, papers, learn, len(allt), int(allt.candidate.fillna(False).astype(bool).sum()), events=events)
