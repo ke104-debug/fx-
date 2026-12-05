@@ -141,9 +141,145 @@ def _bars(m1, tf):
         # 一目の転換線を抜ける (組織D の確認に使う形)
         tk = (hi.rolling(9).max() + lo.rolling(9).min()) / 2
         fams["転換線を抜ける"] = np.where((c > tk) & (c.shift(1) <= tk.shift(1)), 1, np.where((c < tk) & (c.shift(1) >= tk.shift(1)), -1, 0))
+        fams.update(_research_fams(d, tf))
     finally:
         ft.PER_DAY = old
     return d, fams
+
+
+def _research_fams(d, tf) -> dict:
+    """2026-12-05 Claude の文献調査で足した型 (reports/weekend_lab.md『調べた研究』)。どれも、その足が閉じた時点までの値だけを使う
+    - 大台 (00・50銭) を抜ける / 大台で跳ね返る: Osler (NY連銀 SR125/SR150)。損切りの注文は大台のすぐ外に集まり抜けると加速、
+      利確の注文は大台ちょうどに集まり跳ね返りやすい
+    - 始まりの30分の勢い: Gao ほか (2018) の『最初の30分が最後の30分を予想する』を FX の各市場の始まりに当てる
+    - 東京の値幅をロンドンで抜ける (5分足): zoo では 15分足・1時間足だけだった。文献では手数料に負けやすいとされる"""
+    c, hi, lo = d.Close.values, d.High.values, d.Low.values
+    pc = np.r_[np.nan, c[:-1]]
+    out = {}
+    for step, nm in ((1.0, "大台00"), (0.5, "大台00・50")):
+        lv_up = np.floor(pc / step) * step + step          # 前の終値より上の、一番近い大台
+        lv_dn = np.ceil(pc / step) * step - step           # 前の終値より下の、一番近い大台
+        brk_u = c > lv_up + 0.03; brk_d = c < lv_dn - 0.03   # 3銭より外で閉じたら『抜けた』(損切りの注文が出た後)
+        out[f"{nm}を抜ける"] = np.where(brk_u, 1, np.where(brk_d, -1, 0))
+        rej_u = (hi >= lv_up - 0.02) & (c < lv_up - 0.05)    # 大台まで上がって、5銭以上下で閉じた
+        rej_d = (lo <= lv_dn + 0.02) & (c > lv_dn + 0.05)
+        out[f"{nm}で跳ね返る"] = np.where(rej_u & ~rej_d, -1, np.where(rej_d & ~rej_u, 1, 0))
+    bar = d.index[1] - d.index[0]
+    if bar <= pd.Timedelta("15min"):
+        tclose = d.index + bar
+        sig = np.zeros(len(d), int)
+        for tz, h0 in (("Asia/Tokyo", 9), ("Europe/London", 8), ("America/New_York", 8)):
+            x = tclose.tz_convert(tz)
+            at30 = np.asarray((x.hour == h0) & (x.minute == 30) & (x.weekday < 5))
+            at0 = np.asarray((x.hour == h0) & (x.minute == 0) & (x.weekday < 5))
+            # 始まり (h0:00 に閉じた足の終値) からの30分の動き
+            ref = pd.Series(np.where(at0, c, np.nan), index=d.index).ffill(limit=int(pd.Timedelta("31min") / bar)).values
+            mv = c - ref
+            sig = np.where(at30 & (np.abs(mv) > 0), np.sign(mv), sig).astype(int)
+        out["始まりの30分の勢い"] = sig
+        out["始まりの30分の逆張り"] = -sig
+    if tf == "5min":
+        jh = d.jst_h.values; day = (d.index + pd.Timedelta(hours=9)).normalize()
+        m = (jh >= 9) & (jh < 15)
+        tok = d[m].groupby(day[m]).agg({"High": "max", "Low": "min"})
+        th, tl = tok.High.reindex(day).values, tok.Low.reindex(day).values
+        lon = (jh >= 16) & (jh < 20)
+        brk = np.where(lon & (c > th), 1, np.where(lon & (c < tl), -1, 0))
+        first = brk != np.r_[0, brk[:-1]]                     # 抜けた最初の足だけ
+        out["東京の値幅をロンドンで抜ける"] = np.where(first, brk, 0)
+    return out
+
+
+# ------------------------------------------------------------------ 3c. 時刻で決まる取引 (仲値・月末のロンドンフィックス)
+EVENTS = J("journal", "weekend_events.csv")
+EVENT_VER = 1          # 中身を変えたら上げる (同じ版は週末ごとに計算し直さない)
+
+
+def _biz_days(idx_days: pd.DatetimeIndex) -> pd.DatetimeIndex:
+    return idx_days[idx_days.weekday < 5]
+
+
+def gotobi_days(days: pd.DatetimeIndex) -> set:
+    """五十日 (5・10・15・20・25日と月末)。土日なら前の金曜。日本の祝日は考えていない (少し混ざる)"""
+    out = set()
+    for (y, mth), g in pd.Series(days, index=days).groupby([days.year, days.month]):
+        last = g.index.max().normalize() + pd.offsets.MonthEnd(0)
+        for dd in [5, 10, 15, 20, 25, None]:
+            t = last if dd is None else pd.Timestamp(year=y, month=mth, day=dd)
+            while t.weekday() >= 5:
+                t -= pd.Timedelta(days=1)
+            out.add(t.normalize())
+    return out
+
+
+def month_end_days(days: pd.DatetimeIndex) -> set:
+    bd = _biz_days(days)
+    return set(pd.Series(bd, index=bd).groupby([bd.year, bd.month]).max())
+
+
+def _px_at(m1, local_times: pd.DatetimeIndex) -> np.ndarray:
+    """その時刻に始まる1分足の始値 (無ければ5分以内の次の足)。無ければ NaN"""
+    t = local_times.tz_convert("UTC")
+    idx = m1.index
+    k = idx.searchsorted(t)
+    ok = k < len(idx)
+    k2 = np.minimum(k, len(idx) - 1)
+    near = ok & ((idx[k2] - t) <= pd.Timedelta("5min"))
+    return np.where(near, m1.Open.values[k2], np.nan)
+
+
+EVENT_SPECS = [
+    # 名前, 時間帯, 入る (時,分), 出る (時,分), 向き (+1 買い / -1 売り / 'fade' その日の朝からの動きの逆), 日の種類
+    ("仲値に向けて買う (9:00→9:55)", "Asia/Tokyo", (9, 0), (9, 55), 1, "五十日"),
+    ("仲値に向けて買う (8:00→9:55)", "Asia/Tokyo", (8, 0), (9, 55), 1, "五十日"),
+    ("仲値に向けて買う (9:00→9:55)", "Asia/Tokyo", (9, 0), (9, 55), 1, "月末"),
+    ("仲値の後に売る (9:55→11:00)", "Asia/Tokyo", (9, 55), (11, 0), -1, "五十日"),
+    ("仲値の後に売る (9:55→12:00)", "Asia/Tokyo", (9, 55), (12, 0), -1, "五十日"),
+    ("ロンドン16時の後に戻る (16:01→17:00、8時からの動きの逆)", "Europe/London", (16, 1), (17, 0), "fade", "月末"),
+    ("ロンドン16時の後に戻る (16:01→18:00、8時からの動きの逆)", "Europe/London", (16, 1), (18, 0), "fade", "月末"),
+    ("ロンドン16時の前に乗る (15:00→15:59、8時からの動きの向き)", "Europe/London", (15, 0), (15, 59), "follow", "月末"),
+]
+
+
+def event_studies(m1: pd.DataFrame, cost_pips=0.4) -> pd.DataFrame:
+    """時刻で決まる取引を1分足でそのまま計算する (損切りなし・時刻で手じまい)。成績は pips (手数料+滑り 往復 cost_pips を引く)。
+    比べる相手: 同じ時刻の取引を『その日の種類ではない平日』に行った場合 (偽物の相場・適当に入る場合の代わり)"""
+    rows = []
+    for name, tz, (h0, m0), (h1, m1_), side, kind in EVENT_SPECS:
+        days = pd.DatetimeIndex(m1.index.tz_convert(tz).normalize().unique()).tz_localize(None)
+        days = _biz_days(days)
+        sel = gotobi_days(days) if kind == "五十日" else month_end_days(days)
+        loc = lambda h, mm: (days + pd.Timedelta(hours=h, minutes=mm)).tz_localize(tz, ambiguous="NaT", nonexistent="NaT")
+        pe, px = _px_at(m1, loc(h0, m0)), _px_at(m1, loc(h1, m1_))
+        if side in ("fade", "follow"):
+            p8 = _px_at(m1, loc(8, 0))
+            ref = _px_at(m1, loc(16, 0)) if side == "fade" else pe
+            s = np.sign(ref - p8) * (-1 if side == "fade" else 1)
+        else:
+            s = np.full(len(days), float(side))
+        pips = s * (px - pe) * 100 - cost_pips
+        t = pd.DataFrame({"day": days, "pips": pips, "ev": [x in sel for x in days]}).dropna()
+        t = t[np.sign(s[t.index]) != 0] if side in ("fade", "follow") else t
+        for grp, g in (("その日", t[t.ev]), ("他の平日", t[~t.ev])):
+            y = g.day.dt.year
+            b, c = g.pips[y <= 2015], g.pips[y >= 2016]
+            tc = c.mean() / (c.std() / np.sqrt(len(c))) if len(c) > 2 and c.std() > 0 else 0
+            yr = g.groupby(y).pips.mean()
+            rows.append({"ver": EVENT_VER, "作戦": name, "日": kind if grp == "その日" else f"{kind}以外の平日", "回数": len(g),
+                         "平均pips": round(g.pips.mean(), 2), "作る": round(b.mean(), 2), "確かめ": round(c.mean(), 2), "t値(確かめ)": round(tc, 2),
+                         "2022-": round(g.pips[y >= 2022].mean(), 2), "プラスの年": f"{(yr > 0).sum()}/{len(yr)}",
+                         "手数料2倍": round(g.pips.mean() - cost_pips, 2), "ばらつき": round(g.pips.std(), 1)})
+    r = pd.DataFrame(rows)
+    # 判定: その日だけプラス・両期間プラス・他の平日より +0.5pips 以上・手数料2倍でもプラス
+    r["有望"] = False
+    for name in r["作戦"].unique():
+        for kind in r[r["作戦"] == name]["日"].unique():
+            if kind.endswith("以外の平日"):
+                continue
+            a = r[(r["作戦"] == name) & (r["日"] == kind)].iloc[0]
+            o = r[(r["作戦"] == name) & (r["日"] == f"{kind}以外の平日")].iloc[0]
+            r.loc[a.name, "有望"] = bool(a["作る"] > 0 and a["確かめ"] > 0 and a["手数料2倍"] > 0 and a["平均pips"] - o["平均pips"] >= 0.5)
+    return r
 
 
 def _win_mask(d, w):
@@ -297,7 +433,10 @@ PROPOSE = ("FX (ドル円) の作戦を探す研究者。決まったメニュ�
 KNOWN = ("- 組織A: 15分足の転換ライン (流れ3日+半日) は23年 +0.18R。損切りを狭くしても上がらない\n"
          "- 5分足の転換ラインはロンドン・NYの始まりに絞ると +0.135R (作る +0.088 / 確かめ +0.191)。時間を絞らないと作る期間でマイナス\n"
          "- 1分足は手数料に負ける (損切り約2pips)。日本時間の早朝 (2〜7時) はどの作戦も悪い\n"
-         "- 決済は『利確を置かず追いかける』方が良いことが多い")
+         "- 決済は『利確を置かず追いかける』方が良いことが多い\n"
+         "- (2026-12-05 文献の調査) 大台 (00・50) の抜け・跳ね返り、各市場の始まりの30分の勢い・逆張り、5分足の東京の値幅をロンドンで抜ける、を種類に足した。"
+         "仲値 (9:55)・月末のロンドン16時は時刻で決まる取引として別に計算している (journal/weekend_events.csv)\n"
+         "- 5分足の『始まりの30分の勢い』(いつでも・損1.5・追3) は +0.031R (作る +0.008 / 確かめ +0.055)・適当に入ると -0.075R。絞り込み・決済を変えて試す価値がある")
 
 
 def _menu_text(fams):
@@ -324,6 +463,9 @@ def propose(k, fams, papers, tried, dry=False) -> list[dict]:
             known += "\n前回の研究所が次に試すと決めたこと:\n" + "\n".join(f"- {x}" for x in nxt if isinstance(x, str))
     except Exception:
         pass
+    rv = last_review_ideas()
+    if rv:
+        known += "\n前回の『研究の点検』(上位モデル) の指摘:\n" + rv
     prompt = PROPOSE.format(k=k, known=known, papers=pt, tried=tt, **_menu_text(fams))
     if dry:
         print(prompt[:1500]); return []
@@ -351,6 +493,96 @@ def systematic(k, fams, tried_keys, rng) -> list[dict]:
         if _key(c) not in tried_keys and _key(c) not in {_key(x) for x in out}:
             out.append(c)
     return out
+
+
+# ------------------------------------------------------------------ 3d. 研究の点検 (上位のモデルが試し方そのものを見直す)
+REVIEW = J("journal", "lab_review.csv")
+REVIEW_P = ("あなたはクオンツ運用の研究責任者 (審査役)。下はドル円の作戦を週末に自動で探している研究所の『試し方』と『結果』。"
+            "有益な作戦が本当に試せているか、試し方に漏れ・偏り・不公平がないかを厳しく点検する。日本語で答える。\n"
+            "前提: 手動の個人トレーダー向け (SBI)。手数料+滑り 往復0.2〜0.4pips。23年分の1分足。作る期間〜2015・確かめる期間2016〜。"
+            "これまでに {n}個の組み合わせを試した (偶然でも数個は良く見える)。\n\n"
+            "試しているメニュー:\n種類 {fams}\n時間足 {tfs}\n時間帯 {wins}\n絞り込み {flts}\n決済 {exits}\n\n"
+            "確かめ方: {method}\n\n要素ごとの集計 (年30回以上。平均R / 両期間プラスの割合 / 数):\n{agg}\n\n"
+            "深く確かめた結果:\n{deep}\n\n時刻で決まる取引 (仲値・ロンドンフィックス。pips):\n{events}\n\n"
+            "Claude が文献で調べたこと:\n{lit}\n\n"
+            "答えること: (1) まだ試していないが、文献や市場の仕組みから試す価値が高い作戦 (このメニューにない型も可。どう計算するか具体的に)、"
+            "(2) 試し方の弱点 (先読み・過剰な調整・比べる相手の不公平・手数料の甘さ など。具体的に)、(3) 結果の読み方で気をつけること、"
+            "(4) 次の週末に優先すること。数字で裏付けのない褒め言葉は不要。\n"
+            'JSON だけを返す: {{"足りない作戦": [{{"名前": "", "計算の仕方": "", "根拠": ""}}, ...最大6], "試し方の弱点": ["", ...最大6], '
+            '"読み方の注意": ["", ...最大4], "次に優先すること": ["", ...最大4], "総評": "60字以内"}}')
+METHOD = ("合図の次の足の始値で入る。損切り・追いかけは ATR の倍数。年末に手じまい。日本時間5〜7時は入らない。比べる相手: 同じ時間帯・同じ回数・同じ向きの割合で適当に入る (3回)。"
+          "候補: 両期間プラス・確かめる期間の t値3以上・適当より+0.05R・年50回以上。深く確かめる: 手数料2倍 (一律0.8pips)・1本遅れて入る・"
+          "偽物の相場 (日ごとに同じ曜日どうしで入れ替え。1日の中の癖は残り、日をまたぐ流れは壊れる) 2つより +0.03R 以上")
+LIT = ("- 仲値 (9:55): 五十日・月末に向けてドル円が上がりやすい (Ito & Yamada 2017)。仲値の後の戻りは報告されるが一定しない。2022年以降は弱いという検証もある\n"
+       "- ロンドン16時 (WM/R) フィックス: 月末はフィックスの前の動きがフィックスの後に戻る (Evans、Melvin & Prins)。実際の手数料込みの検証では否定的なものもある\n"
+       "- 始まりの値幅を抜ける (ORB): FX では厳密な証拠が乏しく、手数料で消えやすい\n"
+       "- 1日の中の勢い (最初の30分→最後の30分): 株では強い (Gao ほか 2018)。FX ではほぼ見られない\n"
+       "- 大台 (00・50): 利確の注文は大台ちょうどに集まり跳ね返り、損切りの注文は大台のすぐ外に集まり抜けると加速 (Osler 2000・2003)\n"
+       "- 指標発表の後: FX はすぐに織り込み、続く流れは小さい。FOMC の後 12〜24時間で一部戻る")
+
+
+def _top_model_gemini() -> str | None:
+    """Gemini の上位 (pro) モデルの名前。無料枠で使えなければ呼び出し側で flash に落ちる"""
+    try:
+        from .org import llm
+        ms = llm._get(f"{llm.API}/models?pageSize=200").get("models", [])
+        bad = ("image", "tts", "live", "audio", "embedding", "computer", "exp", "preview")
+        pro = [m["name"] for m in ms if "pro" in m["name"] and "generateContent" in m.get("supportedGenerationMethods", [])
+               and not any(b in m["name"] for b in bad)]
+        pro.sort(key=lambda m: [-int(x) if x.isdigit() else 0 for x in m.replace("-", ".").split(".")])
+        return pro[0] if pro else None
+    except Exception:
+        return None
+
+
+def review(allt: pd.DataFrame, fams, events: pd.DataFrame | None, now, dry=False) -> list[dict]:
+    """Gemini の上位モデルと Groq の一番大きいモデルの2つに、それぞれ点検させる (見方が偏らないように)"""
+    ag = aggregate(allt)
+    agt = "\n".join(f"- {r.要素} {r.値}: {r.平均R:+.3f}R / {r.両期間プラス:.0%} / {r.数}" for r in ag.itertuples()) if len(ag) else "まだ少ない"
+    dp = pd.read_csv(DEEP).tail(20) if os.path.exists(DEEP) else pd.DataFrame()
+    dpt = "\n".join(f"- {r.key}: 平均 {r.R} 手数料2倍 {r.cost2_R} 1本遅れ {r.delay_R} 偽物 {r.fake_R} 強い {r.strong}" for r in dp.itertuples()) if len(dp) else "まだ無い"
+    evt = "\n".join(f"- {r['作戦']} [{r['日']}]: {r['回数']}回 {r['平均pips']:+.2f} (作る {r['作る']} / 確かめ {r['確かめ']} / 2022- {r['2022-']}) t {r['t値(確かめ)']}"
+                     for _, r in events.iterrows()) if events is not None and len(events) else "まだ無い"
+    prompt = REVIEW_P.format(n=len(allt), method=METHOD, agg=agt[:4000], deep=dpt[:2500], events=evt[:2500], lit=LIT, **_menu_text(fams))
+    if dry:
+        print(prompt[:2500]); return []
+    from .org import gem, groq
+    out = []
+    pro = _top_model_gemini()
+    old = os.environ.get("GEMINI_MODEL")
+    try:
+        if pro:
+            os.environ["GEMINI_MODEL"] = pro          # llm._models() はこれを先頭に置く (使えなければ flash に落ちる)
+        r = gem.call("研究の点検", prompt, quiet=True, temperature=0.3)
+    finally:
+        if old is None:
+            os.environ.pop("GEMINI_MODEL", None)
+        else:
+            os.environ["GEMINI_MODEL"] = old
+    if isinstance(r, dict):
+        out.append({"who": f"Gemini ({(pro or 'flash').split('/')[-1]} を優先)", **r})
+    r2 = groq.call("研究の点検", prompt)
+    if isinstance(r2, dict):
+        out.append({"who": "Groq (一番大きいモデル)", **r2})
+    if out:
+        rows = [{"time_utc": f"{now:%Y-%m-%d %H:%M}", "who": o["who"], "review": json.dumps({k: v for k, v in o.items() if k != "who"}, ensure_ascii=False)[:6000]} for o in out]
+        pd.DataFrame(rows).to_csv(REVIEW, mode="a", header=not os.path.exists(REVIEW), index=False)
+    return out
+
+
+def last_review_ideas(n=6) -> str:
+    """前回の点検が挙げた『足りない作戦』『次に優先すること』を、次の提案に渡す"""
+    try:
+        rv = pd.read_csv(REVIEW)
+        last = rv[rv.time_utc == rv.time_utc.iloc[-1]]
+        lines = []
+        for r in last.itertuples():
+            j = json.loads(r.review)
+            lines += [f"- ({r.who}) {x}" for x in (j.get("次に優先すること") or [])[:3] if isinstance(x, str)]
+            lines += [f"- ({r.who}) 足りない作戦: {x.get('名前')}" for x in (j.get("足りない作戦") or [])[:3] if isinstance(x, dict)]
+        return "\n".join(lines[:n])
+    except Exception:
+        return ""
 
 
 # ------------------------------------------------------------------ 4. 学びをまとめる
@@ -397,7 +629,7 @@ def summarize(res: pd.DataFrame, papers: pd.DataFrame, allt: pd.DataFrame, dry=F
     return r if isinstance(r, dict) else {}
 
 
-def write_report(now, res, papers, learn, n_total, n_cand_total):
+def write_report(now, res, papers, learn, n_total, n_cand_total, events=None):
     L = [f"# 週末の研究所 ({(now + pd.Timedelta(hours=9)):%Y-%m-%d %H:%M} 日本時間)", "",
          "土日の余った力で、システムの AI 達が論文を読み・作戦を探し・23年で確かめた結果 (fxpred/weekend_lab.py)。通知・売買の決まりは変えていない。",
          f"今回試した組み合わせ {len(res)}個・これまでの合計 {n_total}個 (候補 {n_cand_total}個)。たくさん試すほど偶然の候補が混ざるので、候補は本番の見張りで確かめてから採用する", ""]
@@ -416,6 +648,35 @@ def write_report(now, res, papers, learn, n_total, n_cand_total):
               "| 作戦 | 平均R | 手数料2倍 (作る/確かめ) | 1本遅れ | 偽物 | 強い候補 |", "|---|---|---|---|---|---|"]
         L += [f"| {str(r.key).replace('|', ' / ')} | {r.R} | {r.cost2_R} ({r.cost2_build}/{r.cost2_check}) | {r.delay_R} | {r.fake_R} | {'◎' if r.strong is True or str(r.strong) == 'True' else ''} |"
               for r in dp.itertuples()]
+    if events is not None and len(events):
+        L += ["", "## 時刻で決まる取引 (仲値・月末のロンドン16時。1分足・損切りなし・時刻で手じまい・手数料+滑り 往復0.4pips を引いた pips)", "",
+              "比べる相手は同じ時刻の取引を『その日ではない平日』に行った場合。有望 = 両期間プラス・手数料2倍でもプラス・他の平日より +0.5pips 以上。"
+              "日本の祝日は考えていない。ばらつき (1回の標準偏差) が大きいので、1回あたりの損切りの幅と比べて小さな得であることに注意", "",
+              "| 作戦 | 日 | 回数 | 平均pips | 作る | 確かめ | t値 | 2022- | プラスの年 | 手数料2倍 | ばらつき | 有望 |", "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+        L += [f"| {r['作戦']} | {r['日']} | {r['回数']} | {r['平均pips']:+.2f} | {r['作る']} | {r['確かめ']} | {r['t値(確かめ)']} | {r['2022-']} | {r['プラスの年']} | "
+              f"{r['手数料2倍']} | {r.get('ばらつき', '')} | {'◎' if str(r['有望']) == 'True' else ''} |" for _, r in events.iterrows()]
+    if os.path.exists(REVIEW):
+        rv = pd.read_csv(REVIEW)
+        last = rv[rv.time_utc == rv.time_utc.iloc[-1]]
+        L += ["", f"## 研究の点検 (上位モデルによる見直し・{last.time_utc.iloc[0]} UTC)", "",
+              "Gemini の上位モデル (使えなければ flash) と Groq の一番大きいモデルが、試し方の漏れ・偏りを点検した。指摘は次の提案に渡す。"
+              "AI の意見なので、数字で確かめるまでは採用しない", ""]
+        for r in last.itertuples():
+            try:
+                j = json.loads(r.review)
+            except Exception:
+                continue
+            L += [f"### {r.who}", "", f"総評: {j.get('総評', '')}", ""]
+            for k in ("足りない作戦", "試し方の弱点", "読み方の注意", "次に優先すること"):
+                v = j.get(k) or []
+                if v:
+                    L.append(f"**{k}**")
+                    for x in v:
+                        if isinstance(x, dict):
+                            L.append(f"- {x.get('名前', '')}: {x.get('計算の仕方', '')} (根拠: {x.get('根拠', '')})".replace("|", "／"))
+                        else:
+                            L.append(f"- {x}".replace("|", "／"))
+                    L.append("")
     try:     # 要素ごとの集計 (これまでの全部の試行・年30回以上)。AI のまとめではなく数字そのもの
         ag = aggregate(pd.read_csv(TRIALS))
         if len(ag):
@@ -436,6 +697,7 @@ def main():
     ap.add_argument("--papers", type=int, default=12)
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--deep", type=int, default=5, help="深く確かめる数")
+    ap.add_argument("--review", action="store_true", help="研究の点検 (上位モデル) を必ず行う")
     ap.add_argument("--notify", action="store_true", help="Discord に週末のまとめを送る (指定が無くても日曜の最後の回は送る)")
     a = ap.parse_args()
     now = pd.Timestamp.now(tz="UTC")
@@ -499,8 +761,25 @@ def main():
         print(f"(深く確かめる) {key}: 手数料2倍 {r.get('cost2_R')} / 1本遅れ {r.get('delay_R')} / 偽物 {r.get('fake_R')} {'◎強い候補' if r.get('strong') else ''} ({time.time() - t0:.0f}s)", flush=True)
     if deep_rows:
         pd.DataFrame(deep_rows).to_csv(DEEP, mode="a", header=not os.path.exists(DEEP), index=False)
+    # 時刻で決まる取引 (仲値・ロンドンフィックス)。結果は変わらないので、版が変わった時だけ計算する
+    events = pd.read_csv(EVENTS) if os.path.exists(EVENTS) else None
+    if events is None or "ver" not in events or int(events.ver.max()) != EVENT_VER:
+        try:
+            events = event_studies(m1)
+            events.to_csv(EVENTS, index=False)
+            print("(時刻で決まる取引) 計算し直した:\n" + events.to_string(), flush=True)
+        except Exception as e:
+            print("(時刻で決まる取引) エラー:", e)
     learn = summarize(res, papers, allt, dry=a.dry)
-    write_report(now, res, papers, learn, len(allt), int(allt.candidate.fillna(False).astype(bool).sum()))
+    # 研究の点検: 1つの週末に1回 (土曜の最初の回か、Claude が起動した回)。上位モデルの枠は少ないので毎回は呼ばない
+    reviews = []
+    rv_done = os.path.exists(REVIEW) and (pd.to_datetime(pd.read_csv(REVIEW).time_utc, utc=True) >= now - pd.Timedelta(hours=36)).any()
+    if a.notify or a.review or not rv_done:
+        try:
+            reviews = review(allt, fams, events, now)
+        except Exception as e:
+            print("(研究の点検) エラー:", e)
+    write_report(now, res, papers, learn, len(allt), int(allt.candidate.fillna(False).astype(bool).sum()), events=events)
     nr = {"time_utc": f"{now:%Y-%m-%d %H:%M}", "trials": len(res), "candidates": int(res.candidate.fillna(False).astype(bool).sum()),
           "papers": len(papers), "deep": len(deep_rows), "strong": sum(bool(r.get("strong")) for r in deep_rows),
           "learn": json.dumps(learn, ensure_ascii=False)[:3000]}
@@ -523,6 +802,11 @@ def main():
         body.append(f"◎ 強い候補: {r['key'].replace('|', ' / ')} (手数料2倍 {r['cost2_R']} / 1本遅れ {r['delay_R']} / 偽物 {r['fake_R']})")
     if learn.get("一言"):
         body.append(f"💡 {learn['一言']}")
+    for o in reviews:
+        if o.get("総評"):
+            body.append(f"🔎 点検 {o['who']}: {o['総評']}")
+    if events is not None and len(events) and events["有望"].astype(bool).any():
+        body.append("⏰ 時刻で決まる取引の有望なもの: " + "・".join(f"{r['作戦']} [{r['日']}] {r['平均pips']:+.2f}pips" for _, r in events[events["有望"].astype(bool)].iterrows()))
     body.append("候補は本番の見張りで確かめるまで通知に使わない。詳細: reports/weekend_lab.md")
     notify.send("🧪 週末の研究所のまとめ" if last_run else "🧪 週末の研究所 (途中経過)", "\n".join(body), color=3447003)
 

@@ -31,7 +31,7 @@ NORMAL_SHARE = 0.7
 JOBS = {"急変の原因": (8, 0), "統括補佐": (12, 1), "指標の結果": (16, 1), "ニュース": (30, 2), "朝の見立て": (2, 2), "監査の補助": (4, 2),
         "相談役": (10, 3), "反省": (2, 2), "反対意見": (16, 3), "週次の振り返り": (2, 3),
         "15分の見立て": (96, 3), "相談役G": (12, 3), "調査の確認": (24, 3),
-        "夜の復習": (2, 1), "仮説のまとめ": (1, 3), "指標の報告": (10, 1), "合図の最終確認": (30, 1), "作戦の提案": (15, 3), "週末のまとめ": (15, 3)}
+        "夜の復習": (2, 1), "仮説のまとめ": (1, 3), "指標の報告": (10, 1), "合図の最終確認": (30, 1), "作戦の提案": (15, 3), "週末のまとめ": (15, 3), "研究の点検": (4, 3)}
 
 
 LEDGER = os.path.join(os.path.dirname(__file__), "..", "..", "journal", "gemini_usage.csv")
@@ -246,7 +246,8 @@ def call(job: str, prompt: str, as_json=True, temperature=0.2, quiet=False) -> d
     try:
         allm = llm._models()
         set_models(len(allm), allm)
-        cands = ([b["model"]] if b.get("model") in allm else []) + [m for m in allm if m != b.get("model")]
+        first = os.getenv("GEMINI_MODEL") if os.getenv("GEMINI_MODEL") in allm else b.get("model")     # 指定したモデル (研究の点検の上位モデル) を先に
+        cands = ([first] if first in allm else []) + [m for m in allm if m != first]
     except Exception:
         cands = [b["model"]] if b.get("model") else []
     cands = usable(cands)
