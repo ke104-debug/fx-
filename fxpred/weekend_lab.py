@@ -33,9 +33,16 @@ TRIALS = J("journal", "weekend_trials.csv")
 NOTES = J("journal", "weekend_notes.csv")
 REPORT = J("reports", "weekend_lab.md")
 
-QUERIES = ["forex intraday trading strategy", "foreign exchange technical analysis profitability", "currency momentum intraday",
-           "FX market session open volatility", "trend following foreign exchange", "mean reversion exchange rate high frequency",
-           "USD/JPY", "technical trading rules data snooping", "time series momentum currencies", "order flow foreign exchange"]
+# arXiv の金融の分類 (q-fin) に絞り、語句で探す (2026-12-05 初回: 語を AND でつなぐだけでは金星探査などの無関係な論文を拾った)
+_QF = "(cat:q-fin.TR OR cat:q-fin.ST OR cat:q-fin.CP OR cat:q-fin.PM OR cat:q-fin.GN)"
+QUERIES = [f'{_QF} AND (abs:"foreign exchange" OR abs:forex OR abs:"exchange rate") AND abs:intraday',
+           f'{_QF} AND (abs:"foreign exchange" OR abs:forex OR abs:currency) AND abs:"technical analysis"',
+           f'{_QF} AND (abs:"foreign exchange" OR abs:currency) AND abs:momentum',
+           f'{_QF} AND (abs:"foreign exchange" OR abs:forex) AND (abs:"trading session" OR abs:"market open" OR abs:"time of day")',
+           f'{_QF} AND abs:"trend following"', f'{_QF} AND abs:"mean reversion" AND (abs:intraday OR abs:"high frequency")',
+           f'{_QF} AND (abs:yen OR abs:"USD/JPY" OR abs:USDJPY)', f'{_QF} AND abs:"technical trading rules"',
+           f'{_QF} AND abs:"time series momentum"', f'{_QF} AND (abs:"order flow" AND abs:"foreign exchange")']
+
 
 TFS = {"5min": 288, "15min": 96, "1h": 24}
 WINDOWS = {"いつでも": None, "運用時間 (日本時間10時〜翌1時)": "ops", "東京の始まり (9-11時)": ("Asia/Tokyo", 9, 11),
@@ -51,7 +58,7 @@ def fetch_papers(per_query=6) -> list[dict]:
     out, ns = [], {"a": "http://www.w3.org/2005/Atom"}
     for q in QUERIES:
         url = "https://export.arxiv.org/api/query?" + urllib.parse.urlencode(
-            {"search_query": f"all:{q}", "start": 0, "max_results": per_query, "sortBy": "relevance"})
+            {"search_query": q, "start": 0, "max_results": per_query, "sortBy": "relevance"})
         try:
             x = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "fxpred-weekend-lab"}), timeout=30).read()
             for e in ET.fromstring(x).findall("a:entry", ns):
@@ -218,7 +225,8 @@ def _key(c):
 
 
 def propose(k, fams, papers, tried, dry=False) -> list[dict]:
-    pt = "\n".join(f"- {r.title[:80]}: {r.point[:160]} (使い道: {r.use[:100]})" for r in papers.tail(12).itertuples()) if len(papers) else "まだ無い"
+    rel = papers[pd.to_numeric(papers["relevance"], errors="coerce") >= 2] if len(papers) and "relevance" in papers else papers.iloc[0:0]
+    pt = "\n".join(f"- {r.title[:80]}: {r.point[:160]} (使い道: {r.use[:100]})" for r in rel.tail(12).itertuples()) if len(rel) else "まだ無い"
     if len(tried):
         ok = tried.dropna(subset=["R"]).sort_values("R", ascending=False)
         tt = "\n".join(f"- {r.key} → {r.R:+.3f}R (作る {r.build} / 確かめ {r.check})" for r in pd.concat([ok.head(12), ok.tail(6)]).itertuples())
@@ -254,20 +262,44 @@ def systematic(k, fams, tried_keys, rng) -> list[dict]:
 
 
 # ------------------------------------------------------------------ 4. 学びをまとめる
-LEARN = ("FX の研究所の記録係。今週末の研究の結果を、利用者 (FX の手動トレーダー) とシステムの AI 達が読む学びとして日本語でまとめる。\n"
-         "試した組み合わせ {n}個 (偶然でも数個は良く見える。候補は本番の見張りで確かめるまで採用しない)。\n\n結果 (良い順):\n{best}\n\n悪かったもの:\n{worst}\n\n"
-         "論文の要点:\n{papers}\n\n"
+LEARN = ("FX の研究所の記録係。週末の研究の結果を、利用者 (FX の手動トレーダー) とシステムの AI 達が読む学びとして日本語でまとめる。\n"
+         "決まり: 年30回未満の結果・作る期間と確かめる期間で符号が逆の結果は『偶然かもしれない』として扱い、『効いた』に入れない。"
+         "書くことは下の数字で裏付けられることだけ (数字を添える)。試した組み合わせはこれまでに {n}個あり、偶然でも数個は良く見える。\n\n"
+         "要素ごとの集計 (これまでの全部の試行・年30回以上のもの。平均R / 両期間プラスの割合 / 数):\n{agg}\n\n"
+         "今回の結果 (年30回以上・良い順):\n{best}\n\n悪かったもの:\n{worst}\n\n論文の要点 (関係の深いもの):\n{papers}\n\n"
          'JSON だけを返す: {{"効いたこと": ["", ...最大4], "効かなかったこと": ["", ...最大4], "テクニカル分析の使い方の学び": ["", ...最大4], '
          '"次の週末に試すこと": ["", ...最大4], "一言": "40字以内"}}')
 
 
-def summarize(res: pd.DataFrame, papers: pd.DataFrame, n_tried: int, dry=False) -> dict:
-    ok = res.dropna(subset=["R"]).sort_values("R", ascending=False)
+def aggregate(allt: pd.DataFrame) -> pd.DataFrame:
+    """要素 (種類・時間足・時間帯・絞り込み・決済) ごとの集計。年30回以上の試行だけ"""
+    a = allt.dropna(subset=["R"]).copy()
+    a = a[a.n_year >= 30]
+    if a.empty:
+        return pd.DataFrame()
+    parts = a.key.str.split("|", expand=True)
+    parts.columns = ["種類", "時間足", "時間帯", "絞り込み", "決済"][:parts.shape[1]]
+    a = pd.concat([a, parts], axis=1)
+    a["both"] = (a.build > 0) & (a.check > 0)
+    rows = []
+    for dim in ("時間足", "時間帯", "絞り込み", "決済", "種類"):
+        g = a.groupby(dim).agg(R=("R", "mean"), both=("both", "mean"), n=("R", "size"))
+        for k, r in g.iterrows():
+            rows.append({"要素": dim, "値": k, "平均R": round(r.R, 3), "両期間プラス": round(r.both, 2), "数": int(r.n)})
+    return pd.DataFrame(rows)
+
+
+def summarize(res: pd.DataFrame, papers: pd.DataFrame, allt: pd.DataFrame, dry=False) -> dict:
+    ok = res.dropna(subset=["R"])
+    ok = ok[ok.n_year >= 30].sort_values("R", ascending=False)
     f = lambda x: "\n".join(f"- {r.key}: {r.R:+.3f}R 作る {r.build} 確かめ {r.check} t {r.t_check} 適当 {r.random_R} 年{r.n_year}回 {'★候補' if r.candidate else ''}" for r in x.itertuples()) or "なし"
-    pt = "\n".join(f"- {r.title[:70]}: {r.point[:140]}" for r in papers.itertuples()) if len(papers) else "今回は無し"
-    prompt = LEARN.format(n=n_tried, best=f(ok.head(10)), worst=f(ok.tail(5)), papers=pt)
+    ag = aggregate(allt)
+    agt = "\n".join(f"- {r.要素} {r.値}: {r.平均R:+.3f}R / {r.両期間プラス:.0%} / {r.数}" for r in ag.itertuples()) if len(ag) else "まだ少ない"
+    rel = papers[pd.to_numeric(papers.get("relevance", pd.Series(dtype=float)), errors="coerce") >= 2] if len(papers) else papers
+    pt = "\n".join(f"- {r.title[:70]}: {r.point[:140]}" for r in rel.itertuples()) if len(rel) else "今回は無し"
+    prompt = LEARN.format(n=len(allt), agg=agt[:3500], best=f(ok.head(10)), worst=f(ok.tail(5)), papers=pt)
     if dry:
-        print(prompt[:1200]); return {}
+        print(prompt[:1500]); return {}
     from .org import gem, groq
     r = gem.call("週末のまとめ", prompt, quiet=True) or groq.call("週末のまとめ", prompt)
     return r if isinstance(r, dict) else {}
@@ -285,9 +317,17 @@ def write_report(now, res, papers, learn, n_total, n_cand_total):
     ok = res.dropna(subset=["R"]).sort_values("R", ascending=False)
     L += ["## 今回の結果 (1回の平均R・手数料+滑り込み)", "", "| 組み合わせ | 提案 | 年回数 | 平均R | 作る | 確かめ | t値 | 適当に入る | 1日のR | 候補 |", "|---|---|---|---|---|---|---|---|---|---|"]
     for r in ok.itertuples():
-        L.append(f"| {r.key} | {r.by} | {r.n_year} | {r.R:+.3f} | {r.build} | {r.check} | {r.t_check} | {r.random_R} | {r.day_R} | {'★' if r.candidate else ''} |")
+        L.append(f"| {r.key.replace('|', ' / ')} | {r.by} | {r.n_year} | {r.R:+.3f} | {r.build} | {r.check} | {r.t_check} | {r.random_R} | {r.day_R} | {'★' if r.candidate else ''} |")
+    try:     # 要素ごとの集計 (これまでの全部の試行・年30回以上)。AI のまとめではなく数字そのもの
+        ag = aggregate(pd.read_csv(TRIALS))
+        if len(ag):
+            L += ["", "## 要素ごとの集計 (これまでの全部の試行・年30回以上)", "", "| 要素 | 値 | 平均R | 両期間プラスの割合 | 数 |", "|---|---|---|---|---|"]
+            L += [f"| {r.要素} | {r.値} | {r.平均R:+.3f} | {r.両期間プラス:.0%} | {r.数} |" for r in ag.itertuples()]
+    except Exception as e:
+        print("(集計) エラー:", e)
     if len(papers):
-        L += ["", "## 読んだ論文", ""] + [f"- [{r.title}](https://arxiv.org/abs/{r.id}) ({r.published}): {r.point} 使い道: {r.use}" for r in papers.itertuples()]
+        rel = papers[pd.to_numeric(papers["relevance"], errors="coerce") >= 1] if "relevance" in papers else papers
+        L += ["", f"## 読んだ論文 (関係のあるもの {len(rel)}本 / 読んだ {len(papers)}本)", ""] + [f"- [{r.title}](https://arxiv.org/abs/{r.id}) ({r.published}): {r.point} 使い道: {r.use}" for r in rel.itertuples()]
     os.makedirs(os.path.dirname(REPORT), exist_ok=True)
     open(REPORT, "w").write("\n".join(L) + "\n")
 
@@ -346,7 +386,7 @@ def main():
     from . import jlog
     jlog.append(TRIALS, res) if os.path.exists(TRIALS) else res.to_csv(TRIALS, index=False)
     allt = pd.read_csv(TRIALS)
-    learn = summarize(res, papers, len(allt), dry=a.dry)
+    learn = summarize(res, papers, allt, dry=a.dry)
     write_report(now, res, papers, learn, len(allt), int(allt.candidate.fillna(False).astype(bool).sum()))
     nr = {"time_utc": f"{now:%Y-%m-%d %H:%M}", "trials": len(res), "candidates": int(res.candidate.fillna(False).astype(bool).sum()),
           "papers": len(papers), "learn": json.dumps(learn, ensure_ascii=False)[:3000]}
