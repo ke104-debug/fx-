@@ -508,8 +508,9 @@ REVIEW_P = ("あなたはクオンツ運用の研究責任者 (審査役)。下�
             "答えること: (1) まだ試していないが、文献や市場の仕組みから試す価値が高い作戦 (このメニューにない型も可。どう計算するか具体的に)、"
             "(2) 試し方の弱点 (先読み・過剰な調整・比べる相手の不公平・手数料の甘さ など。具体的に)、(3) 結果の読み方で気をつけること、"
             "(4) 次の週末に優先すること。数字で裏付けのない褒め言葉は不要。\n"
-            'JSON だけを返す: {{"足りない作戦": [{{"名前": "", "計算の仕方": "", "根拠": ""}}, ...最大6], "試し方の弱点": ["", ...最大6], '
-            '"読み方の注意": ["", ...最大4], "次に優先すること": ["", ...最大4], "総評": "60字以内"}}')
+            "5つの項目すべてを必ず埋める (1項目は100字以内で簡潔に)。\n"
+            'JSON だけを返す: {{"総評": "60字以内", "試し方の弱点": ["", ...最大5], "読み方の注意": ["", ...最大3], '
+            '"次に優先すること": ["", ...最大4], "足りない作戦": [{{"名前": "", "計算の仕方": "", "根拠": ""}}, ...最大4]}}')
 METHOD = ("合図の次の足の始値で入る。損切り・追いかけは ATR の倍数。年末に手じまい。日本時間5〜7時は入らない。比べる相手: 同じ時間帯・同じ回数・同じ向きの割合で適当に入る (3回)。"
           "候補: 両期間プラス・確かめる期間の t値3以上・適当より+0.05R・年50回以上。深く確かめる: 手数料2倍 (一律0.8pips)・1本遅れて入る・"
           "偽物の相場 (日ごとに同じ曜日どうしで入れ替え。1日の中の癖は残り、日をまたぐ流れは壊れる) 2つより +0.03R 以上")
@@ -526,10 +527,13 @@ def _top_model_gemini() -> str | None:
     try:
         from .org import llm
         ms = llm._get(f"{llm.API}/models?pageSize=200").get("models", [])
-        bad = ("image", "tts", "live", "audio", "embedding", "computer", "exp", "preview")
+        from .org import gem
+        bad = ("image", "tts", "live", "audio", "embedding", "computer")
         pro = [m["name"] for m in ms if "pro" in m["name"] and "generateContent" in m.get("supportedGenerationMethods", [])
                and not any(b in m["name"] for b in bad)]
-        pro.sort(key=lambda m: [-int(x) if x.isdigit() else 0 for x in m.replace("-", ".").split(".")])
+        # 新しい版を先に (正式版を同じ版の preview より先に)。その日に使えなかったモデル (404 など) は外す
+        pro.sort(key=lambda m: ([-int(x) if x.isdigit() else 0 for x in m.replace("-", ".").split(".")[:3]], "preview" in m or "exp" in m))
+        pro = gem.usable(pro)
         return pro[0] if pro else None
     except Exception:
         return None
@@ -565,7 +569,7 @@ def review(allt: pd.DataFrame, fams, events: pd.DataFrame | None, now, dry=False
     if isinstance(r2, dict):
         out.append({"who": "Groq (一番大きいモデル)", **r2})
     if out:
-        rows = [{"time_utc": f"{now:%Y-%m-%d %H:%M}", "who": o["who"], "review": json.dumps({k: v for k, v in o.items() if k != "who"}, ensure_ascii=False)[:6000]} for o in out]
+        rows = [{"time_utc": f"{now:%Y-%m-%d %H:%M}", "who": o["who"], "review": json.dumps({k: v for k, v in o.items() if k != "who"}, ensure_ascii=False)} for o in out]
         pd.DataFrame(rows).to_csv(REVIEW, mode="a", header=not os.path.exists(REVIEW), index=False)
     return out
 
