@@ -192,7 +192,7 @@ def _research_fams(d, tf) -> dict:
 
 # ------------------------------------------------------------------ 3c. 時刻で決まる取引 (仲値・月末のロンドンフィックス)
 EVENTS = J("journal", "weekend_events.csv")
-EVENT_VER = 1          # 中身を変えたら上げる (同じ版は週末ごとに計算し直さない)
+EVENT_VER = 2          # 中身を変えたら上げる (同じ版は週末ごとに計算し直さない)
 
 
 def _biz_days(idx_days: pd.DatetimeIndex) -> pd.DatetimeIndex:
@@ -334,12 +334,12 @@ def evaluate(combo, cache, m1, miss):
     st = _stats(t)
     if st is None:
         return {"note": f"回数が少ない ({len(t)}回)"}
-    # 比べる: 同じ時間帯・同じ絞り込みの中で、同じ回数・同じ向きの割合で適当に入る (3回の平均)
+    # 比べる: 同じ時間帯・同じ絞り込みの中で、同じ回数・同じ向きの割合で適当に入る (10回の平均)
     pool = np.where(_apply(d, np.where(d.flow.values != 0, d.flow.values, 1), combo["時間帯"], "なし") != 0)[0]
     nz = s[s != 0]
     rng = np.random.default_rng(11)
     rr = []
-    for _ in range(3):
+    for _ in range(10):     # 2026-12-05 研究の点検 (Groq) の指摘: 3回では比べる相手のばらつきが大きい
         ri = rng.choice(pool, size=min(len(nz), len(pool)), replace=False)
         rs = np.zeros(len(d), int); rs[ri] = rng.permutation(nz)[:len(ri)]
         tr_ = zoo.trades(d, rs, ex, stack=False, miss=miss)
@@ -383,7 +383,14 @@ def fake_m1(m1: pd.DataFrame, seed: int) -> pd.DataFrame:
     return f[~f.index.duplicated()].sort_index()
 
 
-def deep_check(key: str, cache, fake_cache, m1, miss) -> dict:
+def t_needed(n_tests: int, alpha=0.05) -> float:
+    """多重検定の目安 (ボンフェローニ・片側): n_tests 通り試した中で、偶然だけでこれを越えるのは alpha 程度。
+    試した組み合わせは互いに似ているので、これは厳しめの目安 (2026-12-05 研究の点検 Gemini・Groq の指摘)"""
+    from statistics import NormalDist
+    return round(NormalDist().inv_cdf(1 - alpha / max(n_tests, 1)), 2)
+
+
+def deep_check(key: str, cache, fake_cache, m1, miss, n_tests: int = 1) -> dict:
     """手数料2倍 (一律0.8pips)・入るのが1本遅れる・偽物の相場 (2つ) で同じ作戦を計算する"""
     from . import zoo
     fam, tf, win, flt, exn = key.split("|")
@@ -410,8 +417,14 @@ def deep_check(key: str, cache, fake_cache, m1, miss) -> dict:
     out["fake_R"] = json.dumps(fr)
     base = _stats(zoo.trades(d, s, ex, stack=False, miss=miss)) or {}
     out["R"] = base.get("R")
+    out["t_check"] = base.get("t_check")
+    out["t_needed"] = t_needed(n_tests)
+    out["multi_ok"] = bool((base.get("t_check") or 0) >= out["t_needed"])
+    out["cost2_2022"] = st2.get("r2022")
     fmax = max([x for x in fr if x is not None], default=-9)
+    # 2026-12-05 研究の点検の指摘で、2022年以降 (金利の高い時代) も手数料2倍でプラスを足した
     out["strong"] = bool(out["cost2_R"] and out["cost2_R"] > 0 and (out["cost2_build"] or 0) > 0 and (out["cost2_check"] or 0) > 0
+                         and (out["cost2_2022"] or 0) > 0
                          and out["delay_R"] and out["delay_R"] > 0 and out["R"] is not None and out["R"] - fmax >= 0.03)
     return out
 
@@ -649,8 +662,12 @@ def write_report(now, res, papers, learn, n_total, n_cand_total, events=None):
     if os.path.exists(DEEP):
         dp = pd.read_csv(DEEP).tail(15)
         L += ["", "## 深く確かめた作戦 (手数料2倍 一律0.8pips・入るのが1本遅れる・偽物の相場2つ)", "",
-              "| 作戦 | 平均R | 手数料2倍 (作る/確かめ) | 1本遅れ | 偽物 | 強い候補 |", "|---|---|---|---|---|---|"]
-        L += [f"| {str(r.key).replace('|', ' / ')} | {r.R} | {r.cost2_R} ({r.cost2_build}/{r.cost2_check}) | {r.delay_R} | {r.fake_R} | {'◎' if r.strong is True or str(r.strong) == 'True' else ''} |"
+              "◎ = 強い候補 (手数料2倍で 作る・確かめ・2022年以降 すべてプラス・1本遅れでもプラス・偽物より +0.03R)。"
+              "多重検定 = 確かめる期間の t値が、これまで試した数に対するボンフェローニの目安を越えたか (厳しめ)", "",
+              "| 作戦 | 平均R | 手数料2倍 (作る/確かめ/2022-) | 1本遅れ | 偽物 | t値 / 目安 | 強い候補 | 多重検定 |", "|---|---|---|---|---|---|---|---|"]
+        g = lambda r, k: getattr(r, k, "") if pd.notna(getattr(r, k, None)) else ""
+        L += [f"| {str(r.key).replace('|', ' / ')} | {r.R} | {r.cost2_R} ({r.cost2_build}/{r.cost2_check}/{g(r, 'cost2_2022')}) | {r.delay_R} | {r.fake_R} | "
+              f"{g(r, 't_check')} / {g(r, 't_needed')} | {'◎' if str(r.strong) == 'True' else ''} | {'越える' if str(g(r, 'multi_ok')) == 'True' else ''} |"
               for r in dp.itertuples()]
     if events is not None and len(events):
         L += ["", "## 時刻で決まる取引 (仲値・月末のロンドン16時。1分足・損切りなし・時刻で手じまい・手数料+滑り 往復0.4pips を引いた pips)", "",
@@ -757,14 +774,15 @@ def main():
     for key in deep_targets(allt, a.deep):
         t0 = time.time()
         try:
-            r = deep_check(key, cache, fake_cache, m1, miss)
+            r = deep_check(key, cache, fake_cache, m1, miss, n_tests=len(allt))
         except Exception as e:
             r = {"key": key, "note": f"エラー {type(e).__name__}: {str(e)[:80]}"}
         r["time_utc"] = f"{now:%Y-%m-%d %H:%M}"
         deep_rows.append(r)
         print(f"(深く確かめる) {key}: 手数料2倍 {r.get('cost2_R')} / 1本遅れ {r.get('delay_R')} / 偽物 {r.get('fake_R')} {'◎強い候補' if r.get('strong') else ''} ({time.time() - t0:.0f}s)", flush=True)
     if deep_rows:
-        pd.DataFrame(deep_rows).to_csv(DEEP, mode="a", header=not os.path.exists(DEEP), index=False)
+        from . import jlog as _jl
+        _jl.append(DEEP, deep_rows)          # 列が増えても崩れないように
     # 時刻で決まる取引 (仲値・ロンドンフィックス)。結果は変わらないので、版が変わった時だけ計算する
     events = pd.read_csv(EVENTS) if os.path.exists(EVENTS) else None
     if events is None or "ver" not in events or int(events.ver.max()) != EVENT_VER:
