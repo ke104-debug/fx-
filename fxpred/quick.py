@@ -295,6 +295,11 @@ def run(dry=False):
         out += live_tl.check(st, now, c, dry=dry)
     except Exception as e:
         print("流れ×タイミングのエラー:", e)
+    try:   # 組織E (候補): 5分足 × ロンドン・NYの始まり。通知しない見張り (記録だけ。2026-12-05 利用者の承認)
+        from . import open5_live
+        out += open5_live.check(st, now, c, dry=dry)
+    except Exception as e:
+        print("(組織E) 5分足の見張りのエラー:", e)
     try:   # 持ち中の危ない場面をすぐ知らせる (すぐ利確・決済か、持ち続けるかを23年の結果つきで)
         from . import exit_alert
         for m_ in exit_alert.check(st, now):

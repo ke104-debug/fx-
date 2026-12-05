@@ -8,12 +8,13 @@ from fxpred import jlog as _jlog   # 記録は最後に足すだけ (前の行�
 
 PATH = os.path.join(os.path.dirname(__file__), "..", "journal", "positions.json")
 CLOSED = os.path.join(os.path.dirname(__file__), "..", "journal", "closed.csv")
-HOLD_H = {"H3": 14, "H4": 48, "H5": 24, "S": 72, "SF": 24, "TF": 24 * 120, "TL": 24, "TLB": 24, "MC": 24, "MC4": 24, "D1": 24, "U": 168}   # 2026-12-04 MC・MC4・D1 も24時間 (それまで既定の48時間になっていた)   # U = 利用者が自分で登録した取引 (7日)
+HOLD_H = {"H3": 14, "H4": 48, "H5": 24, "S": 72, "SF": 24, "TF": 24 * 120, "TL": 24, "TLB": 24, "MC": 24, "MC4": 24, "D1": 24, "OP": 4, "U": 168}   # 2026-12-04 MC・MC4・D1 も24時間 (それまで既定の48時間になっていた)   # U = 利用者が自分で登録した取引 (7日)
 # 決済・ポジション管理部隊の出口の決め方 (reports/exits.md, 23年): 急変の反動 (S) と東京レンジ抜け (H3) は
 # 利確を置かずに伸ばす方が作る期間・確かめる期間とも良かった → 1R 進んだら損切りを「最高値から 2ATR」に引き上げ続け、期限は3倍
 TRAIL = {"S": dict(after_r=1.0, atr=2.0, hold_x=3), "H3": dict(after_r=1.0, atr=2.0, hold_x=3), "U": dict(after_r=1.0, atr=2.0, hold_x=1),
          "TL": dict(after_r=2.0, atr=4.0, hold_x=1), "TLB": dict(after_r=2.0, atr=4.0, hold_x=1),
-         "MC": dict(after_r=2.0, atr=4.0, hold_x=1), "MC4": dict(after_r=2.0, atr=4.0, hold_x=1), "D1": dict(after_r=2.0, atr=4.0, hold_x=1)}   # 2026-12-03 建値 1R → 2R (23年 +0.148R → +0.184R、作る +0.153・確かめ +0.218、最大下落 -126R → -65R)   # 2026-12-03 2ATR → 4ATR (23年 +0.113R → +0.148R、作る・確かめるとも良い)   # TL: 1R で建値・2ATR (15分足) で追いかけ・24時間 (検証どおり)
+         "MC": dict(after_r=2.0, atr=4.0, hold_x=1), "MC4": dict(after_r=2.0, atr=4.0, hold_x=1), "D1": dict(after_r=2.0, atr=4.0, hold_x=1),
+         "OP": dict(after_r=2.0, atr=4.0, hold_x=1)}   # 2026-12-03 建値 1R → 2R (23年 +0.148R → +0.184R、作る +0.153・確かめ +0.218、最大下落 -126R → -65R)   # 2026-12-03 2ATR → 4ATR (23年 +0.113R → +0.148R、作る・確かめるとも良い)   # TL: 1R で建値・2ATR (15分足) で追いかけ・24時間 (検証どおり)
 
 
 UREG = os.path.join(os.path.dirname(__file__), "..", "journal", "positions_log.csv")   # 全部の取引の登録・決済 (行を足すだけ)
