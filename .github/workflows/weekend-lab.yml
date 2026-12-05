@@ -4,13 +4,14 @@ name: AI_FX 週末の研究所
 # 23年の1分足で確かめ、学びをまとめる (fxpred/weekend_lab.py)。通知・売買の決まりは変えない。費用: 公開リポジトリの Actions と AI の無料枠だけ
 on:
   schedule:
-    - cron: "13 2,8,14 * * 6"    # 土曜 11:13・17:13・23:13 (日本時間)
-    - cron: "13 2,8,14 * * 0"    # 日曜 11:13・17:13・23:13 (日本時間。市場が開く 20:00 UTC より前に終わる)
+    # 2026-12-05 利用者『週末は残っているリソースが大きいから、ここに使おう』: 土日は2時間ごと (日本時間 土曜 10:13〜月曜 02:13 の約21回)
+    - cron: "13 1-23/2 * * 6"    # 土曜 (UTC) 1:13〜23:13 の2時間ごと
+    - cron: "13 1-17/2 * * 0"    # 日曜 (UTC) 1:13〜17:13。市場が開く 20:00 UTC より前に終わる。最後の回 (17:13) が週末のまとめを Discord に送る
   workflow_dispatch:
     inputs:
       trials:
         description: "確かめる組み合わせの数"
-        default: "150"
+        default: "200"
       papers:
         description: "読む論文の数 (新しいもの)"
         default: "12"
@@ -35,7 +36,7 @@ jobs:
           git fetch -q --depth 1 origin data-m1
           mkdir -p data && git archive FETCH_HEAD m1 | tar -x -C data
       - name: 週末の研究所 (論文 → 提案 → 23年で確かめる → 学びのまとめ)
-        run: python -m fxpred.weekend_lab --trials "${{ inputs.trials || '150' }}" --papers "${{ inputs.papers || '12' }}"
+        run: python -m fxpred.weekend_lab --trials "${{ inputs.trials || '200' }}" --papers "${{ inputs.papers || '12' }}" --deep 5 ${{ github.event_name == 'workflow_dispatch' && '--notify' || '' }}
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           DISCORD_WEBHOOK_URL_OPS: ${{ secrets.DISCORD_WEBHOOK_URL_OPS }}
@@ -45,7 +46,7 @@ jobs:
         if: always()
         run: |
           git config user.name "ai-fx-bot"; git config user.email "ai-fx-bot@users.noreply.github.com"
-          bash tools/save.sh "週末の研究所 $(date -u +%Y-%m-%dT%H:%MZ)" journal/lab_papers.csv journal/weekend_trials.csv journal/weekend_notes.csv journal/ai_review.csv journal/groq_usage.csv journal/gemini_usage.csv reports/weekend_lab.md
+          bash tools/save.sh "週末の研究所 $(date -u +%Y-%m-%dT%H:%MZ)" journal/lab_papers.csv journal/weekend_trials.csv journal/weekend_notes.csv journal/weekend_deep.csv journal/ai_review.csv journal/groq_usage.csv journal/gemini_usage.csv reports/weekend_lab.md
       - name: 失敗したら Discord に知らせる
         if: failure()
         run: |

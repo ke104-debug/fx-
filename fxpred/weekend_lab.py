@@ -47,14 +47,16 @@ QUERIES = [f'{_QF} AND (abs:"foreign exchange" OR abs:forex OR abs:"exchange rat
 TFS = {"5min": 288, "15min": 96, "1h": 24}
 WINDOWS = {"いつでも": None, "運用時間 (日本時間10時〜翌1時)": "ops", "東京の始まり (9-11時)": ("Asia/Tokyo", 9, 11),
            "ロンドンの始まり (7-10時)": ("Europe/London", 7, 10), "NYの始まり (8-11時)": ("America/New_York", 8, 11),
-           "ロンドン+NYの始まり": "LN"}
+           "ロンドン+NYの始まり": "LN", "ロンドンの始まり 2時間 (7-9時)": ("Europe/London", 7, 9), "NYの始まり 2時間 (8-10時)": ("America/New_York", 8, 10),
+           "欧州の昼 (10-13時 ロンドン)": ("Europe/London", 10, 13)}
 FLT = ["なし", "流れ3日+半日", "流れ20日"]
-EXITS = {"損1・2Rで建値・追4": dict(sl=1.0, trail=4.0, be=2.0, hold=10 ** 6), "損1・追2": dict(sl=1.0, trail=2.0, be=1.0, hold=10 ** 6),
+EXITS = {"損1・2Rで建値・追4": dict(sl=1.0, trail=4.0, be=2.0, hold=10 ** 6), "損1.5・追3": dict(sl=1.5, trail=3.0, hold=10 ** 6),
+         "損2・2Rで建値・追6": dict(sl=2.0, trail=6.0, be=2.0, hold=10 ** 6), "損1・追2": dict(sl=1.0, trail=2.0, be=1.0, hold=10 ** 6),
          "損1.5・利3": dict(sl=1.5, tp=3.0), "損1・利1.5": dict(sl=1.0, tp=1.5), "損2・追4": dict(sl=2.0, trail=4.0, hold=10 ** 6)}
 
 
 # ------------------------------------------------------------------ 1. 論文
-def fetch_papers(per_query=6) -> list[dict]:
+def fetch_papers(per_query=15) -> list[dict]:
     out, ns = [], {"a": "http://www.w3.org/2005/Atom"}
     for q in QUERIES:
         url = "https://export.arxiv.org/api/query?" + urllib.parse.urlencode(
@@ -130,6 +132,15 @@ def _bars(m1, tf):
         fams = dict(zoo.families(d, tf))
         if tf == "5min":        # 5分足の転換ライン (組織E と同じ形)
             fams["転換ライン3日+0.5日"] = ft.trendline_signal(d, big=3.0, mid=0.5)
+            fams["転換ライン5日+1日"] = ft.trendline_signal(d, big=5.0, mid=1.0)
+        c, hi, lo = d.Close, d.High, d.Low      # atr で絞った後の足にそろえる
+        # MACD ヒストグラムの0越え (組織C の入り方。流れの絞り込みと組み合わせて使う)
+        mh = (c.ewm(span=12).mean() - c.ewm(span=26).mean()); mh = (mh - mh.ewm(span=9).mean()).values
+        pm = np.r_[np.nan, mh[:-1]]
+        fams["MACDの0越え"] = np.where((mh > 0) & (pm <= 0), 1, np.where((mh < 0) & (pm >= 0), -1, 0))
+        # 一目の転換線を抜ける (組織D の確認に使う形)
+        tk = (hi.rolling(9).max() + lo.rolling(9).min()) / 2
+        fams["転換線を抜ける"] = np.where((c > tk) & (c.shift(1) <= tk.shift(1)), 1, np.where((c < tk) & (c.shift(1) >= tk.shift(1)), -1, 0))
     finally:
         ft.PER_DAY = old
     return d, fams
@@ -202,6 +213,79 @@ def evaluate(combo, cache, m1, miss):
     st["candidate"] = bool(st["build"] and st["build"] > 0 and st["check"] and st["check"] > 0 and st["t_check"] >= 3
                            and st["random_R"] is not None and st["R"] - st["random_R"] >= 0.05 and st["n_year"] >= 50)
     return st
+
+
+# ------------------------------------------------------------------ 3b. 深く確かめる (有望なものだけ)
+DEEP = J("journal", "weekend_deep.csv")
+
+
+def fake_m1(m1: pd.DataFrame, seed: int) -> pd.DataFrame:
+    """偽物の相場: 1分足を『日』ごとに切り、同じ曜日どうしで順番を入れ替える (1日の中の動き・時間帯の癖は残り、日をまたぐ流れは壊れる)"""
+    m1 = m1.copy(); m1.index = m1.index.as_unit("ns")        # 時刻の単位をそろえる (秒のままだと日の位置がずれる)
+    lc = np.log(m1.Close.values)
+    ret = np.diff(lc, prepend=lc[0])
+    rel = {k: np.log(m1[k].values) - lc for k in ("Open", "High", "Low")}
+    day = m1.index.normalize()
+    days = pd.Index(day.unique())
+    rng = np.random.default_rng(seed)
+    perm = {}
+    for w in range(7):
+        ds = days[days.weekday == w]
+        perm.update(dict(zip(ds, rng.permutation(ds))))
+    starts = np.searchsorted(day.values, days.values)
+    ends = np.r_[starts[1:], len(m1)]
+    pos = {d: (a, b) for d, a, b in zip(days, starts, ends)}
+    src, tt = [], []
+    for d in days:
+        a, b = pos[perm[d]]
+        src.append(np.arange(a, b)); tt.append(d.value + (m1.index.asi8[a:b] - perm[d].value))
+    src = np.concatenate(src); tt = np.concatenate(tt)
+    r = ret[src].copy(); r[0] = 0
+    nc = lc[0] + np.cumsum(r)
+    f = pd.DataFrame({"Open": np.exp(nc + rel["Open"][src]), "High": np.exp(nc + rel["High"][src]), "Low": np.exp(nc + rel["Low"][src]),
+                      "Close": np.exp(nc)}, index=pd.to_datetime(tt, unit="ns", utc=True))
+    return f[~f.index.duplicated()].sort_index()
+
+
+def deep_check(key: str, cache, fake_cache, m1, miss) -> dict:
+    """手数料2倍 (一律0.8pips)・入るのが1本遅れる・偽物の相場 (2つ) で同じ作戦を計算する"""
+    from . import zoo
+    fam, tf, win, flt, exn = key.split("|")
+    if tf not in cache:
+        cache[tf] = _bars(m1, tf)
+    d, fams = cache[tf]
+    s = _apply(d, np.asarray(fams[fam]), win, flt); ex = EXITS[exn]
+    out = {"key": key}
+    t2 = zoo.trades(d, s, ex, stack=False, miss=miss, flat_cost=0.8)
+    st2 = _stats(t2) or {}
+    out.update(cost2_R=st2.get("R"), cost2_build=st2.get("build"), cost2_check=st2.get("check"))
+    sd = np.r_[0, s[:-1]]
+    td = zoo.trades(d, sd, ex, stack=False, miss=miss)
+    out["delay_R"] = round(td.R.mean(), 4) if len(td) else None
+    fr = []
+    for k in (0, 1):
+        if (k, tf) not in fake_cache:
+            if ("m1", k) not in fake_cache:
+                fake_cache[("m1", k)] = fake_m1(m1, 500 + k)
+            fake_cache[(k, tf)] = _bars(fake_cache[("m1", k)], tf)
+        fd, ff = fake_cache[(k, tf)]
+        tf_ = zoo.trades(fd, _apply(fd, np.asarray(ff[fam]), win, flt), ex, stack=False)
+        fr.append(round(tf_.R.mean(), 4) if len(tf_) else None)
+    out["fake_R"] = json.dumps(fr)
+    base = _stats(zoo.trades(d, s, ex, stack=False, miss=miss)) or {}
+    out["R"] = base.get("R")
+    fmax = max([x for x in fr if x is not None], default=-9)
+    out["strong"] = bool(out["cost2_R"] and out["cost2_R"] > 0 and (out["cost2_build"] or 0) > 0 and (out["cost2_check"] or 0) > 0
+                         and out["delay_R"] and out["delay_R"] > 0 and out["R"] is not None and out["R"] - fmax >= 0.03)
+    return out
+
+
+def deep_targets(allt: pd.DataFrame, n=5) -> list[str]:
+    """これまでの試行から、深く確かめる価値があるもの (まだ確かめていないもの)"""
+    done = set(pd.read_csv(DEEP).key) if os.path.exists(DEEP) else set()
+    a = allt.dropna(subset=["R", "build", "check"])
+    a = a[(a.n_year >= 50) & (a.build > 0) & (a.check > 0) & (a.t_check >= 2) & ((a.R - a.random_R.fillna(0)) >= 0.03) & ~a.key.isin(done)]
+    return a.sort_values("t_check", ascending=False).drop_duplicates("key").key.head(n).tolist()
 
 
 # ------------------------------------------------------------------ 2. 作戦の提案
@@ -326,6 +410,12 @@ def write_report(now, res, papers, learn, n_total, n_cand_total):
     L += ["## 今回の結果 (年30回以上を先に。少ない回数の結果は偶然のことが多い) (1回の平均R・手数料+滑り込み)", "", "| 組み合わせ | 提案 | 年回数 | 平均R | 作る | 確かめ | t値 | 適当に入る | 1日のR | 候補 |", "|---|---|---|---|---|---|---|---|---|---|"]
     for r in ok.itertuples():
         L.append(f"| {r.key.replace('|', ' / ')} | {r.by} | {r.n_year} | {r.R:+.3f} | {r.build} | {r.check} | {r.t_check} | {r.random_R} | {r.day_R} | {'★' if r.candidate else ''} |")
+    if os.path.exists(DEEP):
+        dp = pd.read_csv(DEEP).tail(15)
+        L += ["", "## 深く確かめた作戦 (手数料2倍 一律0.8pips・入るのが1本遅れる・偽物の相場2つ)", "",
+              "| 作戦 | 平均R | 手数料2倍 (作る/確かめ) | 1本遅れ | 偽物 | 強い候補 |", "|---|---|---|---|---|---|"]
+        L += [f"| {str(r.key).replace('|', ' / ')} | {r.R} | {r.cost2_R} ({r.cost2_build}/{r.cost2_check}) | {r.delay_R} | {r.fake_R} | {'◎' if r.strong is True or str(r.strong) == 'True' else ''} |"
+              for r in dp.itertuples()]
     try:     # 要素ごとの集計 (これまでの全部の試行・年30回以上)。AI のまとめではなく数字そのもの
         ag = aggregate(pd.read_csv(TRIALS))
         if len(ag):
@@ -345,6 +435,8 @@ def main():
     ap.add_argument("--trials", type=int, default=60)
     ap.add_argument("--papers", type=int, default=12)
     ap.add_argument("--dry", action="store_true")
+    ap.add_argument("--deep", type=int, default=5, help="深く確かめる数")
+    ap.add_argument("--notify", action="store_true", help="Discord に週末のまとめを送る (指定が無くても日曜の最後の回は送る)")
     a = ap.parse_args()
     now = pd.Timestamp.now(tz="UTC")
     from . import m1data, zoo
@@ -394,20 +486,45 @@ def main():
     from . import jlog
     jlog.append(TRIALS, res) if os.path.exists(TRIALS) else res.to_csv(TRIALS, index=False)
     allt = pd.read_csv(TRIALS)
+    # 深く確かめる (有望なものだけ。手数料2倍・1本遅れ・偽物の相場)
+    deep_rows, fake_cache = [], {}
+    for key in deep_targets(allt, a.deep):
+        t0 = time.time()
+        try:
+            r = deep_check(key, cache, fake_cache, m1, miss)
+        except Exception as e:
+            r = {"key": key, "note": f"エラー {type(e).__name__}: {str(e)[:80]}"}
+        r["time_utc"] = f"{now:%Y-%m-%d %H:%M}"
+        deep_rows.append(r)
+        print(f"(深く確かめる) {key}: 手数料2倍 {r.get('cost2_R')} / 1本遅れ {r.get('delay_R')} / 偽物 {r.get('fake_R')} {'◎強い候補' if r.get('strong') else ''} ({time.time() - t0:.0f}s)", flush=True)
+    if deep_rows:
+        pd.DataFrame(deep_rows).to_csv(DEEP, mode="a", header=not os.path.exists(DEEP), index=False)
     learn = summarize(res, papers, allt, dry=a.dry)
     write_report(now, res, papers, learn, len(allt), int(allt.candidate.fillna(False).astype(bool).sum()))
     nr = {"time_utc": f"{now:%Y-%m-%d %H:%M}", "trials": len(res), "candidates": int(res.candidate.fillna(False).astype(bool).sum()),
-          "papers": len(papers), "learn": json.dumps(learn, ensure_ascii=False)[:3000]}
-    pd.DataFrame([nr]).to_csv(NOTES, mode="a", header=not os.path.exists(NOTES), index=False)
+          "papers": len(papers), "deep": len(deep_rows), "strong": sum(bool(r.get("strong")) for r in deep_rows),
+          "learn": json.dumps(learn, ensure_ascii=False)[:3000]}
+    pd.DataFrame([nr]).to_csv(NOTES, mode="a", header=not os.path.exists(NOTES), index=False) if not os.path.exists(NOTES) else __import__("fxpred.jlog", fromlist=["append"]).append(NOTES, pd.DataFrame([nr]))
+    # Discord: 毎回は送らない (週末に約20回動くため)。日曜の最後の回・Claude が起動した回・強い候補が出た時だけ、週末のまとめを送る
+    strong_now = [r for r in deep_rows if r.get("strong")]
+    last_run = now.weekday() == 6 and now.hour >= 17
+    if not (a.notify or last_run or strong_now):
+        print("(通知) 今回は送らない (日曜の最後の回にまとめて送る)")
+        return
     from . import notify
-    best = res.dropna(subset=["R"]).sort_values("R", ascending=False).head(5)
-    body = [f"試した組み合わせ {len(res)}個・候補 {nr['candidates']}個・読んだ論文 {len(papers)}本 (これまでの合計 {len(allt)}個)"]
-    body += [f"{'★' if r.candidate else '・'} {r.key}: {r.R:+.3f}R (作る {r.build} / 確かめ {r.check})" for r in best.itertuples()]
+    wk0 = (now - pd.Timedelta(days=(now.weekday() - 5) % 7)).normalize()          # この週末の土曜 0時 (UTC)
+    tw = allt[pd.to_datetime(allt.time_utc, utc=True) >= wk0]
+    dp = pd.read_csv(DEEP) if os.path.exists(DEEP) else pd.DataFrame(columns=["time_utc", "key", "strong"])
+    dw = dp[pd.to_datetime(dp.time_utc, utc=True) >= wk0]
+    big = tw.dropna(subset=["R"]); big = big[big.n_year >= 50].sort_values("R", ascending=False).head(5)
+    body = [f"この週末: 試した組み合わせ {len(tw)}個・候補 {int(tw.candidate.fillna(False).astype(bool).sum())}個・深く確かめた {len(dw)}個 (強い候補 {int(dw.strong.fillna(False).astype(bool).sum()) if len(dw) else 0}個)・これまでの合計 {len(allt)}個"]
+    body += [f"{'★' if r.candidate else '・'} {r.key.replace('|', ' / ')}: {r.R:+.3f}R (作る {r.build} / 確かめ {r.check}・年{r.n_year:.0f}回)" for r in big.itertuples()]
+    for r in strong_now:
+        body.append(f"◎ 強い候補: {r['key'].replace('|', ' / ')} (手数料2倍 {r['cost2_R']} / 1本遅れ {r['delay_R']} / 偽物 {r['fake_R']})")
     if learn.get("一言"):
         body.append(f"💡 {learn['一言']}")
     body.append("候補は本番の見張りで確かめるまで通知に使わない。詳細: reports/weekend_lab.md")
-    notify.send("🧪 週末の研究所の結果", "\n".join(body), color=3447003)
-
+    notify.send("🧪 週末の研究所のまとめ" if last_run else "🧪 週末の研究所 (途中経過)", "\n".join(body), color=3447003)
 
 if __name__ == "__main__":
     main()
