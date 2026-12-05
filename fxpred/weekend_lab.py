@@ -232,7 +232,15 @@ def propose(k, fams, papers, tried, dry=False) -> list[dict]:
         tt = "\n".join(f"- {r.key} → {r.R:+.3f}R (作る {r.build} / 確かめ {r.check})" for r in pd.concat([ok.head(12), ok.tail(6)]).itertuples())
     else:
         tt = "まだ無い"
-    prompt = PROPOSE.format(k=k, known=KNOWN, papers=pt, tried=tt, **_menu_text(fams))
+    known = KNOWN
+    try:     # 前回のまとめの『次の週末に試すこと』を引き継ぐ (学びを積み上げる)
+        nt = pd.read_csv(NOTES)
+        nxt = json.loads(nt.learn.iloc[-1] or "{}").get("次の週末に試すこと", [])
+        if nxt:
+            known += "\n前回の研究所が次に試すと決めたこと:\n" + "\n".join(f"- {x}" for x in nxt if isinstance(x, str))
+    except Exception:
+        pass
+    prompt = PROPOSE.format(k=k, known=known, papers=pt, tried=tt, **_menu_text(fams))
     if dry:
         print(prompt[:1500]); return []
     from .org import gem, groq
@@ -314,8 +322,8 @@ def write_report(now, res, papers, learn, n_total, n_cand_total):
             v = learn.get(k) or []
             if v:
                 L += [f"## {k}", ""] + [f"- {x}" for x in v if isinstance(x, str)] + [""]
-    ok = res.dropna(subset=["R"]).sort_values("R", ascending=False)
-    L += ["## 今回の結果 (1回の平均R・手数料+滑り込み)", "", "| 組み合わせ | 提案 | 年回数 | 平均R | 作る | 確かめ | t値 | 適当に入る | 1日のR | 候補 |", "|---|---|---|---|---|---|---|---|---|---|"]
+    ok = res.dropna(subset=["R"]).assign(_big=lambda x: x.n_year >= 30).sort_values(["_big", "R"], ascending=[False, False])
+    L += ["## 今回の結果 (年30回以上を先に。少ない回数の結果は偶然のことが多い) (1回の平均R・手数料+滑り込み)", "", "| 組み合わせ | 提案 | 年回数 | 平均R | 作る | 確かめ | t値 | 適当に入る | 1日のR | 候補 |", "|---|---|---|---|---|---|---|---|---|---|"]
     for r in ok.itertuples():
         L.append(f"| {r.key.replace('|', ' / ')} | {r.by} | {r.n_year} | {r.R:+.3f} | {r.build} | {r.check} | {r.t_check} | {r.random_R} | {r.day_R} | {'★' if r.candidate else ''} |")
     try:     # 要素ごとの集計 (これまでの全部の試行・年30回以上)。AI のまとめではなく数字そのもの
