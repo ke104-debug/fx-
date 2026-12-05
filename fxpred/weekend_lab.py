@@ -611,9 +611,11 @@ REVIEW_P = ("あなたはクオンツ運用の研究責任者 (審査役)。下�
             "5つの項目すべてを必ず埋める (1項目は100字以内で簡潔に)。\n"
             'JSON だけを返す: {{"総評": "60字以内", "試し方の弱点": ["", ...最大5], "読み方の注意": ["", ...最大3], '
             '"次に優先すること": ["", ...最大4], "足りない作戦": [{{"名前": "", "計算の仕方": "", "根拠": ""}}, ...最大4]}}')
-METHOD = ("合図の次の足の始値で入る。損切り・追いかけは ATR の倍数。年末に手じまい。日本時間5〜7時は入らない。比べる相手: 同じ時間帯・同じ回数・同じ向きの割合で適当に入る (3回)。"
-          "候補: 両期間プラス・確かめる期間の t値3以上・適当より+0.05R・年50回以上。深く確かめる: 手数料2倍 (一律0.8pips)・1本遅れて入る・"
-          "偽物の相場 (日ごとに同じ曜日どうしで入れ替え。1日の中の癖は残り、日をまたぐ流れは壊れる) 2つより +0.03R 以上")
+METHOD = ("合図の次の足の始値で入る。損切り・追いかけは ATR の倍数。年末に手じまい。日本時間5〜7時は入らない。手数料は往復0.2pips×時間帯の倍率 (早朝は3.7〜5.9倍・東京の朝は1.25倍) +滑り0.1pips。"
+          "比べる相手: 同じ時間帯・同じ流れの中で、同じ回数・同じ向きの割合で適当に入る (10回の平均)。"
+          "候補: 両期間プラス・確かめる期間の t値3以上・適当より+0.05R・年50回以上。深く確かめる: 手数料2倍 (一律0.8pips) で作る・確かめる・2022年以降すべてプラス・1本遅れて入ってもプラス・"
+          "偽物の相場 (日ごとに同じ曜日どうしで入れ替え。1日の中の時間帯の癖は残し、日をまたぐ流れは壊す。時間帯の癖だけで出る成績を見分けるため) 2つより +0.03R 以上。"
+          "多重検定: ボンフェローニの目安の t値と、全部の試行での FDR (ベンジャミニ・ホッホベルク 10%) を表に出している")
 LIT = ("- 仲値 (9:55): 五十日・月末に向けてドル円が上がりやすい (Ito & Yamada 2017)。仲値の後の戻りは報告されるが一定しない。2022年以降は弱いという検証もある\n"
        "- ロンドン16時 (WM/R) フィックス: 月末はフィックスの前の動きがフィックスの後に戻る (Evans、Melvin & Prins)。実際の手数料込みの検証では否定的なものもある\n"
        "- 始まりの値幅を抜ける (ORB): FX では厳密な証拠が乏しく、手数料で消えやすい\n"
@@ -753,6 +755,26 @@ def summarize(res: pd.DataFrame, papers: pd.DataFrame, allt: pd.DataFrame, dry=F
     return r if isinstance(r, dict) else {}
 
 
+def fdr_lines(allt: pd.DataFrame, q=0.10) -> list[str]:
+    """ベンジャミニ・ホッホベルク: 片側の p 値 (確かめる期間の t値から) を小さい順に並べ、p(k) <= k/m×q を満たす最大の k まで残す。
+    試した組み合わせは互いに似ている (正の相関) が、その場合も BH は FDR を抑えるとされる (2026-12-05 研究の点検の指摘)"""
+    from statistics import NormalDist
+    a = allt.dropna(subset=["t_check"]).drop_duplicates("key", keep="last")
+    a = a[a.n_year >= 30]
+    if a.empty:
+        return []
+    p = a.t_check.map(lambda t: 1 - NormalDist().cdf(float(t))).values
+    o = np.argsort(p); m = len(p)
+    ok = p[o] <= (np.arange(1, m + 1) / m) * q
+    k = int(np.max(np.where(ok)[0]) + 1) if ok.any() else 0
+    keep = a.iloc[o[:k]]
+    L = ["", f"## 多重検定 (FDR 10%): これまでの {m}通り (年30回以上) のうち、偶然の当たりの割合を10%に抑えても残るもの {k}通り", ""]
+    if k:
+        L += ["| 組み合わせ | t値 | 平均R | 作る | 確かめ | 年回数 |", "|---|---|---|---|---|---|"]
+        L += [f"| {r.key.replace('|', ' / ')} | {r.t_check} | {r.R:+.3f} | {r.build} | {r.check} | {r.n_year} |" for r in keep.head(25).itertuples()]
+    return L
+
+
 def write_report(now, res, papers, learn, n_total, n_cand_total, events=None, tau=None):
     L = [f"# 週末の研究所 ({(now + pd.Timedelta(hours=9)):%Y-%m-%d %H:%M} 日本時間)", "",
          "土日の余った力で、システムの AI 達が論文を読み・作戦を探し・23年で確かめた結果 (fxpred/weekend_lab.py)。通知・売買の決まりは変えていない。",
@@ -819,6 +841,10 @@ def write_report(now, res, papers, learn, n_total, n_cand_total, events=None, ta
                         else:
                             L.append(f"- {x}".replace("|", "／"))
                     L.append("")
+    try:     # 多重検定 (FDR): これまでの全部の試行 (年30回以上) の確かめる期間の t値から、偶然の当たりの割合を10%に抑えて残るもの
+        L += fdr_lines(pd.read_csv(TRIALS))
+    except Exception as e:
+        print("(FDR) エラー:", e)
     try:     # 要素ごとの集計 (これまでの全部の試行・年30回以上)。AI のまとめではなく数字そのもの
         ag = aggregate(pd.read_csv(TRIALS))
         if len(ag):
