@@ -12,7 +12,7 @@
 import numpy as np
 import pandas as pd
 
-VER = 2
+VER = 3
 
 
 def _rsi(c, n=14):
@@ -164,7 +164,7 @@ def study(cache: dict, miss=None) -> pd.DataFrame:
         bk = buckets(f, i, side)
         y = t.entry.dt.year
         aR, aB, aC, a22 = _st(t.R, y)
-        rows.append({"ver": VER, "作戦": name, "指標": "(全体)", "状態": "", "回数": len(t), "割合": 1.0, "平均R": aR, "作る": aB, "確かめ": aC, "2022-": a22,
+        rows.append({"ver": VER, "作戦": name, "指標": "(全体)", "状態": "", "回数": len(t), "割合": 1.0, "勝率": float((t.R > 0.05).mean()), "平均R": aR, "作る": aB, "確かめ": aC, "2022-": a22,
                      "差 作る": 0.0, "差 確かめ": 0.0, "差 2022-": 0.0, "t (確かめの差)": 0.0, "使い方": ""})
         for ind, lab in bk.items():
             for v in pd.unique(lab):
@@ -182,7 +182,7 @@ def study(cache: dict, miss=None) -> pd.DataFrame:
                     use = "効く (この時だけ入る)"
                 elif B - aB <= -0.05 and C - aC <= -0.05:
                     use = "避ける (この時は入らない)"
-                rows.append({"ver": VER, "作戦": name, "指標": ind, "状態": v, "回数": int(m.sum()), "割合": round(m.mean(), 3), "平均R": R, "作る": B, "確かめ": C,
+                rows.append({"ver": VER, "作戦": name, "指標": ind, "状態": v, "回数": int(m.sum()), "割合": round(m.mean(), 3), "勝率": float((r > 0.05).mean()), "平均R": R, "作る": B, "確かめ": C,
                              "2022-": R22, "差 作る": B - aB, "差 確かめ": C - aC, "差 2022-": R22 - a22, "t (確かめの差)": tt, "使い方": use})
         # 効く・避ける の使い方を、合図そのものに絞り込みをかけて計算し直す (空いた時間に入る取引も変わる)
         fb = buckets(f, np.arange(len(d)), np.sign(np.nan_to_num(np.asarray(sig, float))) + (np.asarray(sig) == 0))

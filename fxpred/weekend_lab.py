@@ -52,7 +52,9 @@ WINDOWS = {"いつでも": None, "運用時間 (日本時間10時〜翌1時)": "
 FLT = ["なし", "流れ3日+半日", "流れ20日"]
 EXITS = {"損1・2Rで建値・追4": dict(sl=1.0, trail=4.0, be=2.0, hold=10 ** 6), "損1.5・追3": dict(sl=1.5, trail=3.0, hold=10 ** 6),
          "損2・2Rで建値・追6": dict(sl=2.0, trail=6.0, be=2.0, hold=10 ** 6), "損1・追2": dict(sl=1.0, trail=2.0, be=1.0, hold=10 ** 6),
-         "損1.5・利3": dict(sl=1.5, tp=3.0), "損1・利1.5": dict(sl=1.0, tp=1.5), "損2・追4": dict(sl=2.0, trail=4.0, hold=10 ** 6)}
+         "損1.5・利3": dict(sl=1.5, tp=3.0), "損1・利1.5": dict(sl=1.0, tp=1.5), "損2・追4": dict(sl=2.0, trail=4.0, hold=10 ** 6),
+         # 勝率の高い形 (利確を近く) も試す (2026-12-06 利用者『特定の場面で勝率が高ければ、小さくても積み重ねて大きな利益に』)
+         "損1・利1": dict(sl=1.0, tp=1.0), "損1.5・利1": dict(sl=1.5, tp=1.0), "損2・利1": dict(sl=2.0, tp=1.0)}
 
 
 # ------------------------------------------------------------------ 1. 論文
@@ -429,7 +431,10 @@ def _stats(t):
     tc = c.mean() / (c.std() / np.sqrt(len(c))) if len(c) > 2 and c.std() > 0 else 0
     return {"n_year": round(len(t) / y.nunique(), 1), "R": round(t.R.mean(), 4), "build": round(b.mean(), 4) if len(b) else None,
             "check": round(c.mean(), 4) if len(c) else None, "t_check": round(tc, 2), "pos_years": f"{(yr > 0).sum()}/{len(yr)}",
-            "r2022": round(t.R[y >= 2022].mean(), 4), "day_R": round(t.R.sum() / (y.nunique() * 250), 4)}
+            "r2022": round(t.R[y >= 2022].mean(), 4), "day_R": round(t.R.sum() / (y.nunique() * 250), 4),
+            # 勝率 (2026-12-06 利用者『大事なのは勝率であることは念頭に置こう』): 手数料を引いて +0.05R より上で終わった割合。作る・確かめるの両方
+            "win": round(float((t.R > 0.05).mean()), 3), "win_build": round(float((b > 0.05).mean()), 3) if len(b) else None,
+            "win_check": round(float((c > 0.05).mean()), 3) if len(c) else None}
 
 
 def evaluate(combo, cache, m1, miss, seen: dict | None = None):
@@ -554,7 +559,12 @@ def deep_targets(allt: pd.DataFrame, n=5) -> list[str]:
     done = set(pd.read_csv(DEEP).key) if os.path.exists(DEEP) else set()
     a = allt.dropna(subset=["R", "build", "check"])
     a = a[(a.n_year >= 50) & (a.build > 0) & (a.check > 0) & (a.t_check >= 2) & ((a.R - a.random_R.fillna(0)) >= 0.03) & ~a.key.isin(done)]
-    return a.sort_values("t_check", ascending=False).drop_duplicates("key").key.head(n).tolist()
+    out = a.sort_values("t_check", ascending=False).drop_duplicates("key").key.head(n).tolist()
+    if "win_check" in allt:      # 勝率の高いものも1つは深く確かめる (2026-12-06 利用者の方針)
+        w = a[(a.win_build >= 0.55) & (a.win_check >= 0.55) & ~a.key.isin(out)].sort_values("t_check", ascending=False)
+        if len(w):
+            out = out[:max(n - 1, 0)] + [w.key.iloc[0]]
+    return out
 
 
 # ------------------------------------------------------------------ 2. 作戦の提案
@@ -566,7 +576,7 @@ PROPOSE = ("FX (ドル円) の作戦を探す研究者。決まったメニュ�
 KNOWN = ("- 組織A: 15分足の転換ライン (流れ3日+半日) は23年 +0.18R。損切りを狭くしても上がらない\n"
          "- 5分足の転換ラインはロンドン・NYの始まりに絞ると +0.135R (作る +0.088 / 確かめ +0.191)。時間を絞らないと作る期間でマイナス\n"
          "- 1分足は手数料に負ける (損切り約2pips)。日本時間の早朝 (2〜7時) はどの作戦も悪い\n"
-         "- 決済は『利確を置かず追いかける』方が良いことが多い\n"
+         "- 決済は『利確を置かず追いかける』方が良いことが多い。ただし利用者は勝率も大事にする: 勝率55%以上で両期間プラスの場面も探す (利確の近い決済 損1・利1 / 損1.5・利1 / 損2・利1)\n"
          "- (2026-12-05 文献の調査) 大台 (00・50) の抜け・跳ね返り、各市場の始まりの30分の勢い・逆張り、5分足の東京の値幅をロンドンで抜ける、を種類に足した。"
          "仲値 (9:55)・月末のロンドン16時は時刻で決まる取引として別に計算している (journal/weekend_events.csv)\n"
          "- 5分足の『始まりの30分の勢い』(いつでも・損1.5・追3) は +0.031R (作る +0.008 / 確かめ +0.055)・適当に入ると -0.075R。絞り込み・決済を変えて試す価値がある")
@@ -790,6 +800,23 @@ def summarize(res: pd.DataFrame, papers: pd.DataFrame, allt: pd.DataFrame, dry=F
     return r if isinstance(r, dict) else {}
 
 
+def winrate_lines(allt: pd.DataFrame, n=20) -> list[str]:
+    """勝率が高く (作る・確かめるの両方で 55% 以上)、手数料込みで両期間プラス・年30回以上のもの"""
+    if "win_check" not in allt:
+        return []
+    a = allt.dropna(subset=["win_build", "win_check", "R"]).drop_duplicates("key", keep="last")
+    if "sig_id" in a:
+        a = pd.concat([a[a.sig_id.isna()], a[a.sig_id.notna()].drop_duplicates("sig_id", keep="last")])
+    a = a[(a.n_year >= 30) & (a.win_build >= 0.55) & (a.win_check >= 0.55) & (a.build > 0) & (a.check > 0)]
+    L = ["", f"## 勝率の高い場面 (作る・確かめるの両方で勝率55%以上・手数料込みで両期間プラス・年30回以上): {len(a)}通り", "",
+         "勝率は利確を近く・損切りを遠くすると上がるが、まれな大負けで消えやすい。両期間プラスのものだけ載せる (利用者の方針: 勝率は大事、ただし大事なのは利益)", ""]
+    if len(a):
+        L += ["| 組み合わせ | 勝率 (作る/確かめ) | 平均R | 作る | 確かめ | t値 | 年回数 | 1日のR |", "|---|---|---|---|---|---|---|---|"]
+        L += [f"| {r.key.replace('|', ' / ')} | {r.win_build:.0%}/{r.win_check:.0%} | {r.R:+.3f} | {r.build} | {r.check} | {r.t_check} | {r.n_year} | {r.day_R} |"
+              for r in a.sort_values("win_check", ascending=False).head(n).itertuples()]
+    return L
+
+
 def fdr_lines(allt: pd.DataFrame, q=0.10) -> list[str]:
     """ベンジャミニ・ホッホベルク: 片側の p 値 (確かめる期間の t値から) を小さい順に並べ、p(k) <= k/m×q を満たす最大の k まで残す。
     試した組み合わせは互いに似ている (正の相関) が、その場合も BH は FDR を抑えるとされる (2026-12-05 研究の点検の指摘)"""
@@ -879,6 +906,10 @@ def write_report(now, res, papers, learn, n_total, n_cand_total, events=None, ta
                         else:
                             L.append(f"- {x}".replace("|", "／"))
                     L.append("")
+    try:     # 勝率の高い場面 (利用者の方針: 勝率は大事。ただし利益が大事 → 手数料込みで両期間プラスのものだけ)
+        L += winrate_lines(pd.read_csv(TRIALS))
+    except Exception as e:
+        print("(勝率) エラー:", e)
     try:     # 多重検定 (FDR): これまでの全部の試行 (年30回以上) の確かめる期間の t値から、偶然の当たりの割合を10%に抑えて残るもの
         L += fdr_lines(pd.read_csv(TRIALS))
     except Exception as e:
