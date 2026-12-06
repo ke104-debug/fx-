@@ -24,7 +24,8 @@ PROMPT = ("あなたはドル円の速報デスク。次の見出しから『今
           '{"items": [{"no": 見出しの番号 (1から), "種類": "速報|解説|予定|過去|コラム", "重要度": 0〜3 (3=介入・政策の驚き・要人の強い発言), '
           '"影響": -2〜2 (ドル円が上がる=+), "時期": "今日|昨日|数日前|それ以前|不明 (出来事そのものが起きた時。記事の日付ではない)", '
           '"話題": "同じ出来事なら同じになる短い名前 (例: 植田総裁講演・12月利上げ示唆)。すでに通知した話題と同じ出来事なら、その名前をそのまま書く", '
-          '"既出": true/false (すでに通知した話題と同じ出来事で、新しい事実が無いなら true), "要点": "40字以内"}]}\n'
+          '"既出": true/false (すでに通知した話題と同じ出来事で、新しい事実が無いなら true), "要点": "40字以内", '
+          '"国": "日本|米国|他 (出来事の主役の国。インド・中国・韓国などの中央銀行の介入や外貨準備は 他)"}]}\n'
           "予定・見通し (来週の指標・証言・定例の会合の予告) は速報ではない。同じ人の同じ講演・会見は1つの出来事。\n"
           "ただし、為替・円安をめぐる臨時の会談・協議・三者会合 (財務省・日銀・金融庁)・要人の緊急会見が『開かれることが決まった』という知らせは、"
           "決まったこと自体が新しい出来事 (介入の前触れになりうる) なので、種類は速報・時期は今日・重要度3・影響は -1 か -2 にする。\n\n")
@@ -117,6 +118,14 @@ def _fx_talks(st: dict, recent: list, now: pd.Timestamp, price: float, weekend: 
     return [(f"📰 速報 (重要度3) 財務当局の為替の会談・協議 USD/JPY {price:.3f}", body, 15105570)], [row]
 
 
+_JPUS = _re.compile(r"円|日本|日銀|財務|政府|片山|植田|高市|yen|japan|boj|tokyo|mof|katayama|ueda|fed|fomc|powell|treasury|u\.s\.|us |trump|dollar|ドル|米", _re.I)
+
+
+def _foreign(title: str) -> bool:
+    """介入・外貨準備の見出しなのに日本・米国の言葉が無い (他の国の話)"""
+    return bool(_re.search(r"intervention|reserves|介入|外貨準備", title, _re.I)) and not _JPUS.search(title)
+
+
 def check(st: dict, price: float, now_epoch: int, window_min: int = 40, weekend: bool = False) -> list[tuple[str, str, int]]:
     from . import specialists as sp
     seen = set(st.get("news_seen", []))
@@ -164,9 +173,11 @@ def check(st: dict, price: float, now_epoch: int, window_min: int = 40, weekend:
         topic = str(it.get("話題", ""))[:40]
         if kind != "速報" or not (0 <= no < len(fresh)) or (when != "今日" and imp < 3):
             continue
+        x = fresh[no]
+        if str(it.get("国", "")) == "他" or _foreign(x["title"]):
+            continue      # 2026-12-06 インドの『Forex reserves fall again on intervention』を円の介入として通知した (日本・米国の出来事だけ)
         known = bool(it.get("既出")) or any(topic and _same(topic, t["topic"]) for t in st.get("news_topics", []))
         notify_it = imp >= NOTIFY_IMP and not known
-        x = fresh[no]
         rows.append({"time_utc": f"{now:%Y-%m-%d %H:%M}", "headline_utc": f"{x['time']:%Y-%m-%d %H:%M}", "title": x["title"][:120],
                      "importance": imp, "effect": eff, "summary": str(it.get("要点", ""))[:60], "price": round(price, 3), "ai": who, "kind": kind, "when": when, "topic": topic, "notified": notify_it})
         if not notify_it:
@@ -310,6 +321,8 @@ def replay() -> None:
                 continue
             topic = str(it.get("話題", ""))[:40]
             if it.get("種類") != "速報" or not (0 <= no < len(titles)) or (it.get("時期") != "今日" and imp < 3):
+                continue
+            if str(it.get("国", "")) == "他" or _foreign(titles[no]):
                 continue
             known = bool(it.get("既出")) or any(topic and _same(topic, x["topic"]) for x in st.get("news_topics", []))
             if imp >= NOTIFY_IMP and not known:
