@@ -136,8 +136,19 @@ def fetch_sources() -> list[dict]:
         cfg = json.load(open(SOURCES))
     except Exception:
         cfg = {}
+    feeds = dict(cfg.get("rss", {}))
+    try:      # 学び: 読んでも関係の薄い情報源は読まない (10件以上読んで、関係の深さの平均が1未満)
+        pp = pd.read_csv(PAPERS)
+        pp["relevance"] = pd.to_numeric(pp["relevance"], errors="coerce")
+        g = pp.dropna(subset=["source"]).groupby("source").relevance.agg(["count", "mean"])
+        for name in list(feeds):
+            if name in g.index and g.loc[name, "count"] >= 10 and g.loc[name, "mean"] < 1.0:
+                print(f"(情報集め) {name} は関係の薄い記事が多いので読まない (平均 {g.loc[name, 'mean']:.1f})")
+                feeds.pop(name)
+    except Exception:
+        pass
     groups = {"arXiv": [{**p, "source": "arXiv", "url": f"https://arxiv.org/abs/{p['id']}"} for p in fetch_papers()],
-              "OpenAlex": fetch_openalex(cfg.get("openalex", [])), "RSS": fetch_rss(cfg.get("rss", {}))}
+              "OpenAlex": fetch_openalex(cfg.get("openalex", [])), "RSS": fetch_rss(feeds)}
     for k, v in groups.items():
         print(f"(情報集め) {k}: {len(v)}件")
     out, i = [], 0
@@ -249,9 +260,25 @@ def _research_fams(d, tf) -> dict:
         rej_u = (hi >= lv_up - 0.02) & (c < lv_up - 0.05)    # 大台まで上がって、5銭以上下で閉じた
         rej_d = (lo <= lv_dn + 0.02) & (c > lv_dn + 0.05)
         out[f"{nm}で跳ね返る"] = np.where(rej_u & ~rej_d, -1, np.where(rej_d & ~rej_u, 1, 0))
+        # 大台の抜け戻り (2026-12-06 研究の点検の『足りない作戦』): 前の足が大台を3銭以上抜けて閉じたのに、今の足で元の側に戻って閉じた
+        # → 損切りの注文を巻き込んだ後の戻り (Osler の『抜けると加速』が続かなかった時) に逆張り
+        p_up, p_dn = np.r_[0, brk_u[:-1]].astype(bool), np.r_[0, brk_d[:-1]].astype(bool)
+        lv_prev_up = np.r_[np.nan, lv_up[:-1]]; lv_prev_dn = np.r_[np.nan, lv_dn[:-1]]
+        back_d = p_up & (c < lv_prev_up)          # 上に抜けたのに戻った → 売り
+        back_u = p_dn & (c > lv_prev_dn)
+        out[f"{nm}の抜け戻り"] = np.where(back_d, -1, np.where(back_u, 1, 0))
     bar = d.index[1] - d.index[0]
     if bar <= pd.Timedelta("15min"):
         tclose = d.index + bar
+        # 雇用統計 (第1金曜 8:30 NY時間) の最初の15分の向きに付く / 逆張り (15分足は zoo に別の形がある)
+        xn = tclose.tz_convert("America/New_York")
+        first_fri = np.asarray((xn.weekday == 4) & (xn.day <= 7))
+        at845 = first_fri & np.asarray((xn.hour == 8) & (xn.minute == 45))
+        at830 = first_fri & np.asarray((xn.hour == 8) & (xn.minute == 30))
+        ref = pd.Series(np.where(at830, c, np.nan), index=d.index).ffill(limit=int(pd.Timedelta("16min") / bar)).values
+        mv = np.sign(np.nan_to_num(c - ref))
+        out["雇用統計の15分に付く"] = np.where(at845, mv, 0).astype(int)
+        out["雇用統計の15分に逆張り"] = -out["雇用統計の15分に付く"]
         sig = np.zeros(len(d), int)
         for tz, h0 in (("Asia/Tokyo", 9), ("Europe/London", 8), ("America/New_York", 8)):
             x = tclose.tz_convert(tz)
@@ -405,7 +432,7 @@ def _stats(t):
             "r2022": round(t.R[y >= 2022].mean(), 4), "day_R": round(t.R.sum() / (y.nunique() * 250), 4)}
 
 
-def evaluate(combo, cache, m1, miss):
+def evaluate(combo, cache, m1, miss, seen: dict | None = None):
     from . import zoo
     tf = combo["時間足"]
     if tf not in cache:
@@ -415,10 +442,17 @@ def evaluate(combo, cache, m1, miss):
         return None
     s = _apply(d, np.asarray(fams[combo["種類"]]), combo["時間帯"], combo["絞り込み"])
     ex = EXITS[combo["決済"]]
+    # 合図と決済がまったく同じなら同じ取引 (時間帯の名前だけ違う、など)。2026-12-06: 同じ取引を別々に数え、多重検定の数がふくらんでいた
+    import hashlib
+    sig_id = hashlib.md5(np.sign(np.nan_to_num(np.asarray(s, float))).astype(np.int8).tobytes() + f"{tf}|{combo['決済']}".encode()).hexdigest()[:12]
+    if seen is not None:
+        if sig_id in seen:
+            return {"note": f"同じ取引 ({seen[sig_id][:60]})", "sig_id": sig_id, "dup": True}
+        seen[sig_id] = _key(combo)
     t = zoo.trades(d, s, ex, stack=False, miss=miss)
     st = _stats(t)
     if st is None:
-        return {"note": f"回数が少ない ({len(t)}回)"}
+        return {"note": f"回数が少ない ({len(t)}回)", "sig_id": sig_id}
     # 比べる: 同じ時間帯・同じ絞り込みの中で、同じ回数・同じ向きの割合で適当に入る (10回の平均)
     pool = np.where(_apply(d, np.where(d.flow.values != 0, d.flow.values, 1), combo["時間帯"], "なし") != 0)[0]
     nz = s[s != 0]
@@ -431,6 +465,7 @@ def evaluate(combo, cache, m1, miss):
         if len(tr_):
             rr.append(tr_.R.mean())
     st["random_R"] = round(float(np.mean(rr)), 4) if rr else None
+    st["sig_id"] = sig_id
     st["candidate"] = bool(st["build"] and st["build"] > 0 and st["check"] and st["check"] > 0 and st["t_check"] >= 3
                            and st["random_R"] is not None and st["R"] - st["random_R"] >= 0.05 and st["n_year"] >= 50)
     return st
@@ -760,6 +795,9 @@ def fdr_lines(allt: pd.DataFrame, q=0.10) -> list[str]:
     試した組み合わせは互いに似ている (正の相関) が、その場合も BH は FDR を抑えるとされる (2026-12-05 研究の点検の指摘)"""
     from statistics import NormalDist
     a = allt.dropna(subset=["t_check"]).drop_duplicates("key", keep="last")
+    if "sig_id" in a:          # 同じ取引は1つに数える (sig_id は 2026-12-06 から。それより前の行は key で)
+        a = pd.concat([a[a.sig_id.isna()], a[a.sig_id.notna()].drop_duplicates("sig_id", keep="last")])
+    a = a.drop_duplicates(["R", "build", "check", "n_year"])          # 数字がまったく同じ行も同じ取引とみなす (sig_id の無い古い行のため)
     a = a[a.n_year >= 30]
     if a.empty:
         return []
@@ -898,10 +936,13 @@ def main():
     todo = todo[:a.trials]
     print(f"(作戦) 確かめる組み合わせ {len(todo)}個 (AI {sum(c['by'] == 'AI' for c in todo)}・論文 {sum(c['by'] == '論文' for c in todo)}・機械 {sum(c['by'] == '機械' for c in todo)})", flush=True)
     rows = []
+    seen = {}
+    if len(tried) and "sig_id" in tried:
+        seen = {sid: k for sid, k in zip(tried.sig_id, tried.key) if isinstance(sid, str) and sid}
     for k, c in enumerate(todo):
         t0 = time.time()
         try:
-            st = evaluate(c, cache, m1, miss)
+            st = evaluate(c, cache, m1, miss, seen=seen)
         except Exception as e:
             st = {"note": f"エラー {type(e).__name__}: {str(e)[:80]}"}
         row = {"time_utc": f"{now:%Y-%m-%d %H:%M}", "key": _key(c), "by": c.get("by", ""), "reason": str(c.get("理由", ""))[:60], **(st or {"note": "作れない"})}

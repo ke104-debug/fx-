@@ -12,7 +12,7 @@
 import numpy as np
 import pandas as pd
 
-VER = 1
+VER = 2
 
 
 def _rsi(c, n=14):
@@ -326,8 +326,10 @@ def exit_flags(d: pd.DataFrame) -> dict:
     lo, hi = l.rolling(10).min().shift(1), h.rolling(10).max().shift(1)
     out["直近10本の安値/高値を割ったら"] = ((c < lo).values, (c > hi).values)
     jh = ((d.index + (d.index[1] - d.index[0])) + pd.Timedelta(hours=9)).hour.values
-    eod = (jh == 4)          # 日本時間4時台 (NY の終わり)。早朝の薄い時間の前に手じまう
-    out["日本時間4時 (NY の終わり) に手じまう"] = (eod, eod)
+    # 夜の手じまい: 早朝の薄い時間の前に手じまう。手動の利用者が寝る前に閉じられる時刻も比べる (2026-12-06)
+    for hh in (0, 1, 2, 3, 4):
+        eod = (jh == hh)
+        out[f"日本時間{hh}時に手じまう" + (" (NY の終わり)" if hh == 4 else "")] = (eod, eod)
     return out
 
 

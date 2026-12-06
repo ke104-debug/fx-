@@ -106,6 +106,19 @@ def weekend_note(now_epoch: int) -> tuple[str, str, int] | None:
             "もう決済した取引があれば教えてください (以後の通知を『記録用』にします)", 16776960)
 
 
+# 日本時間0時に手じまう作戦 (2026-12-06 週末の研究所 ta_exit): 組織C (MC) は 0時ちょうどか24時間の早い方で手じまうと、
+# 23年 +0.059 → +0.085R (作る +0.039 → +0.069 / 確かめ +0.082 → +0.104 / 2022- +0.125 → +0.152)・手数料2倍でも上・23年中15年で良い。
+# 組織A (TL) は作る期間で少し悪くなる (+0.148 → +0.145) ので入れない
+MIDNIGHT = {"MC"}
+
+
+def _next_midnight_jst(t_epoch: int) -> int:
+    import pandas as pd
+    j = pd.Timestamp(t_epoch, unit="s", tz="UTC").tz_convert("Asia/Tokyo")
+    nxt = (j + pd.Timedelta(days=1)).normalize()
+    return int(nxt.timestamp())
+
+
 def add(side: int, entry: float, stop: float, target: float, key: str, t_epoch: int, atr: float | None = None, silent: bool = False):
     ps = load()
     tr = TRAIL.get(key) if atr else None
@@ -113,6 +126,9 @@ def add(side: int, entry: float, stop: float, target: float, key: str, t_epoch: 
                "key": key, "opened": t_epoch, "expire": t_epoch + HOLD_H.get(key, 48) * 3600 * (tr["hold_x"] if tr else 1),
                "half_sent": False, "risk0": round(abs(entry - stop), 4), **({"mode": "trail", "atr": round(atr, 4), "best": round(entry, 3), "risk": abs(entry - stop)} if tr else {}),
                **({"silent": True} if silent else {})})   # silent: 別の組織と同じ合図をまとめて通知した時の片方 (記録だけ)
+    if key in MIDNIGHT:
+        ps[-1]["expire"] = min(ps[-1]["expire"], _next_midnight_jst(t_epoch))
+        ps[-1]["midnight"] = True
     save(ps)
     _u_register("register", ps[-1])     # 全部の取引 (2026-12-01: 11:30 の流れ×タイミングの買いも上書きで消えていた)
 
@@ -203,7 +219,9 @@ def check(bars: list[tuple], save_state: bool = True) -> list[tuple[str, str, in
                     + ("損切りラインに到達しました。ルールどおり決済してください。" if why == "損切り" else
                        "引き上げた損切り (利益を守るライン) に到達しました。利益を確定してください。" if why == "追いかけの決済" else
                        "利確ラインに到達しました。" if why == "利確" else
-                       "保有期限です。損益にかかわらず決済を推奨します。")
+                       ("日本時間0時の手じまいです (この作戦は夜中の薄い時間まで持たない方が23年で良い)。損益にかかわらず決済を推奨します。"
+                        if p.get("midnight") and abs(p["expire"] - _next_midnight_jst(int(p["opened"]))) < 60 else
+                        "保有期限です。損益にかかわらず決済を推奨します。"))
                     + "\n※注文で損切り・利確を入れていれば自動で決済済みです")
             _emit(p, out, (title, body, 5763719 if why in ("利確", "追いかけの決済") else 15548997 if why == "損切り" else 9807270))
             if save_state:
