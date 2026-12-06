@@ -175,12 +175,46 @@ def _strength_line():
         return ""
 
 
+def live_price():
+    """1分足がまだ来ない時の今の値段 (Yahoo の気配。週明けは1分足が数時間遅れて出る)。無ければ None"""
+    try:
+        url = "https://query1.finance.yahoo.com/v8/finance/chart/USDJPY=X?interval=1m&range=1d"
+        m = json.load(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=20))["chart"]["result"][0]["meta"]
+        if time.time() - float(m["regularMarketTime"]) < 15 * 60:
+            return float(m["regularMarketPrice"])
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("quick:live_price", _qe)
+    return None
+
+
+def _news_only(dry=False):
+    """2026-12-07: 週明け (日本時間 月曜の朝) は Yahoo の1分足が数時間遅れて出る。その間は5分監視がすぐ終わり、
+    速報の見張りも止まっていた (週末の見張りは市場が開くと止まる)。1分足が無くても、市場が開いていれば速報の見張りだけは続ける"""
+    from . import market, newswatch, notify
+    if dry or not market.is_open():
+        return
+    px = live_price()
+    if px is None:
+        return
+    st = json.load(open(STATE)) if os.path.exists(STATE) else {}
+    try:
+        out = newswatch.check(st, px, int(time.time()))
+        for title, body, color in out:
+            notify.send(title, body + "\n※週明けで1分足がまだ届かないため、値段は気配値", color=color)
+        print(f"(1分足なし) 速報の見張りだけ: 通知 {len(out)}件・気配 {px:.3f}")
+    except Exception as e:
+        print("速報の見張りのエラー:", e)
+    json.dump(st, open(STATE, "w"), ensure_ascii=False)
+
+
 def run(dry=False):
     from . import notify
     t0 = time.time()
     bars = fetch_1m()
     if time.time() - bars[-1][0] > 15 * 60:
-        print("市場が閉まっているか、データが止まっています"); return
+        print("市場が閉まっているか、データが止まっています")
+        _news_only(dry)
+        return
     c, sd, moves, worst, shock = check(bars)
     from . import positions
     exits = positions.check(bars, save_state=not dry)
