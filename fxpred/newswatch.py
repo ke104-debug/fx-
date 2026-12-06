@@ -239,18 +239,24 @@ def check(st: dict, price: float, now_epoch: int, window_min: int = 40, weekend:
     seen = set(st.get("news_seen", []))
     now = pd.Timestamp(now_epoch, unit="s", tz="UTC")
     fresh, recent = [], []
+    cands = []
     for q, lang in QUERIES:
-        for x in sp.headlines(query=q, hours=max(1, -(-window_min // 60)), lang=lang)[:10]:
-            k = x["title"][:60]
-            if k in seen:
-                continue
-            seen.add(k)
-            q_ = st.setdefault("hl_queue", [])            # 見出しの分類 (量の多い仕事) の順番待ち: 新しく見た見出しは全部
-            q_.append({"t": f"{x['time']:%Y-%m-%d %H:%M}", "title": x["title"][:150], "q": q})
-            if now - x["time"] <= pd.Timedelta(minutes=window_min):
-                fresh.append(x)
-            if now - x["time"] <= pd.Timedelta(hours=3):      # 言葉の決まり用 (Google ニュースに載るのが遅れた記事も拾う)
-                recent.append(x)
+        cands += [(x, q) for x in sp.headlines(query=q, hours=max(1, -(-window_min // 60)), lang=lang)[:10]]
+    try:      # 速い入手先 (FinancialJuice・Bloomberg・FRB/日銀/財務省の公式)。2026-12-06
+        cands += [(x, "速い入手先") for x in sp.fast_headlines(max(window_min, 40))]
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("newswatch:fast", _qe)
+    for x, q in cands:
+        k = x["title"][:60]
+        if k in seen:
+            continue
+        seen.add(k)
+        q_ = st.setdefault("hl_queue", [])            # 見出しの分類 (量の多い仕事) の順番待ち: 新しく見た見出しは全部
+        q_.append({"t": f"{x['time']:%Y-%m-%d %H:%M}", "title": x["title"][:150], "q": q})
+        if now - x["time"] <= pd.Timedelta(minutes=window_min):
+            fresh.append(x)
+        if now - x["time"] <= pd.Timedelta(hours=3):      # 言葉の決まり用 (Google ニュースに載るのが遅れた記事も拾う)
+            recent.append(x)
     st["news_seen"] = list(seen)[-400:]
     st["hl_queue"] = st.get("hl_queue", [])[-200:]
     try:
@@ -295,7 +301,7 @@ def check(st: dict, price: float, now_epoch: int, window_min: int = 40, weekend:
                 eff = v["eff"]          # 向きは表で決める (AI の『影響』は逆のことが多かった)
         rows.append({"time_utc": f"{now:%Y-%m-%d %H:%M}", "headline_utc": f"{x['time']:%Y-%m-%d %H:%M}", "title": x["title"][:120],
                      "importance": imp, "effect": eff, "summary": str(it.get("要点", ""))[:60], "price": round(price, 3), "ai": who, "kind": kind, "when": when, "topic": topic, "notified": notify_it,
-                     "check": (v or {}).get("why", "")[:80]})
+                     "check": (v or {}).get("why", "")[:80], "source": x.get("source", "")})
         if not notify_it:
             continue                       # 記録だけ (答え合わせに使う)。通知はしない
         st.setdefault("news_topics", []).append({"t": f"{now}", "topic": topic or x["title"][:30], "summary": str(it.get("要点", ""))[:40]})

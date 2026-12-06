@@ -263,3 +263,36 @@ def coordinate(regime: str, views: dict, learn: dict | None = None) -> dict:
         score += w * v.get("bias", 0)
     verdict = "買い寄り" if score >= 1.5 else "売り寄り" if score <= -1.5 else "中立"
     return {"lead": lead, "score": round(score, 2), "verdict": verdict}
+
+
+# 速い入手先 (2026-12-06 利用者『早いニュースの取得先を調べて』。tools/feed_probe.py で下見): 日銀の 1.5% 利上げのスクープは
+# FinancialJuice が 15:20、Google ニュースが 15:33 (日本時間)。公式 (FRB・日銀・財務省) は発表そのもの
+FAST_FEEDS = {"FinancialJuice": "https://www.financialjuice.com/feed.ashx?xy=rss",
+              "Bloomberg": "https://feeds.bloomberg.com/markets/news.rss",
+              "FRB (公式)": "https://www.federalreserve.gov/feeds/press_all.xml",
+              "日銀 (公式)": "https://www.boj.or.jp/rss/whatsnew.xml",
+              "財務省 (公式)": "https://www.mof.go.jp/news.rss"}
+_FAST_KEY = re.compile(r"円|日銀|植田|為替|介入|財務相|財務官|片山|三村|FRB|FOMC|利上げ|利下げ|金融政策|yen|JPY|BOJ|BoJ|Ueda|Fed\b|Federal Reserve|"
+                       r"FOMC|Katayama|Mimura|intervention|Powell|Warsh|Treasury|Bessent|rate (?:hike|cut)|policy rate", re.I)
+
+
+def fast_headlines(minutes: int = 40) -> list[dict]:
+    """速い入手先の見出し (ドル円に関係する言葉を含むものだけ)。Google ニュースと同じ形 + source"""
+    out, now = [], pd.Timestamp.now(tz="UTC")
+    ns = {"dc": "http://purl.org/dc/elements/1.1/", "r": "http://purl.org/rss/1.0/"}
+    for name, url in FAST_FEEDS.items():
+        try:
+            xml = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=8).read()
+            root = ET.fromstring(xml)
+        except Exception as _qe:
+            print(f"(速い入手先) {name} を読めず: {type(_qe).__name__}")
+            continue
+        for it in list(root.iter("item")) + list(root.iter("{http://purl.org/rss/1.0/}item")):
+            title = (it.findtext("title") or it.findtext("r:title", namespaces=ns) or "").strip()
+            title = re.sub(r"^FinancialJuice:\s*", "", title)
+            d = it.findtext("pubDate") or it.findtext("dc:date", namespaces=ns)
+            t = pd.to_datetime(d, utc=True, errors="coerce") if d else pd.NaT
+            if pd.isna(t) or now - t > pd.Timedelta(minutes=minutes) or not _FAST_KEY.search(title):
+                continue
+            out.append({"time": t, "title": title, "link": it.findtext("link") or it.findtext("r:link", namespaces=ns), "source": name})
+    return sorted(out, key=lambda x: x["time"], reverse=True)
