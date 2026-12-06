@@ -127,6 +127,9 @@ def main() -> int:
         print(f"設定ミスが {len(errs)}件。初期値では動かさず、ここで止めます。値を直してから動かしてください")
         return 1
     print("設定の確認: OK")
+    for k in ("ACCOUNT_BALANCE", "USUAL_UNITS"):      # 登録されているかだけ出す (値は出さない)
+        if k in os.environ:
+            print(f"Secret {k}: {'登録あり' if os.environ[k].strip() else '未登録'}")
     return 0
 
 

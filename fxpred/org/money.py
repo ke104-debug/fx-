@@ -100,6 +100,25 @@ def goal_lines(h: pd.DataFrame, now=None) -> list[str]:
 
 
 _DAY = {}
+_TR = {}
+
+
+def today_R(now=None) -> float | None:
+    """日本時間の今日、送った合図の決済済みの結果 (R)。5分ごとに数え直す。数えられない時は None"""
+    now = now or pd.Timestamp.now(tz="UTC")
+    if _TR.get("t") is not None and (now - _TR["t"]).total_seconds() < 300:
+        return _TR["v"]
+    v = None
+    try:
+        from .. import scan
+        ev = results(scan.load_recent())
+        jst = now + pd.Timedelta(hours=9)
+        day0 = jst.normalize() - pd.Timedelta(hours=9)
+        v = 0.0 if ev.empty else float(ev.R[ev.t >= day0].sum())
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.money:today_R", _qe)
+    _TR.update(t=now, v=v)
+    return v
 
 
 def day_stop(now=None) -> str | None:
@@ -109,16 +128,8 @@ def day_stop(now=None) -> str | None:
     if _DAY.get("t") and (now - _DAY["t"]).total_seconds() < 300:
         return _DAY["msg"]
     msg = None
-    try:
-        from .. import scan
-        ev = results(scan.load_recent())
-        if not ev.empty:
-            jst = now + pd.Timedelta(hours=9)
-            day0 = jst.normalize() - pd.Timedelta(hours=9)
-            d = float(ev.R[ev.t >= day0].sum())
-            if d <= -DAY_R:
-                msg = f"今日の損失が上限に達した ({d:+.1f}R、上限 -{DAY_R:.0f}R)。今日は新しいチャンス通知を止める (持っている取引の決済の通知は続ける)"
-    except Exception as _qe:
-        __import__("fxpred.quiet", fromlist=["note"]).note("org.money:day_stop", _qe)
+    d = today_R(now)
+    if d is not None and d <= -DAY_R:
+        msg = f"今日の損失が上限に達した ({d:+.1f}R、上限 -{DAY_R:.0f}R)。今日は新しいチャンス通知を止める (持っている取引の決済の通知は続ける)"
     _DAY.update(t=now, msg=msg)
     return msg

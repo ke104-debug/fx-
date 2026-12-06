@@ -110,27 +110,39 @@ def _units(bal, price, risk_yen, pct):
 
 
 def render_size(args: str) -> str:
+    """リスク管理部の通貨数の指定 (2026-12-06 利用者『リスク管理部に、口座の管理とかけるロット数の指定させたい』)。
+    口座の見積もり・今日の損失の残り (日 -DAY_R R まで) を見て数を決める。残りが1R未満の時は、損切りになっても -DAY_R R を超えないよう
+    数を減らす (減らすだけ。増やすことはしない。CLAUDE.md『量を広げない』)"""
     kv = dict(x.split("=", 1) for x in args.split() if "=" in x)
     price, stop, cap = float(kv["price"]), float(kv["stop"]), float(kv["cap"])
     pct = float(kv["pct"]) if kv.get("pct") else None
     bal = _balance()
+    head = "💴【リスク管理部】"
     if bal is None:
-        return "💴 通貨数: 口座の金額が未登録 (GitHub の Secret『ACCOUNT_BALANCE』に登録すると、ここに通貨数が出ます)"
+        return head + "通貨数: 口座の金額が未登録 (GitHub の Secret『ACCOUNT_BALANCE』に登録すると、ここに通貨数が出ます)"
     risk = abs(price - stop)
     if risk <= 0:
-        return "💴 通貨数: 損切りの幅が0のため計算できず"
+        return head + "通貨数: 損切りの幅が0のため計算できず"
     from .org import money
     lo, hi = money.USER_RISK
     main = pct if pct is not None else cap
-    u, over = _units(bal, price, risk, main)
-    L = [f"💴 **通貨数の指定: {u:,}通貨**（1回の損 = 資金の {main:.2f}%・損切りで約 {u * risk:,.0f}円。{_bal_note()}）"]
+    d = money.today_R()
+    rem = None if d is None else money.DAY_R + min(d, 0.0)       # 今日 -DAY_R R までの残り (R)
+    k = 1.0 if rem is None or rem >= 1 else max(rem, 0.0)         # 残りが1R未満なら、その分だけ量を減らす
+    u, over = _units(bal, price, risk, main * k)
+    cut = f"・今日の残りが {rem:.1f}R なので {k:.0%} に減らした" if k < 1 else ""
+    L = [f"{head}**通貨数の指定: {u:,}通貨**（1回の損 = 資金の {main * k:.2f}%・損切りで約 {u * risk:,.0f}円{cut}）"]
     if u < STEP:
-        L[0] = f"💴 **通貨数の指定: 1,000通貨未満**（資金の {main:.2f}% だと {bal * main / 100 / risk:,.0f}通貨。最小の1,000通貨でも損切りで約 {STEP * risk:,.0f}円 = 資金の {STEP * risk / bal * 100:.2f}%）"
-    ul, ovl = _units(bal, price, risk, lo)
+        L[0] = (f"{head}**通貨数の指定: 1,000通貨未満**（資金の {main * k:.2f}% だと {bal * main * k / 100 / risk:,.0f}通貨。"
+                f"最小の1,000通貨でも損切りで約 {STEP * risk:,.0f}円 = 資金の {STEP * risk / bal * 100:.2f}%{cut}）")
+    L.append(f"　{_bal_note()}")
+    if d is not None:
+        L.append(f"　今日の合図の結果 {d:+.1f}R・止める線 (-{money.DAY_R:.0f}R) まで残り {rem:.1f}R")
+    ul, ovl = _units(bal, price, risk, lo * k)
     L.append(f"　あなたの設定 ({lo:g}%) なら {ul:,}通貨 (損切りで約 {ul * risk:,.0f}円)" + ("・証拠金 (25倍) の上限で切った" if ovl else "")
              + f"／上限 {cap:g}% は資金管理の検証の値")
     try:
-        usual = int(float(os.environ.get("USUAL_UNITS", "0")))
+        usual = int(float(os.environ.get("USUAL_UNITS", "0") or 0))
     except ValueError:
         usual = 0
     if usual > 0:
@@ -141,8 +153,8 @@ def render_size(args: str) -> str:
 def goal_yen() -> str:
     bal = _balance()
     if bal is None:
-        return "　1日の目標 (資金の1%): 口座の金額が未登録 (Secret『ACCOUNT_BALANCE』)"
-    return f"　1日の目標 (資金の1%): 約 {bal * 0.01:,.0f}円 ({_bal_note()})"
+        return "　💴【リスク管理部】口座の金額が未登録 (Secret『ACCOUNT_BALANCE』)"
+    return f"　💴【リスク管理部】1日の目標 (資金の1%): 約 {bal * 0.01:,.0f}円・{_bal_note()}"
 
 
 def fill(text: str) -> str:

@@ -14,6 +14,9 @@ jobs:
         with: { python-version: "3.13", cache: pip }
       - run: pip install -r requirements.txt
       - run: python -m fxpred.config_check
+        env:          # 口座の Secret が登録されているかだけ確かめる (値はログに出さない)
+          ACCOUNT_BALANCE: ${{ secrets.ACCOUNT_BALANCE }}
+          USUAL_UNITS: ${{ secrets.USUAL_UNITS }}
       - run: PYTHONPATH=. python tools/ai_selftest.py
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
