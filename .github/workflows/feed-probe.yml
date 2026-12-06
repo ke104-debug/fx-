@@ -1,0 +1,16 @@
+name: ニュースの入手先の下見
+# 手動だけ。無料の RSS が届くか・速さを調べる (通知しない・記録しない)。公開リポジトリのため無料
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install pandas
+      - run: python tools/feed_probe.py
