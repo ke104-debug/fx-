@@ -8,7 +8,7 @@ from fxpred import jlog as _jlog   # 記録は最後に足すだけ (前の行�
 
 PATH = os.path.join(os.path.dirname(__file__), "..", "journal", "positions.json")
 CLOSED = os.path.join(os.path.dirname(__file__), "..", "journal", "closed.csv")
-HOLD_H = {"H3": 14, "H4": 48, "H5": 24, "S": 72, "SF": 24, "TF": 24 * 120, "TL": 24, "TLB": 24, "MC": 24, "MC4": 24, "D1": 24, "OP": 4, "GT": 65 / 60, "U": 168}   # 2026-12-04 MC・MC4・D1 も24時間 (それまで既定の48時間になっていた)   # U = 利用者が自分で登録した取引 (7日)
+HOLD_H = {"H3": 14, "H4": 48, "H5": 24, "S": 72, "SF": 24, "TF": 24 * 120, "TL": 24, "TLB": 24, "MC": 24, "MC4": 24, "D1": 24, "OP": 4, "GT": 65 / 60, "GTB": 115 / 60, "U": 168}   # 2026-12-04 MC・MC4・D1 も24時間 (それまで既定の48時間になっていた)   # U = 利用者が自分で登録した取引 (7日)
 # 決済・ポジション管理部隊の出口の決め方 (reports/exits.md, 23年): 急変の反動 (S) と東京レンジ抜け (H3) は
 # 利確を置かずに伸ばす方が作る期間・確かめる期間とも良かった → 1R 進んだら損切りを「最高値から 2ATR」に引き上げ続け、期限は3倍
 TRAIL = {"S": dict(after_r=1.0, atr=2.0, hold_x=3), "H3": dict(after_r=1.0, atr=2.0, hold_x=3), "U": dict(after_r=1.0, atr=2.0, hold_x=1),
@@ -108,14 +108,19 @@ def weekend_note(now_epoch: int) -> tuple[str, str, int] | None:
 
 # 日本時間0時に手じまう作戦 (2026-12-06 週末の研究所 ta_exit): 組織C (MC) は 0時ちょうどか24時間の早い方で手じまうと、
 # 23年 +0.059 → +0.085R (作る +0.039 → +0.069 / 確かめ +0.082 → +0.104 / 2022- +0.125 → +0.152)・手数料2倍でも上・23年中15年で良い。
-# 組織A (TL) は作る期間で少し悪くなる (+0.148 → +0.145) ので入れない
-MIDNIGHT = {"MC"}
+# 組織A (TL) は作る期間で少し悪くなる (+0.148 → +0.145) ので入れない (2026-12-06 再確認: 2時・4時も作る期間で下がり、年ごとは12〜14/23年)
+# 組織E (OP) は日本時間1時 (2026-12-06): 23年 +0.147 → +0.160R (作る +0.122 → +0.132 / 確かめ +0.177 → +0.193)。1本遅れ・手数料2倍・両方でも
+# 作る・確かめるとも上 (手数料2倍+1本遅れ -0.013 → +0.007)・23年中15〜17年で良い
+MIDNIGHT = {"MC": 0, "OP": 1}      # 作戦 → 手じまう時刻 (日本時間の時)
 
 
-def _next_midnight_jst(t_epoch: int) -> int:
+def _next_midnight_jst(t_epoch: int, hour: int = 0) -> int:
+    """t_epoch の後で最初に来る日本時間 hour 時ちょうど"""
     import pandas as pd
     j = pd.Timestamp(t_epoch, unit="s", tz="UTC").tz_convert("Asia/Tokyo")
-    nxt = (j + pd.Timedelta(days=1)).normalize()
+    nxt = j.normalize() + pd.Timedelta(hours=hour)
+    if nxt <= j:
+        nxt += pd.Timedelta(days=1)
     return int(nxt.timestamp())
 
 
@@ -127,8 +132,9 @@ def add(side: int, entry: float, stop: float, target: float, key: str, t_epoch: 
                "half_sent": False, "risk0": round(abs(entry - stop), 4), **({"mode": "trail", "atr": round(atr, 4), "best": round(entry, 3), "risk": abs(entry - stop)} if tr else {}),
                **({"silent": True} if silent else {})})   # silent: 別の組織と同じ合図をまとめて通知した時の片方 (記録だけ)
     if key in MIDNIGHT:
-        ps[-1]["expire"] = min(ps[-1]["expire"], _next_midnight_jst(t_epoch))
+        ps[-1]["expire"] = min(ps[-1]["expire"], _next_midnight_jst(t_epoch, MIDNIGHT[key]))
         ps[-1]["midnight"] = True
+        ps[-1]["midnight_h"] = MIDNIGHT[key]
     save(ps)
     _u_register("register", ps[-1])     # 全部の取引 (2026-12-01: 11:30 の流れ×タイミングの買いも上書きで消えていた)
 
@@ -219,8 +225,8 @@ def check(bars: list[tuple], save_state: bool = True) -> list[tuple[str, str, in
                     + ("損切りラインに到達しました。ルールどおり決済してください。" if why == "損切り" else
                        "引き上げた損切り (利益を守るライン) に到達しました。利益を確定してください。" if why == "追いかけの決済" else
                        "利確ラインに到達しました。" if why == "利確" else
-                       ("日本時間0時の手じまいです (この作戦は夜中の薄い時間まで持たない方が23年で良い)。損益にかかわらず決済を推奨します。"
-                        if p.get("midnight") and abs(p["expire"] - _next_midnight_jst(int(p["opened"]))) < 60 else
+                       (f"日本時間{p.get('midnight_h', 0)}時の手じまいです (この作戦は夜中の薄い時間まで持たない方が23年で良い)。損益にかかわらず決済を推奨します。"
+                        if p.get("midnight") and abs(p["expire"] - _next_midnight_jst(int(p["opened"]), p.get("midnight_h", 0))) < 60 else
                         "保有期限です。損益にかかわらず決済を推奨します。"))
                     + "\n※注文で損切り・利確を入れていれば自動で決済済みです")
             _emit(p, out, (title, body, 5763719 if why in ("利確", "追いかけの決済") else 15548997 if why == "損切り" else 9807270))

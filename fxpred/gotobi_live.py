@@ -6,6 +6,9 @@
 - 5分監視 (quick.py) から呼ぶ。9:55〜10:40 (日本時間) に初めて動いた回で、9:55 に始まる1分足の始値で紙の上の売りを記録する
   (監視が遅れても入る値段は 9:55。損切りの判定も 9:55 からの1分足でたどる)
 - 手じまいは positions.check の期限 (11:00 に始まる1分足の始値)
+- 2026-12-06 朝の買いも足した (GTB): 五十日の 8:00 に買い、9:55 に手じまい。23年: 1回 +2.09pips (作る +1.93 / 確かめ +2.26・2022年以降 +2.16)・
+  勝率 57% (作る58%/確かめ56%)・プラスの年 20/23・手数料2倍 (0.8pips) でも +1.69・五十日以外の日は +0.28 (効果は五十日だけ)。
+  8:00 は早朝の薄い時間 (5〜7時) の後で、手数料は1.25倍の時間帯。売りと続けると 1日 +4.89pips・勝率 61%
 本番の成績を見てから、通知するかを利用者と決める"""
 import json
 import os
@@ -41,33 +44,43 @@ def is_gotobi(day: pd.Timestamp, hol: set | None = None) -> bool:
     return False
 
 
+LEGS = [   # (作戦, 向き, 入る (時, 分), 見張る終わり (時, 分), 状態の名前)
+    ("GTB", 1, (8, 0), (8, 45), "gtb_day"),
+    (KEY, -1, (9, 55), (10, 40), "gt_day"),
+]
+
+
 def check(st: dict, now_epoch: int, bars: list, dry: bool = False) -> list:
     """通知は返さない (記録だけ)"""
+    for leg in LEGS:
+        _leg(st, now_epoch, bars, dry, *leg)
+    return []
+
+
+def _leg(st, now_epoch, bars, dry, key, side, t0, t1, sk):
     now = pd.Timestamp(now_epoch, unit="s", tz="UTC").tz_convert("Asia/Tokyo")
     h = now.hour + now.minute / 60
-    if not (9 + 55 / 60 <= h < 10 + 40 / 60):
-        return []
+    if not (t0[0] + t0[1] / 60 <= h < t1[0] + t1[1] / 60):
+        return
     today = f"{now:%Y-%m-%d}"
-    if st.get("gt_day") == today:
-        return []
+    if st.get(sk) == today:
+        return
+    st[sk] = today
     if not is_gotobi(now.tz_localize(None)):
-        st["gt_day"] = today
-        return []
-    t955 = int(now.replace(hour=9, minute=55, second=0, microsecond=0).timestamp())
-    b = [x for x in bars if x[0] == t955]
+        return
+    te = int(now.replace(hour=t0[0], minute=t0[1], second=0, microsecond=0).timestamp())
+    b = [x for x in bars if x[0] == te]
     if not b or b[0][1] is None:
-        print("(組織F) 9:55 の1分足が無いので今日は記録しない")
-        st["gt_day"] = today
-        return []
-    st["gt_day"] = today
+        print(f"(組織F) {t0[0]}:{t0[1]:02d} の1分足が無いので今日は記録しない ({key})")
+        return
     e = float(b[0][1])
     from . import positions, scan
-    if any(p.get("key") == KEY for p in positions.load()):
-        return []
-    stop = round(e + STOP_PIPS / 100, 3)
+    if any(p.get("key") == key for p in positions.load()):
+        return
+    stop = round(e - side * STOP_PIPS / 100, 3)
+    word = "買い" if side == 1 else "売り"
     if not dry:
-        scan.log_signal(pd.Timestamp(t955, unit="s", tz="UTC"), KEY, {"side": -1, "entry": e, "stop": stop, "target": None}, 0,
-                        "記録のみ(組織F 見張り)", sent=False, conditions="五十日の仲値の後")
-        positions.add(-1, e, stop, e - 50.0, KEY, t955, silent=True)
-    print(f"(組織F 五十日の仲値) 紙の上で 売り {e:.3f} (9:55) 損切り {stop:.3f}・11:00 に手じまい")
-    return []
+        scan.log_signal(pd.Timestamp(te, unit="s", tz="UTC"), key, {"side": side, "entry": e, "stop": stop, "target": None}, 0,
+                        "記録のみ(組織F 見張り)", sent=False, conditions="五十日の仲値の前" if side == 1 else "五十日の仲値の後")
+        positions.add(side, e, stop, e + side * 50.0, key, te, silent=True)
+    print(f"(組織F 五十日の仲値) 紙の上で {word} {e:.3f} ({t0[0]}:{t0[1]:02d}) 損切り {stop:.3f}")
