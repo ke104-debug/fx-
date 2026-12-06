@@ -3729,3 +3729,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-06 10:01,論文の読み取り,2,openai/gpt-oss-20b,ok,997
 2026-12-06 10:02,論文の読み取り,2,qwen/qwen3.8-27b,ok,996
 2026-12-06 10:02,作戦の提案,2,qwen/qwen3.8-27b,ok,995
+2026-12-06 10:09,見出しの分類,3,allam-2-7b,ok,6999
