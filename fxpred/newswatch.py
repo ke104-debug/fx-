@@ -33,6 +33,7 @@ PROMPT = ("あなたはドル円の速報デスク。次の見出しから『今
 # → 重要度3 (政策の驚き・介入・要人の強い発言) だけ通知し、同じ話題は12時間に1回 (新しい事実がある時だけ続報)
 NOTIFY_IMP = 3
 TOPIC_HOURS = 12
+TALK_HOURS = 96      # 会談・協議の知らせは、週末のまとめ記事などで数日後にも出る (2026-12-06 に 12/3 の会談を再び通知した)
 
 
 def _same(a: str, b: str) -> bool:
@@ -43,8 +44,8 @@ def _same(a: str, b: str) -> bool:
 
 
 def _topic_note(st: dict, now: pd.Timestamp) -> str:
-    tp = [t for t in st.get("news_topics", []) if now - pd.Timestamp(t["t"]) <= pd.Timedelta(hours=TOPIC_HOURS)]
-    st["news_topics"] = tp
+    st["news_topics"] = [t for t in st.get("news_topics", []) if now - pd.Timestamp(t["t"]) <= pd.Timedelta(hours=TALK_HOURS)]
+    tp = [t for t in st["news_topics"] if now - pd.Timestamp(t["t"]) <= pd.Timedelta(hours=TOPIC_HOURS)]
     if not tp:
         return ""
     return ("すでに通知した話題 (この話題の続報・言い換え・解説は選ばない。決定・数字・新しい発言など新しい事実がある時だけ選び、要点にその新しい事実を書く):\n"
@@ -101,11 +102,13 @@ TALK_TOPIC = "為替をめぐる財務当局の会談・協議"
 # (インドの外貨準備・金の予想・米国株の見通し・コラム・番組表・数日前の話)、約5件で向きが逆 (日銀の利上げ発言を『ドル円↑』など)。
 # → 通知する前に、別の質問で1件ずつ確かめる (記事の型・主役・行動・いま起きたか)。向きは AI に決めさせず、主役 × 行動の表で決める
 VERIFY = ("あなたはドル円の速報の確認係。次の見出し1本だけを、書かれている言葉だけで確かめる。推測しない。JSON だけ:\n"
-          '{"記事の型": "出来事の速報|相場の説明|解説・分析|予想・見通し|番組・広告|過去の振り返り", '
+          '{"記事の型": "出来事の速報|観測報道|相場の説明|解説・分析|予想・見通し|番組・広告|過去の振り返り", '
           '"主役": "日銀|日本政府・財務省|FRB|米政権・米財務省|米国の経済指標|地政学|他の国|その他", '
           '"行動": "引き締め・利上げの方向|緩和・利下げの方向|円買い介入|介入のけん制・警告|日米の為替の会談・協議|指標が強い|指標が弱い|戦争・緊張の高まり|その他", '
-          '"いま起きたか": true/false, "根拠": "見出しのどの言葉で判断したか (30字以内)"}\n'
+          '"いま起きたか": true/false, "決定の発表": true/false (中央銀行が金利などを『決めた・実施した』と書いているか), '
+          '"根拠": "見出しのどの言葉で判断したか (30字以内)"}\n'
           "決まり: 出来事の速報 = 要人の発言・政策の決定・介入の実施・指標の発表・会談が開かれる/開かれたという知らせが、いま起きたもの。"
+          "観測報道 = 報道機関の【独自】・関係者の話・『〜へ』で、政策の方針が新しく伝わったもの (相場を動かすので通す)。主役は1つだけ選ぶ。"
           "値動きの説明 (円が161円に下落 など)・分析記事・人名入りのコラム・番組の案内・来週の予定は出来事の速報ではない。"
           "インド・中国・韓国などの中央銀行や外貨準備の話は 他の国。株・金・原油だけの話は その他。\n\n")
 # 主役 × 行動 → ドル円の向き (+ = ドル高・円安)。表に無い組は向き不明 (0)
@@ -114,6 +117,8 @@ DIRECTION = {("日銀", "引き締め・利上げの方向"): -2, ("日銀", "�
              ("米政権・米財務省", "日米の為替の会談・協議"): -1, ("米政権・米財務省", "円買い介入"): -2, ("米政権・米財務省", "介入のけん制・警告"): -1,
              ("FRB", "引き締め・利上げの方向"): 2, ("FRB", "緩和・利下げの方向"): -2, ("米政権・米財務省", "緩和・利下げの方向"): -1,
              ("米国の経済指標", "指標が強い"): 1, ("米国の経済指標", "指標が弱い"): -1, ("地政学", "戦争・緊張の高まり"): -1}
+# 主役がうまく選べなかった時の向き (行動だけで決まるもの)
+ACTION_DIR = {"円買い介入": -2, "介入のけん制・警告": -1, "日米の為替の会談・協議": -1}
 _NOISE = _re.compile(r"▼.*▼|prediction|forecast|コラム|のウラ|振り返|【PR】|ランキング", _re.I)
 
 
@@ -127,16 +132,31 @@ def verify(x: dict) -> dict:
     if not isinstance(r, dict) or "記事の型" not in r:
         return {"ok": True, "eff": None, "why": "確認の AI を呼べず (未確認のまま通知)", "checked": False}
     who_, act = str(r.get("主役", "")), str(r.get("行動", ""))
-    ok = r.get("記事の型") == "出来事の速報" and bool(r.get("いま起きたか")) and who_ not in ("他の国", "その他")
-    why = f"{r.get('記事の型')}・{who_}・{act}・{'いま' if r.get('いま起きたか') else '前の出来事'} ({str(r.get('根拠', ''))[:30]}) [{who}]"
-    return {"ok": ok, "eff": DIRECTION.get((who_, act), 0), "why": why, "checked": True}
+    kind = str(r.get("記事の型", ""))
+    ok = (kind == "観測報道" or (kind == "出来事の速報" and bool(r.get("いま起きたか")))) and who_ not in ("他の国", "その他")
+    why = f"{kind}・{who_}・{act}・{'いま' if r.get('いま起きたか') else '前の出来事'} ({str(r.get('根拠', ''))[:30]}) [{who}]"
+    eff = DIRECTION.get((who_, act), ACTION_DIR.get(act, 0))
+    warn = ""
+    if ok and r.get("決定の発表") and who_ in ("FRB", "日銀"):
+        # 会合の日でないのに『決定した・実施した』は誤報のことがある (2026-12-01『FRB が利上げを実施』は会合の1週間前の誤り)
+        try:
+            from . import calendar as cal
+            keys = ("Federal Funds Rate", "FOMC Statement") if who_ == "FRB" else ("BOJ Policy Rate", "Monetary Policy Statement", "BOJ Press Conference")
+            ccy = "USD" if who_ == "FRB" else "JPY"
+            ev = [e for e in cal.events(("High", "Medium"), (ccy,)) if any(k in e["title_en"] for k in keys)
+                  and abs((e["time"] - x["time"]).total_seconds()) <= 18 * 3600]
+            if not ev:
+                warn = f"{who_}の会合の日ではないのに『決定』と書いている (誤報か、臨時の決定)。別の報道で必ず確かめてください"
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("newswatch:verify_cal", _qe)
+    return {"ok": ok, "eff": eff, "why": why, "checked": True, "warn": warn}
 
 
 def _fx_talks(st: dict, recent: list, now: pd.Timestamp, price: float, weekend: bool):
     hits = [x for x in recent if _WHO.search(x["title"]) and _WHAT.search(x["title"]) and _FX.search(x["title"])]
     if not hits:
         return [], []
-    last = [t for t in st.get("news_topics", []) if now - pd.Timestamp(t["t"]) <= pd.Timedelta(hours=TOPIC_HOURS)
+    last = [t for t in st.get("news_topics", []) if now - pd.Timestamp(t["t"]) <= pd.Timedelta(hours=TALK_HOURS)
             and (_same(TALK_TOPIC, t["topic"]) or (_WHO.search(t["topic"] + t.get("summary", "")) and _WHAT.search(t["topic"] + t.get("summary", ""))))]   # AI がすでに通知した同じ話題
     if last:
         return [], []
@@ -219,7 +239,8 @@ def check(st: dict, price: float, now_epoch: int, window_min: int = 40, weekend:
         x = fresh[no]
         if str(it.get("国", "")) == "他" or _foreign(x["title"]):
             continue      # 2026-12-06 インドの『Forex reserves fall again on intervention』を円の介入として通知した (日本・米国の出来事だけ)
-        known = bool(it.get("既出")) or any(topic and _same(topic, t["topic"]) for t in st.get("news_topics", []))
+        known = bool(it.get("既出")) or any(topic and _same(topic, t["topic"]) for t in st.get("news_topics", [])
+                                            if now - pd.Timestamp(t["t"]) <= pd.Timedelta(hours=TOPIC_HOURS))
         notify_it = imp >= NOTIFY_IMP and not known
         v = verify(x) if notify_it else None
         if v is not None:
@@ -239,6 +260,7 @@ def check(st: dict, price: float, now_epoch: int, window_min: int = 40, weekend:
                     f"🕒 出来事の時期: **{when}**" + (" ⚠️ 過去の出来事が新しく報じられたもの。今起きたことではありません" if when != "今日" else "")
                     + f" / 記事の時刻 {(x['time'] + JST):%m/%d %H:%M}" + (f" / {x['source']}" if x.get("source") else "")
                     + ("\n⚠️ 確認の AI を呼べず、未確認のまま送っています" if v and not v["checked"] else "\n✅ 別の AI で確かめ済み (記事の型・主役・いま起きたか)")
+                    + (f"\n🚨 {v['warn']}" if v and v.get("warn") else "")
                     + f"\n━━━━━━━━━━\n向き: {arrow} (強さ {eff:+d}。主役と行動の表で決めた)\n"
                     "※AI の読みは検証中。売買の合図ではありません"
                     + ("\n🗓️ 市場は週末で閉まっています。月曜の開始 (日本時間 朝6〜7時) に窓を開けて始まる可能性があります。値段は金曜の終値" if weekend else ""),
