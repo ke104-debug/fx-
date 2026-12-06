@@ -1,11 +1,11 @@
-# 点検部隊 (2026-12-07 06:49 日本時間・毎時の点検)
+# 点検部隊 (2026-12-07 07:00 日本時間・毎時の点検)
 
 - ✅ **指標のレポートの通し試験**: 作った指標の予定・急変で、指標の前後・急変の15分後のレポートと指標のシミュレーションが最後まで作られた
-- ❌ **黙った失敗**: 黙って止まっている疑い: org.groq:52: 24時間のうち 23時間で失敗 (FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json)
-- ❌ **外からの取得先の全部**: Yahoo ドル円 (1分足・15分足・1時間足): ドル円1分足 160.706 (2871分前) / Yahoo ユーロドル・ユーロ円: ユーロドル 1.0830・ユーロ円 174.00 (47.8時間前) / 見張られていない取得先 (コードにあるのに一覧に無い): api.openalex.org (fxpred/weekend_lab.py), arxiv.org (fxpred/weekend_lab.py), feeds.bloomberg.com (fxpred/specialists.py), purl.org (fxpred/specialists.py), www.boj.or.jp (fxpred/specialists.py), www.federalreserve.gov (fxpred/specialists.py), www.financialjuice.c
+- ✅ **黙った失敗**: 黙った失敗 24時間で 2か所・続けて失敗している場所なし
+- ❌ **外からの取得先の全部**: Yahoo ドル円 (1分足・15分足・1時間足): ドル円1分足 160.706 (2881分前) / Yahoo ユーロドル・ユーロ円: ユーロドル 1.0830・ユーロ円 174.00 (48.0時間前) / 見張られていない取得先 (コードにあるのに一覧に無い): api.openalex.org (fxpred/weekend_lab.py), arxiv.org (fxpred/weekend_lab.py), feeds.bloomberg.com (fxpred/specialists.py), purl.org (fxpred/specialists.py), www.boj.or.jp (fxpred/specialists.py), www.federalreserve.gov (fxpred/specialists.py), www.financialjuice.c
 - ✅ **5分監視の通知の通し試験**: 作った急騰・急落で、5分監視が急変の通知を作って最後まで終わった
 - ✅ **コードの書き間違い**: コード 144個に書き間違い (読めない・『+ +』) なし
-- ❌ **全部の記録の増え方**: headline_db.csv: いつもは 05時台 (日本時間) に増えるのに今日は増えていない (過去4営業日のうち4日は増えた) / missed.csv: 最後の日付から 4日 増えていない (いつもは毎営業日増える) | 記録 49個を確認 (いつも増える 17・たまに増える 24・時刻の列なし 8: issues.csv, lab_papers.csv, lessons.csv, papers.csv, release_log.csv, ta_exit.csv, ta_usage.csv, weekend_events.csv)
+- ❌ **全部の記録の増え方**: headline_db.csv: いつもは 06時台 (日本時間) に増えるのに今日は増えていない (過去4営業日のうち4日は増えた) / missed.csv: 最後の日付から 4日 増えていない (いつもは毎営業日増える) | 記録 49個を確認 (いつも増える 17・たまに増える 24・時刻の列なし 8: issues.csv, lab_papers.csv, lessons.csv, papers.csv, release_log.csv, ta_exit.csv, ta_usage.csv, weekend_events.csv)
 - ✅ **全部の定期の仕事**: 定期の仕事 6個を確認 (手で起動する仕事 14個は失敗だけを毎晩のログの点検で見る)
 - ✅ **点検そのものが動いているか**: 点検 29項目がすべて決まった間隔で動いている
 - ✅ **AI の全体の見直し (問題探し)**: AI (Groq) の全体の見直しで矛盾・抜けは見つからず
@@ -18,13 +18,13 @@
 - ✅ **合図と作戦の条件**: 送った合図はすべて作戦の条件どおり
 - ✅ **損切り・利確の向き**: 損切り・利確・入る値段の向きはすべて正しい
 - ✅ **見張り中の取引**: 見張り中の取引に異常なし
-- ✅ **利用者の取引の見張り**: 見張り中の取引 1件、登録した取引はすべて見張られている
-- ✅ **記録の新しさ**: 週末のため確認しない
+- ❌ **利用者の取引の見張り**: 重大: TF-1794794400 の見張りが 2881分 止まっている
+- ✅ **記録の新しさ**: 記録は止まっていない
 - ✅ **影の運用の記録**: 影の運用は記録されている
 - ✅ **通知している作戦の根拠**: 通知している作戦はどれも検証で根拠あり
 - ✅ **記録ファイルの形**: 記録ファイルの形は正しい
 - ✅ **部品の役割**: 判断に使う部品はすべて根拠のある役割
-- ✅ **ニュースの読み取り**: 週末のため確認しない
+- ✅ **ニュースの読み取り**: ニュースの読み取り: 24時間で 1/1回成功 (試したモデルの延べ 1回)
 
 ## 過去のミスと再発防止 (config/known_mistakes.json)
 
