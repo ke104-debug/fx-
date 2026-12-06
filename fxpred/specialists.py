@@ -73,10 +73,15 @@ def _save_rss(c: dict):
         __import__("fxpred.quiet", fromlist=["note"]).note("specialists:_save_rss", _qe)
 
 
-def headlines(query="ドル円", hours=24, lang="ja") -> list[dict]:
+def headlines(query="ドル円", hours=24, lang="ja", market_time=True) -> list[dict]:
+    """hours は市場が開いていた時間で数える (market_time)。週明けには土日のニュースも入る (2026-12-06 利用者『土日の重要なニュースを考慮できているか』)"""
+    if market_time and hours >= 24:          # 短い窓 (速報の見張りの数時間) は暦どおり (週明けに週末の見出しを『新しい』と取り違えない)
+        from .market import lookback
+        hours = lookback(hours)
     loc = {"ja": ("ja", "JP", "JP:ja"), "en": ("en-US", "US", "US:en")}[lang]
+    days = max(1, int(-(-hours // 24)))          # 2026-12-06: 以前は when:1d 固定で、48時間を頼んでも24時間分しか来なかった
     url = "https://news.google.com/rss/search?" + urllib.parse.urlencode(
-        {"q": f"{query} when:1d", "hl": loc[0], "gl": loc[1], "ceid": loc[2]})
+        {"q": f"{query} when:{days}d", "hl": loc[0], "gl": loc[1], "ceid": loc[2]})
     xml = _fetch_rss(url)
     if xml is None:
         return []

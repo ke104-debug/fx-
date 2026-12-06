@@ -18,6 +18,19 @@ def is_open(d: datetime | None = None) -> bool:
     return True
 
 
+def lookback(open_hours: float, now: datetime | None = None) -> float:
+    """市場が開いていた時間で open_hours 分さかのぼるのに要る、暦の上の時間 (2026-12-06: 週末をはさむと、
+    『48時間以内のけん制』が土日で切れ、週明けに介入警戒が外れていた)。最長 open_hours + 72 時間"""
+    from datetime import timedelta
+    now = now or datetime.now(timezone.utc)
+    t, got, cal = now, 0.0, 0.0
+    while got < open_hours and cal < open_hours + 72:
+        t -= timedelta(hours=1); cal += 1
+        if is_open(t):
+            got += 1
+    return cal
+
+
 if __name__ == "__main__":
     o = is_open()
     print("市場は開いています" if o else "市場が閉まっているため、見張り・分析をしません (週末の無駄な実行を止める)")
