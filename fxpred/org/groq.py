@@ -28,8 +28,8 @@ USAGE = os.path.join(os.path.dirname(__file__), "..", "..", "journal", "groq_usa
 # 2026-11-30: 『調査』380→150 (実際は1日100前後)、『5分監視』300→0 (統廃合で休止中)
 JOBS = {"ニュース速報": 200, "ニュースの読み取り": 80, "合図の検討": 30, "教訓": 30, "反対意見": 16, "統括補佐": 12,
         "相談役": 50, "監査の補助": 4, "点検の補助": 12, "検証の補助": 2, "夜の復習": 2, "仮説のまとめ": 1, "指標の報告": 10,
-        "調査": 400, "ボスとの会話": 40, "5分監視": 0, "点検の全体の見直し": 250, "流れの見立て": 100, "論文の読み取り": 150, "作戦の提案": 15, "週末のまとめ": 15, "研究の点検": 4}
-URGENT = ("ニュース速報", "ニュースの読み取り", "反対意見", "統括補佐", "合図の検討")
+        "調査": 400, "ボスとの会話": 40, "5分監視": 0, "点検の全体の見直し": 250, "流れの見立て": 100, "論文の読み取り": 150, "作戦の提案": 15, "週末のまとめ": 15, "研究の点検": 4, "速報の確認": 150}
+URGENT = ("ニュース速報", "速報の確認", "ニュースの読み取り", "反対意見", "統括補佐", "合図の検討")
 REGULAR = tuple(k for k in JOBS if k not in URGENT)
 # モデルごとの1日の上限 (Groq が返事のヘッダーで知らせる値で上書きする。2026-12-01 に調べた値)
 MODEL_LIMITS = {"openai/gpt-oss-120b": 1000, "qwen/qwen3.8-27b": 1000, "openai/gpt-oss-20b": 1000, "allam-2-7b": 7000}
@@ -84,6 +84,10 @@ def _resting(b) -> set:
 
 
 MAX_CHARS = {"allam-2-7b": 2500}      # モデルごとに送れる文の長さの目安 (日本語の文字数)
+# 2026-12-06 速報は正確さが命 (利用者): 速報の仕事は賢い順に固定し、小さいモデル (allam-2-7b) は使わない
+# (それまでは直前に使ったモデルを先にしていたため、速報の約3割を 7B のモデルが読み、インドの金の記事なども通知していた)
+SMART = ("openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b")
+SMART_JOBS = ("ニュース速報", "速報の確認")
 BULK = ("調査", "5分監視", "仮説のまとめ")    # 回数の多い仕事は速くて枠の大きい小さなモデルを先に
 
 
@@ -226,6 +230,8 @@ def call(job: str, prompt: str, as_json=True) -> dict | str | None:
         ms.sort(key=lambda m: -(lim.get(m, 1000) - used.get(m, 0)))
         if os.getenv("GROQ_MODEL") in ms:          # モデルを指定した呼び出し (AI の研究室のモデル比べ) はそれを先に
             ms.remove(os.environ["GROQ_MODEL"]); ms.insert(0, os.environ["GROQ_MODEL"])
+    elif job in SMART_JOBS:
+        ms = [m for m in SMART if m in ms] or [m for m in ms if m != "allam-2-7b"]      # モデルの名前が変わった時も小さいモデルは使わない
     else:
         ms = ([b["model"]] if b.get("model") in ms else []) + ms
     ms = [m for m in ms if m not in _resting(b)]

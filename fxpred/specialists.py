@@ -90,8 +90,10 @@ def headlines(query="ドル円", hours=24, lang="ja", market_time=True) -> list[
         t = pd.to_datetime(it.findtext("pubDate"), utc=True, errors="coerce")
         if t is pd.NaT or now - t > timedelta(hours=hours):
             continue
-        title = re.sub(r"\s*-\s*[^-]+$", "", it.findtext("title") or "")
-        out.append({"time": t, "title": title, "link": it.findtext("link")})
+        raw = it.findtext("title") or ""
+        title = re.sub(r"\s*-\s*[^-]+$", "", raw)
+        src = (it.findtext("source") or (re.search(r"\s-\s([^-]+)$", raw).group(1) if re.search(r"\s-\s([^-]+)$", raw) else "")).strip()
+        out.append({"time": t, "title": title, "link": it.findtext("link"), "source": src[:40]})
     return sorted(out, key=lambda x: x["time"], reverse=True)
 
 
