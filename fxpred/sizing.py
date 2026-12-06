@@ -16,12 +16,91 @@ def marker(price: float, stop: float, key: str, pct: float | None, cap: float) -
     return f"[[SIZE price={price:.3f} stop={stop:.3f} key={key} pct={'' if pct is None else f'{pct:.3f}'} cap={cap:g}]]"
 
 
-def _balance() -> float | None:
+ROOT = os.path.join(os.path.dirname(__file__), "..")
+BASE = os.path.join(ROOT, "journal", "balance_base.json")      # 中身は『登録した金額の目印 (読めない符号)』と『登録に気づいた時刻』だけ。金額は書かない
+_EST = {}
+
+
+def _registered() -> float | None:
     try:
         v = float(os.environ.get("ACCOUNT_BALANCE", "").replace(",", ""))
         return v if v > 0 else None
     except ValueError:
         return None
+
+
+def _since(bal0: float) -> str:
+    """Secret の金額が変わった (利用者が更新した) 時刻。金額そのものは残さず、Webhook の URL (別の Secret) を鍵にした符号で見分ける"""
+    import hashlib, hmac, json, time
+    key = os.environ.get("DISCORD_WEBHOOK_URL") or os.environ.get("DISCORD_WEBHOOK_URL_OPS")
+    if not key:          # 鍵 (別の Secret) が無いと、符号から金額を当てられてしまうので何も書かない
+        raise RuntimeError("鍵なし")
+    key = key.encode()
+    tag = hmac.new(key, f"{bal0:.0f}".encode(), hashlib.sha256).hexdigest()[:16]
+    try:
+        b = json.load(open(BASE))
+    except Exception:
+        b = {}
+    if b.get("tag") != tag:
+        b = {"note": "口座の金額の見積もりの起点 (2026-12-06 利用者の選択『2』)。tag は金額を読めない符号 (金額は Secret だけ)",
+             "tag": tag, "since": time.strftime("%Y-%m-%d %H:%M", time.gmtime())}
+        os.makedirs(os.path.dirname(BASE), exist_ok=True)
+        json.dump(b, open(BASE, "w"), ensure_ascii=False, indent=1)
+    return b["since"]
+
+
+def estimate() -> dict | None:
+    """口座の金額の見積もり = 登録した金額 + 登録の後に『自分の取引を登録』で記録した取引の損益。
+    数量は記録していない (公開のため) ので、普段の通貨数 (USUAL_UNITS) で持ったとみなす。無ければ、その時の通貨数の指定どおり
+    (資金の USER_RISK[0]% を損切りの幅で割った数) で持ったとみなす。登録していない取引は入らない"""
+    bal0 = _registered()
+    if bal0 is None:
+        return None
+    if "v" in _EST and _EST.get("bal0") == bal0:
+        return _EST["v"]
+    out = {"bal": bal0, "bal0": bal0, "n": 0, "pnl": 0.0, "since": None}
+    try:
+        import pandas as pd
+        from .org import money
+        since = _since(bal0)
+        out["since"] = since
+        c = pd.read_csv(os.path.join(ROOT, "journal", "closed.csv"))
+        u = c[c.id.astype(str).str.startswith("U-") & (c.closed.astype(str) >= since)].sort_values("closed")
+        try:
+            usual = int(float(os.environ.get("USUAL_UNITS", "0") or 0))
+        except ValueError:
+            usual = 0
+        bal = bal0
+        for r in u.itertuples():
+            pips = float(r.pips)
+            if usual > 0:
+                units = usual
+            else:
+                rp = float(r.risk_pips) if pd.notna(r.risk_pips) and float(r.risk_pips) > 0 else None
+                if rp is None:
+                    continue
+                units = int(bal * money.USER_RISK[0] / 100 / (rp / 100) // STEP * STEP)
+            bal += pips / 100 * units
+            out["n"] += 1
+        out["pnl"] = bal - bal0
+        out["bal"] = max(bal, 1.0)
+    except Exception as e:
+        print("(口座の見積もり) エラー:", type(e).__name__)
+    _EST.update({"v": out, "bal0": bal0})
+    return out
+
+
+def _balance() -> float | None:
+    e = estimate()
+    return e["bal"] if e else None
+
+
+def _bal_note() -> str:
+    e = estimate()
+    if not e or not e["n"]:
+        return f"口座 {e['bal']:,.0f}円で計算" if e else ""
+    return (f"口座 約{e['bal']:,.0f}円で計算 = 登録 {e['bal0']:,.0f}円 + 登録後のあなたの取引 {e['n']}回 {e['pnl']:+,.0f}円 (見積もり。"
+            "ずれてきたら Secret を更新)")
 
 
 def _units(bal, price, risk_yen, pct):
@@ -44,7 +123,7 @@ def render_size(args: str) -> str:
     lo, hi = money.USER_RISK
     main = pct if pct is not None else cap
     u, over = _units(bal, price, risk, main)
-    L = [f"💴 **通貨数の指定: {u:,}通貨**（1回の損 = 資金の {main:.2f}%・損切りで約 {u * risk:,.0f}円。口座 {bal:,.0f}円で計算）"]
+    L = [f"💴 **通貨数の指定: {u:,}通貨**（1回の損 = 資金の {main:.2f}%・損切りで約 {u * risk:,.0f}円。{_bal_note()}）"]
     if u < STEP:
         L[0] = f"💴 **通貨数の指定: 1,000通貨未満**（資金の {main:.2f}% だと {bal * main / 100 / risk:,.0f}通貨。最小の1,000通貨でも損切りで約 {STEP * risk:,.0f}円 = 資金の {STEP * risk / bal * 100:.2f}%）"
     ul, ovl = _units(bal, price, risk, lo)
@@ -63,7 +142,7 @@ def goal_yen() -> str:
     bal = _balance()
     if bal is None:
         return "　1日の目標 (資金の1%): 口座の金額が未登録 (Secret『ACCOUNT_BALANCE』)"
-    return f"　1日の目標 (資金の1%): 約 {bal * 0.01:,.0f}円 (口座 {bal:,.0f}円で計算)"
+    return f"　1日の目標 (資金の1%): 約 {bal * 0.01:,.0f}円 ({_bal_note()})"
 
 
 def fill(text: str) -> str:
