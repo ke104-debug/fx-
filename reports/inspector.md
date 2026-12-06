@@ -1,14 +1,14 @@
-# 点検部隊 (2026-12-07 05:49 日本時間・毎時の点検)
+# 点検部隊 (2026-12-07 06:03 日本時間・毎時の点検)
 
 - ✅ **指標のレポートの通し試験**: 作った指標の予定・急変で、指標の前後・急変の15分後のレポートと指標のシミュレーションが最後まで作られた
-- ❌ **黙った失敗**: 黙って止まっている疑い: org.groq:52: 24時間のうち 24時間で失敗 (FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json)
-- ❌ **外からの取得先の全部**: Yahoo ドル円 (1分足・15分足・1時間足): ドル円1分足 160.706 (2811分前) / Yahoo ユーロドル・ユーロ円: ユーロドル 1.0830・ユーロ円 174.00 (46.8時間前) / 見張られていない取得先 (コードにあるのに一覧に無い): api.openalex.org (fxpred/weekend_lab.py), arxiv.org (fxpred/weekend_lab.py), feeds.bloomberg.com (fxpred/specialists.py), purl.org (fxpred/specialists.py), www.boj.or.jp (fxpred/specialists.py), www.federalreserve.gov (fxpred/specialists.py), www.financialjuice.c
+- ❌ **黙った失敗**: 黙って止まっている疑い: org.groq:52: 24時間のうち 23時間で失敗 (FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json)
+- ❌ **外からの取得先の全部**: Yahoo ドル円 (1分足・15分足・1時間足): ドル円1分足 160.706 (2824分前) / Yahoo ユーロドル・ユーロ円: ユーロドル 1.0830・ユーロ円 174.00 (47.0時間前) / 見張られていない取得先 (コードにあるのに一覧に無い): api.openalex.org (fxpred/weekend_lab.py), arxiv.org (fxpred/weekend_lab.py), feeds.bloomberg.com (fxpred/specialists.py), purl.org (fxpred/specialists.py), www.boj.or.jp (fxpred/specialists.py), www.federalreserve.gov (fxpred/specialists.py), www.financialjuice.c
 - ✅ **5分監視の通知の通し試験**: 作った急騰・急落で、5分監視が急変の通知を作って最後まで終わった
 - ✅ **コードの書き間違い**: コード 144個に書き間違い (読めない・『+ +』) なし
-- ✅ **全部の記録の増え方**: 週末のため確認しない
+- ❌ **全部の記録の増え方**: headline_db.csv: いつもは 05時台 (日本時間) に増えるのに今日は増えていない (過去4営業日のうち4日は増えた) / missed.csv: 最後の日付から 4日 増えていない (いつもは毎営業日増える) | 記録 49個を確認 (いつも増える 17・たまに増える 24・時刻の列なし 8: issues.csv, lab_papers.csv, lessons.csv, papers.csv, release_log.csv, ta_exit.csv, ta_usage.csv, weekend_events.csv)
 - ✅ **全部の定期の仕事**: 定期の仕事 6個を確認 (手で起動する仕事 14個は失敗だけを毎晩のログの点検で見る)
 - ✅ **点検そのものが動いているか**: 点検 29項目がすべて決まった間隔で動いている
-- ❌ **AI の全体の見直し (問題探し)**: 要確認 (AI Groq): 速報の価格が24時間以上更新されていない [根拠 news_alerts.csv: 12/06 19:09行 price=160.706 (inspector.csv: 2781分前)] / 要確認 (AI Groq): Groq予算ファイル欠如によりAI処理が全滅 [根拠 inspector.csv: 20:19行 detail='FileNotFoundError ... groq_budget.json']
+- ✅ **AI の全体の見直し (問題探し)**: AI (Groq) の全体の見直しで矛盾・抜けは見つからず
 - ✅ **記録の消え方**: 記録の消え方に異常なし (行を足すだけの記録は減っていない・取引は決済の記録とともに閉じている)
 - ✅ **合図・見張り・決済の突き合わせ**: 送った合図・見張り・決済の記録はつながっている (二重の決済・通知もない)
 - ✅ **見張りの通し試験**: 試験用の取引で、引き上げ・決済の通知と決済の記録が出た
