@@ -119,36 +119,81 @@ DIRECTION = {("日銀", "引き締め・利上げの方向"): -2, ("日銀", "�
              ("米国の経済指標", "指標が強い"): 1, ("米国の経済指標", "指標が弱い"): -1, ("地政学", "戦争・緊張の高まり"): -1}
 # 主役がうまく選べなかった時の向き (行動だけで決まるもの)
 ACTION_DIR = {"円買い介入": -2, "介入のけん制・警告": -1, "日米の為替の会談・協議": -1}
-_NOISE = _re.compile(r"▼.*▼|prediction|forecast|コラム|のウラ|振り返|【PR】|ランキング", _re.I)
+_NOISE = _re.compile(r"▼.*▼|prediction|forecast|コラム|のウラ|振り返|【PR】|ランキング|市場に響かず|scrutiny|explainer|what to know|analysis:|"
+                     r"の重さ|正念場|なぜ|背景に", _re.I)
+# 末尾の（ ）が報道機関でなく人の名前 = コラム・寄稿 (例: …の重さ（愛宕伸康）)
+_MEDIA = _re.compile(r"通信|新聞|フィスコ|NHK|ロイター|ブルームバーグ|Bloomberg|Reuters|日経|共同|時事|ニュース|テレビ|TV|経済|Jiji|Kyodo|みんかぶ|FX", _re.I)
+_TAIL = _re.compile(r"[（(]([^（）()]{2,8})[）)]\s*$")
+# 値動きの説明 (当局の行動の言葉が無いもの)
+_MOVE = _re.compile(r"円相場|円安水準|円高水準|一時1ドル|falls below|hits .*low|slumps|weakest since|strongest since", _re.I)
+_ACT = _re.compile(r"介入|財務|日銀|植田|片山|FRB|FOMC|Fed|決定|発言|会談|intervene|intervention|minister|Ueda|Katayama|Powell|steps in|buys? yen|円買い", _re.I)
+_OFFICIAL = _re.compile(r"財務相|財務大臣|財務官|片山|三村|日銀|植田|政府|minister|Katayama|Mimura|Ueda|steps in|buys? yen|円買い介入|実施|confirm", _re.I)
+_WORRY = _re.compile(r"worr|fear|risk|watch|警戒|観測", _re.I)
+
+
+def _rule_block(title: str) -> str:
+    if _NOISE.search(title) or _foreign(title):
+        return "見出しの形 (番組・予想・分析・他の国)"
+    m = _TAIL.search(title)
+    if m and not _MEDIA.search(m.group(1)):
+        return f"コラム・寄稿 (末尾の『{m.group(1)}』は報道機関ではない)"
+    if _MOVE.search(title) and (not _ACT.search(title) or (_WORRY.search(title) and not _OFFICIAL.search(title))):
+        return "値動きの説明 (当局の行動が書かれていない)"
+    return ""
+
+
+def _judge(r) -> dict | None:
+    if not isinstance(r, dict) or "記事の型" not in r:
+        return None
+    who_, act, kind = str(r.get("主役", "")), str(r.get("行動", "")), str(r.get("記事の型", ""))
+    ok = (kind == "観測報道" or (kind == "出来事の速報" and bool(r.get("いま起きたか")))) and who_ not in ("他の国", "その他")
+    return {"ok": ok, "who": who_, "act": act, "kind": kind, "decided": bool(r.get("決定の発表")),
+            "eff": DIRECTION.get((who_, act), ACTION_DIR.get(act, 0)), "why": f"{kind}・{who_}・{act} ({str(r.get('根拠', ''))[:24]})"}
 
 
 def verify(x: dict) -> dict:
-    """速報を通知する前の確認。{"ok": 通知してよいか, "eff": 向き, "why": 理由, "checked": 確認できたか}"""
-    if _NOISE.search(x["title"]) or _foreign(x["title"]):
-        return {"ok": False, "eff": 0, "why": "見出しの形 (番組・予想・コラム・他の国)", "checked": True}
+    """速報を通知する前の確認。2つの別のモデルに同じことを聞き、両方が『本物の速報』と言った時だけ通す。
+    {"ok": 通知してよいか, "eff": 向き, "why": 理由, "checked": 確認できたか, "warn": 注意}"""
+    rb = _rule_block(x["title"])
+    if rb:
+        return {"ok": False, "eff": 0, "why": rb, "checked": True, "warn": ""}
     from .org import groq
-    r, who = groq.ask("速報の確認", VERIFY + f"見出し: {x['title']}\n媒体: {x.get('source', '') or '不明'}\n"
-                      f"記事の時刻 (日本時間): {(x['time'] + JST):%m/%d %H:%M}")
-    if not isinstance(r, dict) or "記事の型" not in r:
-        return {"ok": True, "eff": None, "why": "確認の AI を呼べず (未確認のまま通知)", "checked": False}
-    who_, act = str(r.get("主役", "")), str(r.get("行動", ""))
-    kind = str(r.get("記事の型", ""))
-    ok = (kind == "観測報道" or (kind == "出来事の速報" and bool(r.get("いま起きたか")))) and who_ not in ("他の国", "その他")
-    why = f"{kind}・{who_}・{act}・{'いま' if r.get('いま起きたか') else '前の出来事'} ({str(r.get('根拠', ''))[:30]}) [{who}]"
-    eff = DIRECTION.get((who_, act), ACTION_DIR.get(act, 0))
+    q = VERIFY + f"見出し: {x['title']}\n媒体: {x.get('source', '') or '不明'}\n記事の時刻 (日本時間): {(x['time'] + JST):%m/%d %H:%M}"
+    js = []
+    for m in groq.SMART[:2]:
+        j = _judge(groq.call("速報の確認", q, prefer=m))
+        if j:
+            js.append(j)
+    if len(js) < 2:
+        from .org import gem
+        j = _judge(gem.call("速報の確認", q))
+        if j:
+            js.append(j)
+    if not js:
+        return {"ok": True, "eff": None, "why": "確認の AI を呼べず (未確認のまま通知)", "checked": False, "warn": ""}
+    big = any(j["ok"] and (j["act"] == "円買い介入" or j["decided"]) for j in js)       # 介入・政策の決定は見逃さない方を取る
+    ok = all(j["ok"] for j in js) or big
+    pick = next((j for j in js if j["ok"]), js[0])
+    effs = {j["eff"] for j in js if j["ok"] and j["eff"]}
+    eff = effs.pop() if len(effs) == 1 else 0                  # 2つで向きが食い違えば向き不明
     warn = ""
-    if ok and r.get("決定の発表") and who_ in ("FRB", "日銀"):
+    if len(js) == 1:
+        warn = "確認できた AI は1つだけ"
+    elif not all(j["ok"] for j in js):
+        warn = "2つの AI の判断が分かれた (介入・決定の可能性があるので送る)。別の報道で確かめてください"
+    if ok and any(j["decided"] and j["who"] in ("FRB", "日銀") for j in js if j["ok"]):
         # 会合の日でないのに『決定した・実施した』は誤報のことがある (2026-12-01『FRB が利上げを実施』は会合の1週間前の誤り)
         try:
             from . import calendar as cal
-            keys = ("Federal Funds Rate", "FOMC Statement") if who_ == "FRB" else ("BOJ Policy Rate", "Monetary Policy Statement", "BOJ Press Conference")
-            ccy = "USD" if who_ == "FRB" else "JPY"
-            ev = [e for e in cal.events(("High", "Medium"), (ccy,)) if any(k in e["title_en"] for k in keys)
+            w = next(j["who"] for j in js if j["ok"] and j["decided"] and j["who"] in ("FRB", "日銀"))
+            keys = ("Federal Funds Rate", "FOMC Statement") if w == "FRB" else ("BOJ Policy Rate", "Monetary Policy Statement", "BOJ Press Conference")
+            ev = [e for e in cal.events(("High", "Medium"), ("USD" if w == "FRB" else "JPY",)) if any(k in e["title_en"] for k in keys)
                   and abs((e["time"] - x["time"]).total_seconds()) <= 18 * 3600]
             if not ev:
-                warn = f"{who_}の会合の日ではないのに『決定』と書いている (誤報か、臨時の決定)。別の報道で必ず確かめてください"
+                warn = f"{w}の会合の日ではないのに『決定』と書いている (誤報か、臨時の決定)。別の報道で必ず確かめてください"
         except Exception as _qe:
             __import__("fxpred.quiet", fromlist=["note"]).note("newswatch:verify_cal", _qe)
+    why = " / ".join(("○" if j["ok"] else "×") + j["why"] for j in js)
     return {"ok": ok, "eff": eff, "why": why, "checked": True, "warn": warn}
 
 

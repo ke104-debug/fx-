@@ -206,7 +206,7 @@ def _log(job: str, model: str, outcome: str, remaining=""):
         print("Groq の使用の記録に失敗:", e)
 
 
-def call(job: str, prompt: str, as_json=True) -> dict | str | None:
+def call(job: str, prompt: str, as_json=True, prefer: str | None = None) -> dict | str | None:
     if not allowed(job):
         return None
     if tier(job) == 3:          # 量の多い仕事は間をあける
@@ -234,6 +234,8 @@ def call(job: str, prompt: str, as_json=True) -> dict | str | None:
         ms = [m for m in SMART if m in ms] or [m for m in ms if m != "allam-2-7b"]      # モデルの名前が変わった時も小さいモデルは使わない
     else:
         ms = ([b["model"]] if b.get("model") in ms else []) + ms
+    if prefer in ms:            # 2026-12-06 速報の確認: 2つの別のモデルに同じことを聞く
+        ms.remove(prefer); ms.insert(0, prefer)
     ms = [m for m in ms if m not in _resting(b)]
     # 2026-12-02: allam-2-7b は扱える長さが短く (約4千トークン)、長い文は毎回 400 で断られていた → 長い文は送らない
     ms = [m for m in ms if len(prompt) <= MAX_CHARS.get(m, 10 ** 9)]
