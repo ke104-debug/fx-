@@ -180,7 +180,7 @@ def check(bars: list[tuple], save_state: bool = True) -> list[tuple[str, str, in
     """1分足 (t, o, h, l, c) で保有中を確認し、決済などの通知 (タイトル, 本文, 色) を返す"""
     ps, keep, out = load(), [], []
     now = bars[-1][0]
-    for p in ps:
+    def _one(p):
         side, e, stop, tgt = p["side"], p["entry"], p["stop"], p["target"]
         word = "買い" if side == 1 else "売り"
         done = None
@@ -226,7 +226,7 @@ def check(bars: list[tuple], save_state: bool = True) -> list[tuple[str, str, in
             _emit(p, out, (title, body, 5763719 if why in ("利確", "追いかけの決済") else 15548997 if why == "損切り" else 9807270))
             if save_state:
                 _record(p, px, why, t)
-            continue
+            return False
         if moved is not None:
             _emit(p, out, (f"🔼 損切りの引き上げ USD/JPY ({word} {e:.2f})",
                         f"**損切りを {moved:.2f} へ**（現在 {c:.2f}、{side * (c - e) * 100:+.0f}pips）\n"
@@ -240,7 +240,15 @@ def check(bars: list[tuple], save_state: bool = True) -> list[tuple[str, str, in
                         f"損切りは動かさず、利確 {tgt:.2f} か期限まで待つのが検証どおりです (途中で建値に動かすと23年の成績が下がる)。", 3447003))
             p["half_sent"] = True
         p["checked"] = now
-        keep.append(p)
+    for p in ps:
+        # 2026-12-06 点検 (AI) の指摘: 1件の記録が壊れていると全部の見張りが止まっていた。その1件だけ飛ばして残し、ほかは続ける
+        try:
+            if _one(p) is not False:
+                keep.append(p)
+        except Exception as _qe:
+            print("(見張り) 保有中の1件を確かめられず:", type(_qe).__name__, str(_qe)[:80])
+            __import__("fxpred.quiet", fromlist=["note"]).note("positions.check", _qe)
+            keep.append(p)
     if save_state and (ps or os.path.exists(PATH)):
         save(keep)
     return out

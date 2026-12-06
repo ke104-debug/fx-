@@ -41,6 +41,9 @@ def run(apply=True) -> list[str]:
     for r in s.itertuples():
         if r.name.startswith("統括AI") or r.name in recent:
             continue
+        from .meeting import TECH_SECTIONS
+        if r.name.split("|")[0] in TECH_SECTIONS:      # K003: テクニカルは方向の票を持たない (会議で0にする)。重みを上げても使われず、点検の NG になるだけ (2026-12-06)
+            continue
         w0 = W.get(r.name, 0.0)
         p = _sign_p(r.n, r.hit)
         new, why = w0, ""
