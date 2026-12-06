@@ -1,8 +1,8 @@
-# 点検部隊 (2026-12-07 06:20 日本時間・毎時の点検)
+# 点検部隊 (2026-12-07 06:49 日本時間・毎時の点検)
 
 - ✅ **指標のレポートの通し試験**: 作った指標の予定・急変で、指標の前後・急変の15分後のレポートと指標のシミュレーションが最後まで作られた
 - ❌ **黙った失敗**: 黙って止まっている疑い: org.groq:52: 24時間のうち 23時間で失敗 (FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json)
-- ❌ **外からの取得先の全部**: Yahoo ドル円 (1分足・15分足・1時間足): ドル円1分足 160.706 (2841分前) / Yahoo ユーロドル・ユーロ円: ユーロドル 1.0830・ユーロ円 174.00 (47.3時間前) / 見張られていない取得先 (コードにあるのに一覧に無い): api.openalex.org (fxpred/weekend_lab.py), arxiv.org (fxpred/weekend_lab.py), feeds.bloomberg.com (fxpred/specialists.py), purl.org (fxpred/specialists.py), www.boj.or.jp (fxpred/specialists.py), www.federalreserve.gov (fxpred/specialists.py), www.financialjuice.c
+- ❌ **外からの取得先の全部**: Yahoo ドル円 (1分足・15分足・1時間足): ドル円1分足 160.706 (2871分前) / Yahoo ユーロドル・ユーロ円: ユーロドル 1.0830・ユーロ円 174.00 (47.8時間前) / 見張られていない取得先 (コードにあるのに一覧に無い): api.openalex.org (fxpred/weekend_lab.py), arxiv.org (fxpred/weekend_lab.py), feeds.bloomberg.com (fxpred/specialists.py), purl.org (fxpred/specialists.py), www.boj.or.jp (fxpred/specialists.py), www.federalreserve.gov (fxpred/specialists.py), www.financialjuice.c
 - ✅ **5分監視の通知の通し試験**: 作った急騰・急落で、5分監視が急変の通知を作って最後まで終わった
 - ✅ **コードの書き間違い**: コード 144個に書き間違い (読めない・『+ +』) なし
 - ❌ **全部の記録の増え方**: headline_db.csv: いつもは 05時台 (日本時間) に増えるのに今日は増えていない (過去4営業日のうち4日は増えた) / missed.csv: 最後の日付から 4日 増えていない (いつもは毎営業日増える) | 記録 49個を確認 (いつも増える 17・たまに増える 24・時刻の列なし 8: issues.csv, lab_papers.csv, lessons.csv, papers.csv, release_log.csv, ta_exit.csv, ta_usage.csv, weekend_events.csv)
