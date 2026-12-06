@@ -228,3 +228,5 @@ time_utc,where,count,sample
 2026-12-06 08:54,org.groq:52,5,FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json
 2026-12-06 09:09,org.groq:52,5,FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json
 2026-12-06 09:24,org.groq:52,5,FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json
+2026-12-06 09:25,org.groq:52,5,FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json
+2026-12-06 09:25,specialists:34,6,HTTPError HTTP Error 503: Service Unavailable
