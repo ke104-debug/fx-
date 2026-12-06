@@ -3,6 +3,10 @@
 成績が変わった時に原因を追えるよう、運用ルール・設定・判定方法を変えたら必ずここに追記する (新しいものが上)。
 日付は日本時間。
 
+## 2026-12-07 (組織2以降が動いていなかった)
+- 5分監視の中の組織2以降 (org2plus) が、12/3 の開始から毎回『No module named numba』で失敗し、一度も記録していなかった (journal/org2plus.csv が無い)。
+  million.py の numba を explore.py と同じく『無ければ普通の Python で動かす』形に。numba なしで試し、計算は1秒未満
+
 ## 2026-12-06 (速い入手先を足す: 利用者『早いニュースの取得先を調べて』)
 - 無料の RSS 23本を GitHub の実行環境から下見 (tools/feed_probe.py・手動の『ニュースの入手先の下見』)。日銀の 1.5% 利上げのスクープは FinancialJuice 15:20・Google ニュース 15:33・Yahoo 16:08 (日本時間)
 - 速報の見張りに速い入手先を足した (specialists.fast_headlines): FinancialJuice・Bloomberg (英語)・FRB/日銀/財務省の公式 (発表そのもの)。ドル円に関係する言葉を含む見出しだけ。通知の前の確認は同じ

@@ -9,7 +9,10 @@
 資金のルール: 国内の規制どおり、同時に持つ全ポジションの合計で25倍まで。往復0.2pips (SBI)。スワップは長く持つ作戦 (流れ買い) だけ計算に入れる"""
 import numpy as np
 import pandas as pd
-from numba import njit
+try:
+    from numba import njit
+except ImportError:   # 2026-12-07 5分監視 (numba なし) の組織2以降が 12/3 から毎回『No module named numba』で何も記録していなかった
+    from .explore import njit
 
 from . import explore as ex, flowtiming as ft, quest
 
