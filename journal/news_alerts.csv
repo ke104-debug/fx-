@@ -211,3 +211,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-07 08:33,2026-12-07 08:25,米ウォール街、FRB決定とCPI発表に警戒 先物軟調、23時間取引が開始,2,1,FRBが金利決定とCPI公表でドル高期待,160.637,Groq,速報,今日,FRB決定・CPI発表,False,,BigGo ファイナンス
 2026-12-07 12:59,2026-12-07 12:35,約2万枚のドル買い持ち高に非農業部門雇用統計の「冷や水」、FRB会合が戦術的調整の引き金に,2,-2,NFPが予想外に弱く、ドル買い持ち高が冷や水,160.433,Groq,速報,今日,非農業部門雇用統計,False,,BigGo ファイナンス
 2026-12-07 13:24,2026-12-07 13:04,Fed Weighs Further Rate Hikes as Inflation Remains Elevated,2,1,インフレ高止まりでFRBが追加利上げを検討,160.418,Groq,速報,今日,Fed利上げ検討,False,,bsinews.id
+2026-12-07 13:44,2026-12-07 13:38,U.S. markets face thin overnight liquidity as 23-hour trading arrives,1,0,米国で23時間取引開始に伴い、夜間流動性が薄くなり市場が不安定に。,160.375,Groq,速報,今日,米国市場流動性低下,False,,JournalArta
