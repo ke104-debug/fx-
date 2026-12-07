@@ -7,6 +7,7 @@ GitHub の「自分の取引を登録」(my-trade.yml) から呼ばれる。リ�
   (23年の検証で、伸ばす決済が固定の利確より良かった作戦と同じ管理)。期限は7日。
 python -m fxpred.mytrade register 買い 159.02 [損切り]
 python -m fxpred.mytrade close [決済価格]
+python -m fxpred.mytrade cancel  (約定していなかった登録を取り消す。成績に入れない)
 python -m fxpred.mytrade list"""
 import json
 import os
@@ -82,6 +83,21 @@ def register(side_word: str, price: str, stop: str = "") -> str:
     return body
 
 
+def cancel(*_) -> str:
+    """登録の取り消し (約定していなかった・登録の間違い)。成績 (closed.csv) には入れず、見張りから外すだけ (2026-12-07 利用者『買いで入ったはずが約定していなかった』)"""
+    ps = positions.load()
+    mine = [p for p in ps if p.get("key") == "U"]
+    if not mine:
+        _out("📝 登録の取り消し", "登録中の自分の取引はありません", 9807270)
+        return "なし"
+    p = mine[-1]
+    positions._u_register("close", {**p, "result": "取り消し (約定していなかった)", "closed_utc": time.strftime("%Y-%m-%d %H:%M", time.gmtime())})
+    positions.save([q for q in ps if q["id"] != p["id"]])
+    body = f"{'買い' if p['side'] == 1 else '売り'} {p['entry']:.3f} の登録を取り消しました (約定していなかった)。見張りを終え、成績には入れません"
+    _out("📝 登録を取り消し USD/JPY", body, 9807270)
+    return body
+
+
 def close(price: str = "") -> str:
     ps = positions.load()
     mine = [p for p in ps if p.get("key") == "U"]
@@ -125,4 +141,4 @@ def notify_last(cmd="list", *_):
 
 if __name__ == "__main__":
     cmd, *args = sys.argv[1:] or ["list"]
-    print({"register": register, "close": close, "list": show, "notify_last": notify_last}[cmd](*args))
+    print({"register": register, "close": close, "cancel": cancel, "list": show, "notify_last": notify_last}[cmd](*args))
