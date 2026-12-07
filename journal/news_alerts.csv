@@ -207,3 +207,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-07 07:10,2026-12-07 07:06,"Japan, US will coordinate closely on recent yen falls, PM Takaichi says",3,-1,日米首脳が円安対策で協調を表明,160.721,Groq,速報,今日,日米協調声明,True,○出来事の速報・日本政府・財務省・日米の為替の会談・協議 (PM Takaichi says) / ○出来事の速報・日本政府・財務省・日米の為替の会談・協議 (,The Business Times
 2026-12-07 07:15,2026-12-07 07:10,"Japan's Dep. Chief Cabinet Sec. Kihara: Expect BoJ to conduct appropriate monetary policy to sustainably, stably hit its",2,-1,日銀の適切な政策と政府との連携を期待,160.707,Groq,速報,今日,木原副官房長官発言,False,,FinancialJuice
 2026-12-07 07:42,2026-12-07 07:02,日銀が12月に1.5％へ利上げ方針伝達、年3回利上げで不動産・住宅ローンに影響,3,-2,日銀が12月に金利を1.5%に引き上げる方針を伝達,160.681,Groq,速報,今日,日銀利上げ方針12月,True,○観測報道・日銀・引き締め・利上げの方向 (「1.5％へ利上げ方針伝達」) / ○出来事の速報・日銀・引き締め・利上げの方向 (日銀が12月に1.5％へ利上げ方,リヴプラス
+2026-12-07 08:02,2026-12-07 08:00,日銀、来週にも政策金利を1.5%へ引き上げへ,2,-1,来週の政策金利1.5%引き上げ決定,160.635,Groq,速報,今日,日銀来週利上げ,False,,IDNFinancials
