@@ -4497,3 +4497,9 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-07 14:22,見出しの分類,3,openai/gpt-oss-20b,ok,999
 2026-12-07 14:27,見出しの分類,3,allam-2-7b,ok,6999
 2026-12-07 14:27,ニュース速報,1,openai/gpt-oss-120b,ok,999
+2026-12-07 14:32,見出しの分類,3,allam-2-7b,ok,6999
+2026-12-07 14:32,ニュース速報,1,openai/gpt-oss-120b,ok,999
+2026-12-07 14:32,AIの研究室,3,openai/gpt-oss-120b,ok,998
+2026-12-07 14:32,AIの研究室,3,qwen/qwen3.8-27b,ok,999
+2026-12-07 14:32,AIの研究室,3,openai/gpt-oss-20b,ok,999
+2026-12-07 14:32,AIの研究室,3,allam-2-7b,ok,6999
