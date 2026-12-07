@@ -214,3 +214,6 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-07 13:44,2026-12-07 13:38,U.S. markets face thin overnight liquidity as 23-hour trading arrives,1,0,米国で23時間取引開始に伴い、夜間流動性が薄くなり市場が不安定に。,160.375,Groq,速報,今日,米国市場流動性低下,False,,JournalArta
 2026-12-07 14:37,2026-12-07 14:26,トランプ大統領、ＦＲＢに大幅利下げを要求,3,2,トランプ大統領がFRBに大幅利下げを要求,160.325,Groq,速報,今日,トランプFRB利下げ要請,False,,株探
 2026-12-07 18:42,2026-12-07 18:28,"Surprise U.S. Jobs Drop Stalls Dollar Rally Before Fed Decision as Euro, Pound and Yen Rebound",2,-1,米雇用が予想外に減少、ドル上昇が止まる,160.297,Groq,速報,今日,米雇用データ急落,False,,TipRanks
+2026-12-07 23:52,2026-12-07 23:50,Japan November outstanding bank loans rise 5.1% year on year: BOJ,1,1,11月の銀行貸出が前年同月比5.1%増,160.323,Groq,速報,今日,銀行貸出増加,False,,FinancialJuice
+2026-12-07 23:52,2026-12-07 23:50,Japan Oct unadjusted current account surplus 1.9 trillion yen: MOF (poll +2.77 trillion yen),1,1,10月の経常収支黒字1.9兆円、予想下回る,160.323,Groq,速報,今日,経常収支,False,,FinancialJuice
+2026-12-07 23:52,2026-12-07 23:50,"Japanese Current Account NSA Yen Actual 1903.4B (Forecast 2762.7B, Previous 2,372.3B)",1,1,経常収支実績1903.4億円、予想下回る,160.323,Groq,速報,今日,経常収支,False,,FinancialJuice
