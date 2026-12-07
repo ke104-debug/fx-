@@ -144,6 +144,12 @@ def _load_issues() -> pd.DataFrame:
         return pd.DataFrame(columns=COLS, dtype=str)
 
 
+# 2026-12-07 利用者『ボスAIの自動修正はできていないし、あきらめていい。都度俺が指示する』:
+# 点検の NG の『新しい問題・督促・解決』の Discord 通知 (12/07 は1日51通、多くは出たり消えたり) を止める。
+# 台帳には残し、朝の報告の『未解決の問題』と、Claude が作業の最初に確認する決まりは続ける。直すのは利用者の指示の時
+NOTIFY_ISSUES = False
+
+
 def track_issues(rows: list[dict], deep=False, dry=False) -> list[tuple[str, str, str]]:
     now = pd.Timestamp.now(tz="UTC")
     d = _load_issues()
@@ -168,6 +174,8 @@ def track_issues(rows: list[dict], deep=False, dry=False) -> list[tuple[str, str
             i = d.index[openm][-1]
             d.loc[i, ["status", "resolved_utc"]] = ["解決", f"{now:%Y-%m-%d %H:%M}"]
             fixed.append(r["check"])
+    if not NOTIFY_ISSUES:      # 台帳 (journal/issues.csv) には残すが、Discord には送らない
+        new, nag, fixed = [], [], []
     if new:
         msgs.append(("wait", "🔧 点検部隊: 新しい問題 (ボスAIが追跡を開始)",
                      "\n".join(f"・**{c}**: {str(t)[:250]}" for c, t in new)
