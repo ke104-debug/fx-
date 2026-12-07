@@ -18,9 +18,22 @@ JOB = "買い派売り派の議論"
 TH = 0.25          # 向きありとみなす強さ (方向の会議と同じ)
 
 
-def _ask(prompt: str):
+def _ask(prompt: str, who: str):
+    """答えが辞書でない時 (リストに包まれた・文字だけ) も読めれば使い、読めなければ理由を出して REVIEW に残す (2026-12-07 初回: 買い派の答えのあと黙って止まった)"""
     from . import groq
-    return groq.call(JOB, prompt)
+    r = groq.call(JOB, prompt)
+    if isinstance(r, list) and r and isinstance(r[0], dict):
+        r = r[0]
+    if not isinstance(r, dict):
+        print(f"(買い派と売り派の議論) {who}の答えを読めず: {type(r).__name__} {str(r)[:80]}")
+        try:
+            from .ai_review import log as _rv
+            if r is not None:
+                _rv(JOB, who, str(r)[:500])
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("debate", _qe)
+        return None
+    return r
 
 
 def run(res: dict, price: float, now: pd.Timestamp | None = None) -> dict | None:
@@ -32,18 +45,18 @@ def run(res: dict, price: float, now: pd.Timestamp | None = None) -> dict | None
     mat = meeting.text(res)[:2600]
     rule = "根拠は下の材料だけ (材料に無い出来事を作らない)。JSON だけを返す。"
     bull = _ask("あなたはドル円の『買い派』の分析者。この後24時間でドル円が上がる理由を、一番強い順に主張する。" + rule +
-                ' {"arg": "主張100字以内", "key": "一番の根拠20字以内", "conf": 0〜1 の数 (上がる確信)}\n\n' + mat)
+                ' 形の例: {"arg": "主張100字以内", "key": "一番の根拠20字以内", "conf": 0.6}  (conf は上がる確信 0〜1)\n\n' + mat, "買い派")
     if not isinstance(bull, dict):
         return None
     bear = _ask("あなたはドル円の『売り派』の分析者。買い派の主張に反論しながら、この後24時間でドル円が下がる理由を一番強い順に主張する。" + rule +
-                ' {"arg": "主張100字以内 (買い派への反論を含む)", "key": "一番の根拠20字以内", "conf": 0〜1 の数 (下がる確信)}\n\n'
-                f"【買い派の主張】{bull.get('arg', '')}\n\n" + mat)
+                ' 形の例: {"arg": "主張100字以内 (買い派への反論を含む)", "key": "一番の根拠20字以内", "conf": 0.6}  (conf は下がる確信 0〜1)\n\n'
+                f"【買い派の主張】{bull.get('arg', '')}\n\n" + mat, "売り派")
     if not isinstance(bear, dict):
         return None
     judge = _ask("あなたは中立のまとめ役。買い派と売り派の議論と材料を読み、どちらの主張が材料に照らして強いかを判定し、"
                  "24時間後のドル円の向きを -1 (下げ)〜+1 (上げ) で出す (五分五分なら0)。声の大きさではなく根拠の確かさで決める。" + rule +
-                 ' {"dir": -1〜1 の数, "winner": "買い派/売り派/引き分け", "why": "決め手60字以内"}\n\n'
-                 f"【買い派】{bull.get('arg', '')}\n【売り派】{bear.get('arg', '')}\n\n" + mat)
+                 ' 形の例: {"dir": -0.3, "winner": "売り派", "why": "決め手60字以内"}  (dir は -1〜1、winner は 買い派・売り派・引き分け のどれか)\n\n'
+                 f"【買い派】{bull.get('arg', '')}\n【売り派】{bear.get('arg', '')}\n\n" + mat, "まとめ役")
     if not isinstance(judge, dict):
         return None
 
