@@ -1077,3 +1077,4 @@ time_utc,pt_day,job,model,outcome,code,tokens
 2026-12-07 06:50:03,2026-12-06,ニュース,gemini-3.5-flash-lite,ok,,3335
 2026-12-07 07:20:22,2026-12-06,ニュース,groq (先に),ok,,0
 2026-12-07 07:23:18,2026-12-06,調査の確認,gemini-3.5-flash-lite,ok,,811
+2026-12-07 07:50:01,2026-12-06,ニュース,gemini-3.5-flash-lite,ok,,3595
