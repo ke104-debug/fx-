@@ -166,6 +166,26 @@ def p_arxiv():
     return b"<entry>" in x, "arXiv (論文) に届く"
 
 
+def p_fast_news():
+    """速い入手先 (2026-12-06): FinancialJuice・Bloomberg・FRB・日銀。4つのうち3つ以上に届けば正常。どれが読めないかを出す"""
+    from .specialists import FAST_FEEDS
+    ok, bad = [], []
+    for name, url in FAST_FEEDS.items():
+        if "財務省" in name:
+            continue                 # 財務省は別の試験で見る
+        try:
+            x = _get(url, 15)
+            (ok if (b"<item" in x or b"<entry" in x) else bad).append(name)
+        except Exception as e:
+            bad.append(f"{name} ({type(e).__name__})")
+    return len(ok) >= 3, f"速い入手先 届いた {len(ok)}/{len(ok) + len(bad)}" + (f" (読めない: {', '.join(bad)})" if bad else "")
+
+
+def p_openalex():
+    x = _get("https://api.openalex.org/works?search=exchange%20rate&per-page=1", 30)
+    return b'"results"' in x, "OpenAlex (論文) に届く"
+
+
 def p_groq_gemini():
     """AI の無料枠。直近6時間に1回でも答えが返っているか (どちらかが止まると、速報・点検の AI が黙って弱くなる)"""
     out, ok = [], True
@@ -193,7 +213,10 @@ SOURCES = [
     dict(name="Discord でボスAIと話す (ボット)", keys=["discord.com/api"], probe=p_discord_bot, light=True),
     dict(name="Discord のシステムの連絡の通知先", keys=[], probe=p_discord_ops, light=True),
     dict(name="CFTC の建玉", keys=["www.cftc.gov"], probe=p_cftc, light=False),
-    dict(name="arXiv (論文)", keys=["export.arxiv.org"], probe=p_arxiv, light=False),
+    dict(name="arXiv (論文)", keys=["export.arxiv.org", "arxiv.org"], probe=p_arxiv, light=False),
+    dict(name="OpenAlex (論文・週末の研究所)", keys=["api.openalex.org"], probe=p_openalex, light=False),
+    dict(name="速報の速い入手先 (FinancialJuice・Bloomberg・FRB・日銀)", keys=["www.financialjuice.com", "feeds.bloomberg.com", "www.federalreserve.gov", "www.boj.or.jp"],
+         probe=p_fast_news, light=True),
     dict(name="AI (Groq・Gemini)", keys=["api.groq.com", "generativelanguage.googleapis.com"], probe=p_groq_gemini, light=True),
     dict(name="GitHub (実行の記録)", keys=["api.github.com", "github.com"], probe=None, why="点検『全部の定期の仕事』が毎時 GitHub から実行の記録を読む (読めなければ NG)"),
 ]
@@ -261,7 +284,7 @@ def unwatched() -> list[str]:
     research_only = {"fxpred/replay.py", "fxpred/strategies.py", "fxpred/portfolio.py", "fxpred/daily.py", "fxpred/data.py", "fxpred/macro.py"}
     miss = []
     for k, files in found_in_code().items():
-        if k in known or k.startswith(("localhost", "example")):
+        if k in known or k.startswith(("localhost", "example")) or k in ("www.w3.org", "purl.org"):     # XML の名前空間 (取得先ではない)
             continue
         if all(f in research_only for f in files):
             continue
