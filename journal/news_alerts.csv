@@ -213,3 +213,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-07 13:24,2026-12-07 13:04,Fed Weighs Further Rate Hikes as Inflation Remains Elevated,2,1,インフレ高止まりでFRBが追加利上げを検討,160.418,Groq,速報,今日,Fed利上げ検討,False,,bsinews.id
 2026-12-07 13:44,2026-12-07 13:38,U.S. markets face thin overnight liquidity as 23-hour trading arrives,1,0,米国で23時間取引開始に伴い、夜間流動性が薄くなり市場が不安定に。,160.375,Groq,速報,今日,米国市場流動性低下,False,,JournalArta
 2026-12-07 14:37,2026-12-07 14:26,トランプ大統領、ＦＲＢに大幅利下げを要求,3,2,トランプ大統領がFRBに大幅利下げを要求,160.325,Groq,速報,今日,トランプFRB利下げ要請,False,,株探
+2026-12-07 18:42,2026-12-07 18:28,"Surprise U.S. Jobs Drop Stalls Dollar Rally Before Fed Decision as Euro, Pound and Yen Rebound",2,-1,米雇用が予想外に減少、ドル上昇が止まる,160.297,Groq,速報,今日,米雇用データ急落,False,,TipRanks
