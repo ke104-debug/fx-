@@ -834,3 +834,27 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-07 07:26,Japan’s Kihara: BoJ to conduct appropriate monetary policy to sustainably achieve price target,Bank of Japan OR Ueda OR yen intervention,解説,今日,日本政府,日銀物価目標達成,1,1,円
 2026-12-07 07:23,Yen in focus ahead of key US and Japanese monetary policy decisions,Bank of Japan OR Ueda OR yen intervention,解説,今日,市場,米日金融政策注目,2,0,両方
 2026-12-07 06:45,"Why Does Musk Back Bitcoin, and What Does It Mean for BTC?",Fed Powell OR FOMC OR Treasury yields surge,コラム,今日,企業,マスクとビットコイン,1,0,他
+2026-12-07 07:27,新給付制度、世帯最大２８万円／２９年度以降、首相が表明,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,日本政府,新給付制度、世帯最大28万円,1,0,円
+2026-12-07 07:36,"ウォン・ドル相場、1,314.4ウォンで引け…取引中に2年2カ月ぶり最安値を更新",FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,市場,"ウォン・ドル相場、1,314.4ウォンで引け",0,0,他
+2026-12-07 07:45,More Rate Hikes Despite Cooling Inflation?,Bank of Japan OR Ueda OR yen intervention,解説,今日,FRB,インフレ鈍化でも追加利上げか,2,1,ドル
+2026-12-07 07:51,"What Fed Rate Decision Means for Crypto Market: Can Bitcoin Price Return to $50,000?",Fed Powell OR FOMC OR Treasury yields surge,解説,今日,FRB,FRB利上げ決定が暗号資産市場に与える影響,1,0,ドル
+2026-12-07 07:51,"BoJ likely cautious of back-to-back rate hike, bigger-than-usual 50-basis-point rate increases - Sources.",速い入手先,速報,今日,日銀,日銀、連続利上げに慎重、50bp増も,3,1,円
+2026-12-07 07:50,"BoJ expected to raise policy rate to 1.5% from 1.25% in December, government on board with hike - Sources",速い入手先,速報,今日,日銀,12月に1.5%へ利上げ、政府も容認,3,1,円
+2026-12-07 08:00,日銀、来週にも政策金利を1.5%へ引き上げへ,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,今日,日銀,来週にも政策金利を1.5%へ引き上げへ,3,1,円
+2026-12-07 07:55,日銀、12月会合で1.5％へ利上げの公算 政府も容認姿勢＝関係筋,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,今日,日銀,12月会合で1.5%へ利上げの公算,3,1,円
+2026-12-07 07:52,"BOJ set to raise rates in December, cautious of back-to-back hike, sources say",Bank of Japan OR Ueda OR yen intervention,速報,今日,日銀,12月に利上げ、連続利上げに慎重,3,1,円
+2026-12-07 07:34,Yen Slides as BoJ Path Doubts Meet Dollar Demand,Bank of Japan OR Ueda OR yen intervention,速報,今日,市場,日銀経路への疑いとドル需要で円安,2,-1,両方
+2026-12-07 08:01,"Currency Strength Chart: Strongest: NZD, AUD, GBP, CAD, JPY, EUR, USD, CHF - Weakest",速い入手先,解説,今日,市場,通貨強さチャート、JPYは中程度,1,0,両方
+2026-12-07 08:00,〔ソウル株式〕続落＝FRB金融政策会合を注視（7日）(時事通信),FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,ソウル株式続落、FRB会合を注視,1,0,他
+2026-12-07 07:47,午後3時のドルは160円後半、軟調な株・雇用統計でも底堅さ 動かぬ米利上げ観測,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,今日,市場,ドル160円後半、米利上げ観測で底堅さ,2,1,両方
+2026-12-07 08:17,日銀、12月利上げへ―その後の追加利上げには慎重な姿勢 - Investing.com,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,解説,数日前,日銀,12月利上げへ、追加利上げは慎重姿勢,3,1,円
+2026-12-07 08:00,日銀、来週にも政策金利を1.5%へ引き上げへ,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,今日,日銀,来週にも政策金利1.5%へ引き上げへ,3,1,円
+2026-12-07 08:25,米ウォール街、FRB決定とCPI発表に警戒 先物軟調、23時間取引が開始,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,FRB決定とCPI発表に警戒、先物軟調,2,-1,ドル
+2026-12-07 08:05,"Woori金融経営研究所「FRBは12月に25bp利上げ…KOSPIは年末5,500回復へ」",FRB OR パウエル OR FOMC OR 米利下げ,解説,数日前,海外,FRB12月25bp利上げ、KOSPI年末5500回復,2,1,ドル
+2026-12-07 07:55,日銀、12月会合で1.5％へ利上げの公算 政府も容認姿勢＝関係筋（ロイター）,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,今日,日銀,12月会合1.5%利上げ公算、政府も容認,3,1,円
+2026-12-07 08:33,EUR/JPY Rises Yet Downtrend Persists Below Key SMA,Bank of Japan OR Ueda OR yen intervention,解説,今日,市場,EUR/JPY上昇も主要SMA下で下落トレンド継続,1,-1,円
+2026-12-07 07:49,【更新】日銀利上げで注目の「地方銀行株」、ここから伸びる7銘柄をAIが特定 - Investing.com,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,解説,今日,企業,日銀利上げで注目、地方銀行株伸びる7銘柄,1,1,円
+2026-12-07 08:36,エヌビディア、オープンAI…続くAI悪材料。今週はFOMCとブロードコム決算に注目,FRB OR パウエル OR FOMC OR 米利下げ,解説,今日,FRB,AI悪材料続く、今週はFOMCとブロードコム決算,2,-1,ドル
+2026-12-07 08:31,キオクシア4%高でも非鉄は3.78%安――AI関連の「中身」で分かれた日本株｜12/7日本株｜株活ヒロイン ラタヒちゃん相場note,ドル円 急,解説,数日前,企業,キオクシア高でも非鉄安、AI関連で日本株分岐,1,0,円
+2026-12-07 08:32,東京為替：ドル・円は反落、午後は上昇分を削る,ドル円 急,速報,今日,市場,ドル・円反落、午後は上昇分を削る,2,-1,両方
+2026-12-07 08:46,金価格が反転下落、市場はFRBに注目,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,金価格反転下落、市場はFRBに注目,1,0,他
