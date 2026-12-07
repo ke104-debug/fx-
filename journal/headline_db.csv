@@ -878,3 +878,9 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-07 10:37,NY為替見通し＝ドル円、160円台でFOMC待ちとなるか,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,解説,今日,市場,ドル円160円,3,-1,両方
 2026-12-07 10:30,【定期預金】12月17～18日の日銀会合で利上げ観測。9月は利上げの約1カ月半後に年0.5％→0.7％、100万円の1年定期なら利息に「1593円」の差。組むのは会合のあとがいい？,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,解説,今日,日銀,日銀利上げ,2,0,円
 2026-12-07 10:37,NY為替見通し＝ドル円、160円台でFOMC待ちとなるか(トレーダーズ・ウェブ),FRB OR パウエル OR FOMC OR 米利下げ,解説,今日,市場,ドル円160円,3,-1,両方
+2026-12-07 10:57,焼き肉もステーキも「国産シフト」 背景に円安 「輸入牛」と価格差縮み「和牛」の仕入れ増 スーパーでも売り場拡大,ドル円 急,解説,不明,市場,円安背景の国産シフト,1,0,円
+2026-12-07 11:03,"The USD maintained its strength on expectations of a Fed interest rate hike, while the Japanese yen remained under pressure.",Bank of Japan OR Ueda OR yen intervention,速報,今日,FRB,利上げ期待でドル高円安,3,2,両方
+2026-12-07 10:54,AI infrastructure spending surge hits a snag; New Cloud slashes capital expenditure forecast by 40%,Fed Powell OR FOMC OR Treasury yields surge,速報,今日,企業,AI投資減で市場影響,2,-1,ドル
+2026-12-07 10:37,NY為替見通し＝ドル円、160円台でFOMC待ちとなるか(トレーダーズ・ウェブ),FRB OR パウエル OR FOMC OR 米利下げ,予定,今日,FRB,FOMC待ちの160円台,3,0,両方
+2026-12-07 10:33,今週のFOMCは新たな強気材料に、年末にかけ相場上昇へ－モルガンS,FRB OR パウエル OR FOMC OR 米利下げ,解説,今日,FRB,FOMC強気材料で上昇,2,1,ドル
+2026-12-07 11:11,"Cisco (CSCO) Stock Update: Rises 0.37%, Up 14.4% in a Month",Fed Powell OR FOMC OR Treasury yields surge,速報,今日,企業,シスコ株上昇,1,0,ドル
