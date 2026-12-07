@@ -15,13 +15,18 @@ import pandas as pd
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 LOG = os.path.join(ROOT, "journal", "debate.csv")
 JOB = "買い派売り派の議論"
+WAIT_GAP, WAIT_RETRY = 20, 60     # 買い派・売り派・まとめ役の間をあける秒数 / 断られた時に待つ秒数 (Groq の1分あたりの上限)
 TH = 0.25          # 向きありとみなす強さ (方向の会議と同じ)
 
 
 def _ask(prompt: str, who: str):
     """答えが辞書でない時 (リストに包まれた・文字だけ) も読めれば使い、読めなければ理由を出して REVIEW に残す (2026-12-07 初回: 買い派の答えのあと黙って止まった)"""
+    import time as _t
     from . import groq
     r = groq.call(JOB, prompt)
+    if r is None:      # 2026-12-07: 毎時の分析の中は AI の呼び出しが重なり、1分あたりの上限 (429) で売り派が断られた → 1分おいて1回だけやり直す
+        _t.sleep(WAIT_RETRY)
+        r = groq.call(JOB, prompt)
     if isinstance(r, list) and r and isinstance(r[0], dict):
         r = r[0]
     if not isinstance(r, dict):
@@ -42,17 +47,19 @@ def run(res: dict, price: float, now: pd.Timestamp | None = None) -> dict | None
     key = f"{now.floor('h'):%Y-%m-%d %H:%M}"
     if os.path.exists(LOG) and key in set(pd.read_csv(LOG, usecols=["time_utc"]).time_utc):
         return None
-    mat = meeting.text(res)[:2600]
+    mat = meeting.text(res)[:1800]     # 1分あたりの上限に当たりにくいよう短めに
     rule = "根拠は下の材料だけ (材料に無い出来事を作らない)。JSON だけを返す。"
     bull = _ask("あなたはドル円の『買い派』の分析者。この後24時間でドル円が上がる理由を、一番強い順に主張する。" + rule +
                 ' 形の例: {"arg": "主張100字以内", "key": "一番の根拠20字以内", "conf": 0.6}  (conf は上がる確信 0〜1)\n\n' + mat, "買い派")
     if not isinstance(bull, dict):
         return None
+    __import__("time").sleep(WAIT_GAP)
     bear = _ask("あなたはドル円の『売り派』の分析者。買い派の主張に反論しながら、この後24時間でドル円が下がる理由を一番強い順に主張する。" + rule +
                 ' 形の例: {"arg": "主張100字以内 (買い派への反論を含む)", "key": "一番の根拠20字以内", "conf": 0.6}  (conf は下がる確信 0〜1)\n\n'
                 f"【買い派の主張】{bull.get('arg', '')}\n\n" + mat, "売り派")
     if not isinstance(bear, dict):
         return None
+    __import__("time").sleep(WAIT_GAP)
     judge = _ask("あなたは中立のまとめ役。買い派と売り派の議論と材料を読み、どちらの主張が材料に照らして強いかを判定し、"
                  "24時間後のドル円の向きを -1 (下げ)〜+1 (上げ) で出す (五分五分なら0)。声の大きさではなく根拠の確かさで決める。" + rule +
                  ' 形の例: {"dir": -0.3, "winner": "売り派", "why": "決め手60字以内"}  (dir は -1〜1、winner は 買い派・売り派・引き分け のどれか)\n\n'
