@@ -3,7 +3,7 @@ GitHub の「自分の取引を登録」(my-trade.yml) から呼ばれる。リ�
 
 損切りを空欄にした時の決め方 (決済・ポジション管理部隊):
   直近12時間の安値 (売りなら高値) の少し外 (0.2ATR)。ただし 0.8〜2.5ATR の範囲に収める
-利確の目安: 損切り幅の3倍 (損小利大)。ただし固定の利確では決済せず、1R 進んだら損切りを建値へ、その後は最も伸びた値から2ATR後ろに引き上げ続ける
+利確の目安: 直近5日の一番近い高値 (売りなら安値) の手前、損切り幅の0.8〜2倍 (2026-12-07 までは3倍で高すぎた)。ただし固定の利確では決済せず、1R 進んだら損切りを建値へ、その後は最も伸びた値から2ATR後ろに引き上げ続ける
   (23年の検証で、伸ばす決済が固定の利確より良かった作戦と同じ管理)。期限は7日。
 python -m fxpred.mytrade register 買い 159.02 [損切り]
 python -m fxpred.mytrade close [決済価格]
@@ -31,7 +31,23 @@ def plan(side: int, entry: float, stop: float | None, h: pd.DataFrame) -> dict:
     else:
         how = "入力した損切り"
     risk = abs(entry - stop)
-    return {"stop": round(stop, 3), "target": round(entry + side * 3 * risk, 3), "atr": a, "risk_pips": risk * 100, "how": how}
+    tp, why = _target(side, entry, risk, a, h)
+    return {"stop": round(stop, 3), "target": round(tp, 3), "tp_why": why, "atr": a, "risk_pips": risk * 100, "how": how}
+
+
+def _target(side: int, entry: float, risk: float, a: float, h: pd.DataFrame) -> tuple[float, str]:
+    """利確の目安 (2026-12-07 利用者の指摘『利確の目安が高すぎる』: 以前は損切り幅の3倍で、届かない値だった)。
+    直近5日 (1時間足120本) で入った値より上 (売りなら下) にある一番近い高値 (安値) の少し手前。ただし損切り幅の0.8〜2倍に収める。
+    無ければ損切り幅の2倍。実際の手じまいは引き続き損切りの引き上げ (伸ばす管理) が基本で、目安に届いたら知らせる"""
+    w = h.iloc[-120:]
+    lo_r, hi_r = 0.8 * risk, 2.0 * risk
+    if side == 1:
+        lv = sorted(x for x in w.High.values if x - entry >= lo_r)
+    else:
+        lv = sorted((x for x in w.Low.values if entry - x >= lo_r), reverse=True)
+    if lv and abs(lv[0] - entry) <= hi_r:
+        return lv[0] - side * 0.1 * a, f"直近5日の{'高値' if side == 1 else '安値'} {lv[0]:.3f} の少し手前"
+    return entry + side * 2 * risk, "損切り幅の2倍 (近くに高値/安値が無い)"
 
 
 def register(side_word: str, price: str, stop: str = "") -> str:
@@ -43,11 +59,12 @@ def register(side_word: str, price: str, stop: str = "") -> str:
         raise SystemExit("損切りが入った値段の反対側にありません (買いなら下、売りなら上)")
     p = plan(side, entry, st, h)
     now = int(time.time())
-    positions.add(side, entry, p["stop"], p["target"], "U", now, atr=p["atr"])
+    positions.add(side, entry, p["stop"], p["target"], "U", now, atr=p["atr"], extra={"tp1": p["target"], "tp1_why": p["tp_why"]})
     word = "買い" if side == 1 else "売り"
     lines = [f"**{word} {entry:.3f}** を登録しました",
              f"損切り **{p['stop']:.3f}** ({p['risk_pips']:.0f}pips・{p['how']})",
-             f"利確の目安 **{p['target']:.3f}** (損切り幅の3倍)",
+             f"利確の目安 **{p['target']:.3f}** ({p['tp_why']}・{abs(p['target'] - entry) * 100:.0f}pips)。届いたら通知します",
+             "・15分足で流れが変わったら (直近2時間半の安値割れ・3日と半日の流れがそろって逆向き) すぐ『損切りを検討』と通知します",
              "・1R (損切り幅と同じだけ) 進んだら損切りを建値へ、その後は最も伸びた値から2ATR後ろに引き上げ続けます (その都度通知)",
              "・損切り・引き上げた損切りに届いた時、7日の期限、週末前に通知します",
              "・損切りは注文 (逆指値) で入れておくのがおすすめです。引き上げの通知が来たら注文を直してください"]

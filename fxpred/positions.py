@@ -4,6 +4,9 @@
 import json
 import os
 import time
+
+import pandas as pd
+
 from fxpred import jlog as _jlog   # 記録は最後に足すだけ (前の行に触らない)
 
 PATH = os.path.join(os.path.dirname(__file__), "..", "journal", "positions.json")
@@ -124,13 +127,13 @@ def _next_midnight_jst(t_epoch: int, hour: int = 0) -> int:
     return int(nxt.timestamp())
 
 
-def add(side: int, entry: float, stop: float, target: float, key: str, t_epoch: int, atr: float | None = None, silent: bool = False):
+def add(side: int, entry: float, stop: float, target: float, key: str, t_epoch: int, atr: float | None = None, silent: bool = False, extra: dict | None = None):
     ps = load()
     tr = TRAIL.get(key) if atr else None
     ps.append({"id": f"{key}-{t_epoch}", "side": side, "entry": round(entry, 3), "stop": round(stop, 3), "target": round(target, 3),
                "key": key, "opened": t_epoch, "expire": t_epoch + HOLD_H.get(key, 48) * 3600 * (tr["hold_x"] if tr else 1),
                "half_sent": False, "risk0": round(abs(entry - stop), 4), **({"mode": "trail", "atr": round(atr, 4), "best": round(entry, 3), "risk": abs(entry - stop)} if tr else {}),
-               **({"silent": True} if silent else {})})   # silent: 別の組織と同じ合図をまとめて通知した時の片方 (記録だけ)
+               **({"silent": True} if silent else {}), **(extra or {})})   # silent: 別の組織と同じ合図をまとめて通知した時の片方 (記録だけ)
     if key in MIDNIGHT:
         ps[-1]["expire"] = min(ps[-1]["expire"], _next_midnight_jst(t_epoch, MIDNIGHT[key]))
         ps[-1]["midnight"] = True
@@ -180,6 +183,57 @@ def _emit(p, out, msg):
         t, b, c = msg
         msg = (f"【記録用・あなたは決済済み】{t}", "※あなたはこの取引をすでに決済しています。下は『通知どおり持ち続けていたら』の記録です。操作は不要です。\n" + b, c)
     out.append(msg)
+
+
+FLOW_N = 10     # 15分足で直近10本の安値 (売りなら高値) を終値で割ったら『流れが変わった』 (reports/weekend_lab.md の決済の比較で、組織Aでは使わない場合より少し良い)
+
+
+def _flow_watch(p: dict, bars: list[tuple], out: list):
+    """利用者の取引 (U) の『流れが変わった → 損切りを検討』の通知 (2026-12-07 利用者の指示)。
+    確定した15分足だけで判定 (未来を見ない)。同じ理由の通知は1回だけ。損切りの位置は利用者が決めるので動かさない"""
+    side, e = p["side"], p["entry"]
+    word = "買い" if side == 1 else "売り"
+    sent = p.setdefault("flow_sent", [])
+    tp = p.get("tp1")
+    if tp and "tp1" not in sent:       # 利確の目安 (近い高値/安値の手前) に届いたら1回知らせる
+        hit = [b for b in bars if b[0] >= p["opened"] and ((side == 1 and b[2] >= tp) or (side == -1 and b[3] <= tp))]
+        if hit:
+            sent.append("tp1")
+            _emit(p, out, (f"🎯 利確の目安 {tp:.3f} に届きました USD/JPY ({word} {e:.2f})",
+                           f"**{tp:.3f}（{side * (tp - e) * 100:+.0f}pips）** {p.get('tp1_why', '')}\n"
+                           "ここで利確する (半分だけでも) か、損切りを建値より上に上げて伸ばすかを決めてください", 5763719))
+    d = pd.DataFrame(bars, columns=["t", "Open", "High", "Low", "Close"])
+    d.index = pd.to_datetime(d.t, unit="s", utc=True)
+    q = d.resample("15min").agg({"Open": "first", "High": "max", "Low": "min", "Close": "last"}).dropna()
+    if len(q) and q.index[-1] + pd.Timedelta(minutes=15) > pd.Timestamp(bars[-1][0], unit="s", tz="UTC") + pd.Timedelta(minutes=1):
+        q = q.iloc[:-1]                    # まだ終わっていない15分足は使わない
+    q = q[q.index >= pd.Timestamp(p["opened"], unit="s", tz="UTC") - pd.Timedelta(days=4)]
+    if len(q) < FLOW_N + 2:
+        return
+    c, last_t = float(q.Close.iat[-1]), q.index[-1]
+    if last_t < pd.Timestamp(p["opened"], unit="s", tz="UTC"):
+        return
+    pips = side * (c - e) * 100
+    why = []
+    lo, hi = q.Low.iloc[-FLOW_N - 1:-1].min(), q.High.iloc[-FLOW_N - 1:-1].max()
+    if "break" not in sent and ((side == 1 and c < lo) or (side == -1 and c > hi)):
+        why.append(("break", f"15分足の終値 {c:.3f} が直近{FLOW_N}本 (2時間半) の{'安値' if side == 1 else '高値'} {lo if side == 1 else hi:.3f} を{'割りました' if side == 1 else '超えました'}"))
+    try:
+        from . import flowtiming as ft
+        tr = int(ft.trend(q)[-1]) if len(q) >= 60 else 0
+        if "trend" not in sent and tr == -side:
+            why.append(("trend", f"大きな流れ (3日) と中くらいの流れ (半日) がそろって{'下' if side == 1 else '上'}向きに変わりました"))
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("positions.flow", _qe)
+    if not why:
+        return
+    for k, _ in why:
+        sent.append(k)
+    _emit(p, out, (f"⚠️ 流れが変わりました → 損切りを検討 USD/JPY ({word} {e:.2f})",
+                   f"**現在 {c:.3f}（{pips:+.0f}pips）** 損切り {p['stop']:.3f}\n" + "\n".join("・" + w for _, w in why)
+                   + "\n入った時の前提が崩れています。損切りを待たずに決済するか、損切りを近づけるのを検討してください。"
+                   + "\n※根拠: 直近の安値/高値割れでの手じまいは、23年の検証で組織Aの成績を少し上げた (+0.144→+0.147R、2022年以降 +0.194→+0.228R)。"
+                   "流れの逆転だけでの手じまいは良くも悪くもない。決めるのはあなたです", 15105570))
 
 
 def check(bars: list[tuple], save_state: bool = True) -> list[tuple[str, str, int]]:
@@ -245,6 +299,8 @@ def check(bars: list[tuple], save_state: bool = True) -> list[tuple[str, str, in
                         f"**現在 {c:.2f}**（{side * (c - e) * 100:+.0f} pips、利確 {tgt:.2f} まで{(1 - prog) * 100:.0f}%）\n"
                         f"損切りは動かさず、利確 {tgt:.2f} か期限まで待つのが検証どおりです (途中で建値に動かすと23年の成績が下がる)。", 3447003))
             p["half_sent"] = True
+        if p.get("key") == "U":
+            _flow_watch(p, bars, out)
         p["checked"] = now
     for p in ps:
         # 2026-12-06 点検 (AI) の指摘: 1件の記録が壊れていると全部の見張りが止まっていた。その1件だけ飛ばして残し、ほかは続ける
