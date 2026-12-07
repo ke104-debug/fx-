@@ -255,7 +255,10 @@ def prompt_text(r: pd.DataFrame, n=30) -> str:
 
 
 # ------------------------------------------------------------------ 決済としての使い方
-from numba import njit  # noqa: E402
+try:
+    from numba import njit  # noqa: E402
+except ImportError:   # 夜の復習 (見逃しの反省) など numba の無い所でも動かす (2026-12-07 点検 NG: missed.csv が5日増えていない)
+    from .explore import njit  # noqa: E402
 
 
 @njit(cache=True)

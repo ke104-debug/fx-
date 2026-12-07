@@ -255,7 +255,9 @@ def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, 
     except Exception as e:
         print("(合図の検討) エラー:", e)
     if not dry:
-        scan.log_signal(now.floor("min"), key, {"side": s, "entry": price, "stop": stop, "target": None}, 28, "買い" if s == 1 else "売り",
+        import re as _re   # 記録の勝率は通知の題と同じ値に (2026-12-07 点検 NG: 記録は決め打ちの28、通知は23年の勝率18%で食い違っていた)
+        _w = _re.search(r"勝率 (\d+)%", title)
+        scan.log_signal(now.floor("min"), key, {"side": s, "entry": price, "stop": stop, "target": None}, int(_w.group(1)) if _w else 28, "買い" if s == 1 else "売り",
                         sent=True, conditions=f"{'流れ×タイミング' if flow_key else 'もみ合い放れ' if key == 'D1' else 'MACD'} ({o['name']})")
         positions.add(s, price, stop, price + s * 50.0, key, int(now.timestamp()), atr=a, silent=silent)
         try:   # 2つの組織の競争: 通知した時の相場の環境 (環境別の成績・得意分野の認定に使う)

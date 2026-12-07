@@ -13,7 +13,10 @@ import os
 
 import numpy as np
 import pandas as pd
-from numba import njit
+try:
+    from numba import njit  # noqa: E402
+except ImportError:   # 夜の復習 (見逃しの反省) など numba の無い所でも動かす (2026-12-07 点検 NG: missed.csv が5日増えていない)
+    from .explore import njit  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 YEARS = list(range(2004, 2027))
