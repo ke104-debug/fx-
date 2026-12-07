@@ -9,31 +9,10 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1796651759,
+  "checked": 1796652058,
   "alerts": [
    "shock"
   ]
- },
- {
-  "id": "OP-1796637407",
-  "side": -1,
-  "entry": 160.493,
-  "stop": 160.493,
-  "target": 110.493,
-  "key": "OP",
-  "opened": 1796637407,
-  "expire": 1796651807,
-  "half_sent": false,
-  "risk0": 0.0615,
-  "mode": "trail",
-  "atr": 0.0615,
-  "best": 160.2689971923828,
-  "risk": 0.061499459402909906,
-  "silent": true,
-  "midnight": true,
-  "midnight_h": 1,
-  "checked": 1796651759,
-  "moved_t": 1796638020
  },
  {
   "id": "MC4-1796646794",
@@ -50,6 +29,6 @@
   "atr": 0.0898,
   "best": 160.46299743652344,
   "risk": 0.140777587890625,
-  "checked": 1796651759
+  "checked": 1796652058
  }
 ]
