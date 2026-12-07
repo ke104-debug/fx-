@@ -2,6 +2,8 @@
 - 15分足が確定するたび (0・15・30・45分の直後) に、Yahoo の15分足 (60日) で流れを計算し直す
 - 流れの変化 (大きな流れ・4時間足のどちらかが変わった) は、その場で知らせる (日本時間 10時〜翌1時)
 - 流れがそろった中でトレンド転換ラインを抜けたら、入る合図を送る。15分以内に入る前提 (遅れるほど不利)"""
+import json
+import os
 import numpy as np
 import pandas as pd
 
@@ -41,6 +43,14 @@ def check(st: dict, now_epoch: int, price: float, dry=False) -> list[tuple[str, 
     out = []
     jh = (now + pd.Timedelta(hours=9)).hour
     active = jh >= 10 or jh < 1
+    # 組織A (流れ×タイミング) だけは 8〜10時も 23年でプラス (+0.087R・作る +0.059 / 確かめ +0.112 / 2022年以降 +0.083)。
+    # 1〜8時は全部の組織でマイナス (組織A -0.20〜-0.28R・組織C -0.17〜-0.44R) なので送らない。
+    # 利用者が朝から起きている日 (config/notify.json の early_a の日付) だけ、組織Aを8時から送る (2026-12-07 利用者『今日ずっと起きてる』)
+    try:
+        _ea = json.load(open(os.path.join(os.path.dirname(__file__), "..", "config", "notify.json"))).get("early_a", [])
+    except Exception:
+        _ea = []
+    active_a = active or (8 <= jh < 10 and f"{(now + pd.Timedelta(hours=9)):%Y-%m-%d}" in _ea)
     # 流れの変化
     f = ft.flow_state(d)
     prev = st.get("tl_flow")
@@ -69,7 +79,7 @@ def check(st: dict, now_epoch: int, price: float, dry=False) -> list[tuple[str, 
         try:
             a_key = next(iter(sent), None)          # 先に通知した組織 (組織A)
             same = a_key is not None and sent[a_key][0] == int(ft.trendline_signal(d, big=o["big"], mid=o["mid"])[-1])
-            msgs = _entry(key, o, d, now, price, active, dry, silent=same)
+            msgs = _entry(key, o, d, now, price, active_a if key == "TL" else active, dry, silent=same)
             if msgs and same:
                 # 同じ時・同じ向き → 1通にまとめる (利用者の指示: 被った通知として通知)
                 side, idx = sent[a_key]
