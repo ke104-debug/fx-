@@ -55,6 +55,10 @@ Claude のセッション内の進み具合の通知は `discord-notify` コマ�
 - 組織F 候補 (fxpred/gotobi_live.py、2026-12-05〜・**通知しない見張り**): 五十日 (5・10・15・20・25日と月末。休みなら前の営業日、祝日は config/jp_holidays.json を毎年末に足す) の 9:55 に売り 11:00 に手じまい (GT)。23年 +2.81pips/回 (t 5.6・2022年以降 +3.97・勝率60%)。2026-12-06 から 8:00 に買い 9:55 に手じまう (GTB、+2.09pips・勝率57%) も記録。週末の研究所の時刻で決まる取引で発見。本番の記録を見て通知するか決める
 - TradingAgents の仕組み (2026-12-04〜): 教訓のメモリー (org/lessons.py → journal/lessons.csv)・送る前の検討 (org/council.py: プレモーテム・ロットの3つの視点、上限 config/risk.json)・読めない出力は REVIEW (journal/ai_review.csv)・AI の使い分けと 429 のやり直し (config/ai.json)・設定ミスは起動時に止める (config_check.py)。向きを決めるルールは変えていない
 - 指標の発表直後の速報 (fxpred/release.py、2026-12-03〜): 🟠/🔴 の発表の約40秒後に値動きで速報。結果の数字は約15分後のレポート
+- ニュースの速報 (fxpred/newswatch.py): 見出しは Google ニュース + 速い入手先 (specialists.fast_headlines: FinancialJuice・Bloomberg・FRB/日銀/財務省の公式、2026-12-06〜)。
+  平日は5分監視の中 (1分足が遅れる週明けの朝も気配値で続ける quick._news_only)、週末は news-watch.yml。**利用者『早さと正確さが命』(2026-12-06)**:
+  通知の前に verify で2つのモデル (gpt-oss-120b・qwen) が記事の型・主役・行動・いま起きたかを確かめ、両方が本物と言った時だけ送る (介入・決定は片方でも ⚠️ 付きで送る)。
+  向きは AI でなく主役×行動の表 (DIRECTION)。会合の日でない『決定』は 🚨。試験は news-watch の読み直し (--verifytest、正解付き27件)。速報の仕事に 7B のモデルを使わない
 - テクニカルの使い方 (reports/technical_study.md、2026-12-03): 上の足で向き・15分足で反転の確定 (転換ライン抜け・一目の転換線の上抜け) が強い。売られすぎで入る形・全部そろってから入る形は弱い
 - 見逃しの反省 (fxpred/missed.py・journal/missed.csv、2026-12-03〜): 毎晩、前日の大きな動きを合図・要素・候補の入り方で振り返り、朝の報告と週次に載せる
 - モンテカルロ: 最大連敗は中央値7回。最大下落20%以内なら1回のリスクは資金の1%程度まで
