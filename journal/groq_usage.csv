@@ -4403,3 +4403,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-07 11:30,AIの研究室,3,qwen/qwen3.8-27b,ok,998
 2026-12-07 11:35,見出しの分類,3,allam-2-7b,ok,6999
 2026-12-07 11:36,見出しの分類,3,openai/gpt-oss-20b,ok,999
+2026-12-07 11:42,点検の全体の見直し,2,-,fail,
