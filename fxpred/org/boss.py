@@ -144,10 +144,9 @@ def _load_issues() -> pd.DataFrame:
         return pd.DataFrame(columns=COLS, dtype=str)
 
 
-# 2026-12-07 利用者『ボスAIの自動修正はできていないし、あきらめていい。都度俺が指示する』:
-# 点検の NG の『新しい問題・督促・解決』の Discord 通知 (12/07 は1日51通、多くは出たり消えたり) を止める。
-# 台帳には残し、朝の報告の『未解決の問題』と、Claude が作業の最初に確認する決まりは続ける。直すのは利用者の指示の時
-NOTIFY_ISSUES = False
+# 点検の NG の『新しい問題・督促・解決』の Discord 通知。2026-12-07 に一度止めたが、利用者の訂正で戻した
+# (止めるのは Claude が自動で起動して台帳を直す予定の作業だけ。問題の追いかけと通知は続ける)
+NOTIFY_ISSUES = True
 
 
 def track_issues(rows: list[dict], deep=False, dry=False) -> list[tuple[str, str, str]]:
