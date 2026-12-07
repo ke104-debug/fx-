@@ -185,6 +185,7 @@ def _emit(p, out, msg):
     out.append(msg)
 
 
+DECAY_H = 8     # 入って8時間たっても含み損なら『見込みが薄い』と知らせる (23年の組織A/C: 従っても成績はほぼ同じで、損を早く小さくできる)
 FLOW_N = 10     # 15分足で直近10本の安値 (売りなら高値) を終値で割ったら『流れが変わった』 (reports/weekend_lab.md の決済の比較で、組織Aでは使わない場合より少し良い)
 
 
@@ -225,15 +226,27 @@ def _flow_watch(p: dict, bars: list[tuple], out: list):
             why.append(("trend", f"大きな流れ (3日) と中くらいの流れ (半日) がそろって{'下' if side == 1 else '上'}向きに変わりました"))
     except Exception as _qe:
         __import__("fxpred.quiet", fromlist=["note"]).note("positions.flow", _qe)
+    hrs = (bars[-1][0] - p["opened"]) / 3600
+    if "decay" not in sent and hrs >= DECAY_H and pips < 0:
+        why.append(("decay", f"入ってから{hrs:.0f}時間たっても含み損のまま (伸びる見込みが薄れています)"))
+    try:   # 毎時の方向の会議 (journal/org.csv) が3時間以内にはっきり逆向きになった
+        import os as _os
+        og = _os.path.join(_os.path.dirname(__file__), "..", "journal", "org.csv")
+        if "meeting" not in sent and _os.path.exists(og):
+            m = pd.read_csv(og, usecols=[0, 2, 3]).iloc[-1]
+            if (pd.Timestamp.now(tz="UTC") - pd.Timestamp(m.iloc[0], tz="UTC")).total_seconds() < 3 * 3600 and side * float(m.overall) <= -0.25:
+                why.append(("meeting", f"方向の会議が逆向きになりました ({m.verdict} {float(m.overall):+.2f})"))
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("positions.flow_meeting", _qe)
     if not why:
         return
     for k, _ in why:
         sent.append(k)
-    _emit(p, out, (f"⚠️ 流れが変わりました → 損切りを検討 USD/JPY ({word} {e:.2f})",
+    _emit(p, out, (f"⚠️ 利益の見込みが薄れました → 損切りを検討 USD/JPY ({word} {e:.2f})",
                    f"**現在 {c:.3f}（{pips:+.0f}pips）** 損切り {p['stop']:.3f}\n" + "\n".join("・" + w for _, w in why)
                    + "\n入った時の前提が崩れています。損切りを待たずに決済するか、損切りを近づけるのを検討してください。"
                    + "\n※根拠: 直近の安値/高値割れでの手じまいは、23年の検証で組織Aの成績を少し上げた (+0.144→+0.147R、2022年以降 +0.194→+0.228R)。"
-                   "流れの逆転だけでの手じまいは良くも悪くもない。決めるのはあなたです", 15105570))
+                   "流れの逆転・8時間たっても含み損での手じまいは23年で良くも悪くもない (損を早めに小さくできる)。会議の逆向きは参考 (未検証)。決めるのはあなたです", 15105570))
 
 
 def check(bars: list[tuple], save_state: bool = True) -> list[tuple[str, str, int]]:
