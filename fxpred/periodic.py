@@ -211,6 +211,11 @@ def review(h: pd.DataFrame, days: int, monthly: bool) -> tuple[str, str]:
         except Exception as e:
             lines += ["", "**指標・速報で得た分とそれ以外の分**", f"・⚠️ エラーで作れませんでした ({str(e)[:60]})"]
             print("指標・速報の分け方のエラー:", e)
+        try:   # 買い派と売り派の議論 (裏の検証 2026-12-07)。通知・判断には使わず、正解率だけ報告
+            from .org import debate as _db
+            lines += ["", "**買い派と売り派の議論 (裏の検証)**"] + [x if x.startswith("・") else f"・{x}" for x in _db.report()]
+        except Exception as e:
+            lines += ["", "**買い派と売り派の議論 (裏の検証)**", f"・⚠️ エラーで作れませんでした ({str(e)[:60]})"]
         try:   # Groq の使い道 (利用者の指示 2026-11-30: 800回をどの仕事にどれだけ使ったか)
             from .org import groq as _gq
             lines += ["", "**Groq の使い道**"] + _gq.usage_report()
