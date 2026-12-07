@@ -773,3 +773,14 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-07 00:06,The year the bond market got hot,Fed Powell OR FOMC OR Treasury yields surge,速報,不明,市場,ボンド市場熱,1,0,他
 2026-12-07 00:32,ＮＹ金時間外 上昇、米連続利上げ観測やや後退,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,不明,FRB,NY金時間外上昇,1,0,他
 2026-12-07 00:07,ひろゆき氏「日本人増やしてクールジャパン予算やFラン大学への税金投入辞めて…」自身の金融政策披露,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,コラム,不明,その他,ひろゆき氏金融政策,0,0,他
+2026-12-07 01:20,東京円、160円台後半,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,市場,東京円160円台後半,2,1,円
+2026-12-07 01:30,S&P500、ダウ・ジョーンズ、ナスダックの先物は、FRBの決定前に下落に転じる,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,FRB決定前に先物下落,2,-1,ドル
+2026-12-07 01:28,Dollar stands tall as traders turn to the Fed,Bank of Japan OR Ueda OR yen intervention,速報,今日,FRB,トレーダーがFRB注目,2,1,ドル
+2026-12-07 02:03,Japanese Yen weakens as bulls shrug off BoJ rate hike signals amid reviving USD demand,Bank of Japan OR Ueda OR yen intervention,速報,今日,日銀,日銀利上げ信号無視で円安,2,1,両方
+2026-12-07 01:55,"Tokyo Forex: Dollar-yen holds firm in upper 160s, supported by stock gains and rising U.S. yields",Bank of Japan OR Ueda OR yen intervention,速報,今日,市場,株高・米利上げでドル円堅調,2,1,両方
+2026-12-07 02:00,日銀追加利上げ方針 通貨防衛の様相強まる 行きすぎれば悪影響 解説,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,解説,今日,日銀,日銀追加利上げと通貨防衛,3,-1,円
+2026-12-07 02:37,"本日12月7日の金価格：FRBの金利決定を前に、金価格は1オンスあたり3,800ドルを突破した。",FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,FRB決定前に金価格上昇,1,0,他
+2026-12-07 02:29,"OECD Forecasts Japan's GDP Growth at 0.9% in 2026, Sees Slowdown in 2027",Bank of Japan OR Ueda OR yen intervention,解説,それ以前,海外,OECD日本GDP成長率予測,1,-1,円
+2026-12-07 02:00,【ドル円見通し総まとめ】2027年は円安加速か、円高転換か？3人のプロの相場観を徹底比較 2026年12月7日,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,コラム,今日,市場,2027年ドル円見通し比較,2,0,両方
+2026-12-07 01:55,「日銀の利上げ」は景気を冷やすどころか日本経済を救う【円安を食い止めることこそがこの国の重要な課題だから】,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,コラム,今日,日銀,日銀利上げは日本経済を救う,2,-1,円
+2026-12-07 02:44,Indian rupee to receive fresh support from weak US payrolls after RBI's hefty rate hike,Fed Powell OR FOMC OR Treasury yields surge,速報,今日,海外,米雇用弱気でルピー支援,1,-1,他
