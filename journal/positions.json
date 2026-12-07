@@ -9,7 +9,7 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1796624348,
+  "checked": 1796624648,
   "alerts": [
    "shock"
   ]
@@ -29,24 +29,6 @@
   "atr": 0.0969,
   "best": 160.98500061035156,
   "risk": 0.2018519810267776,
-  "checked": 1796624348
- },
- {
-  "id": "D1-1796608187",
-  "side": 1,
-  "entry": 160.872,
-  "stop": 160.767,
-  "target": 210.872,
-  "key": "D1",
-  "opened": 1796608187,
-  "expire": 1796694587,
-  "half_sent": false,
-  "risk0": 0.105,
-  "mode": "trail",
-  "atr": 0.104,
-  "best": 160.98500061035156,
-  "risk": 0.10499027797155236,
-  "silent": true,
-  "checked": 1796624348
+  "checked": 1796624648
  }
 ]
