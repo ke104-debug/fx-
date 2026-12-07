@@ -9,7 +9,7 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1796654598,
+  "checked": 1796654898,
   "alerts": [
    "shock"
   ]
@@ -29,7 +29,7 @@
   "atr": 0.0898,
   "best": 160.47799682617188,
   "risk": 0.140777587890625,
-  "checked": 1796654598
+  "checked": 1796654898
  },
  {
   "id": "OP-1796654600",
@@ -44,10 +44,44 @@
   "risk0": 0.0599,
   "mode": "trail",
   "atr": 0.0599,
-  "best": 160.364,
+  "best": 160.32000732421875,
   "risk": 0.0598558698381737,
   "silent": true,
   "midnight": true,
-  "midnight_h": 1
+  "midnight_h": 1,
+  "checked": 1796654898
+ },
+ {
+  "id": "TL-1796654899",
+  "side": -1,
+  "entry": 160.334,
+  "stop": 160.424,
+  "target": 110.334,
+  "key": "TL",
+  "opened": 1796654899,
+  "expire": 1796741299,
+  "half_sent": false,
+  "risk0": 0.0901,
+  "mode": "trail",
+  "atr": 0.0841,
+  "best": 160.334,
+  "risk": 0.0900639125279099
+ },
+ {
+  "id": "TLB-1796654899",
+  "side": -1,
+  "entry": 160.334,
+  "stop": 160.424,
+  "target": 110.334,
+  "key": "TLB",
+  "opened": 1796654899,
+  "expire": 1796741299,
+  "half_sent": false,
+  "risk0": 0.0901,
+  "mode": "trail",
+  "atr": 0.0841,
+  "best": 160.334,
+  "risk": 0.0900639125279099,
+  "silent": true
  }
 ]
