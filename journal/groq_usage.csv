@@ -4151,3 +4151,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-07 04:56,ニュース速報,1,qwen/qwen3.8-27b,ok,999
 2026-12-07 05:01,見出しの分類,3,allam-2-7b,ok,6999
 2026-12-07 05:01,ニュース速報,1,qwen/qwen3.8-27b,ok,999
+2026-12-07 05:06,見出しの分類,3,allam-2-7b,ok,6999
