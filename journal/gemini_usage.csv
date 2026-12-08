@@ -1190,3 +1190,5 @@ time_utc,pt_day,job,model,outcome,code,tokens
 2026-12-08 08:50:54,2026-12-08,ニュース,gemini-3.8-flash,fail,503,0
 2026-12-08 08:50:55,2026-12-08,ニュース,gemini-3.7-flash,fail,503,0
 2026-12-08 08:51:35,2026-12-08,ニュース,gemini-3.6-flash,fail,TimeoutError,0
+2026-12-08 09:10:45,2026-12-08,速報の確認,gemini-3.8-flash,fail,503,0
+2026-12-08 09:10:47,2026-12-08,速報の確認,gemini-3.7-flash,fail,503,0
