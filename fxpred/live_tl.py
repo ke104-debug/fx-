@@ -10,6 +10,9 @@ import pandas as pd
 KEY = "TL"
 # 2つの組織 (利用者の構想 2026-11-29: 少し違う組織をもう一つ用意し、両方からチャンスを通知して成果を競わせる)。
 # 違いは流れの長さだけ (どちらも23年で作る・確かめる両方プラス)。同じ合図でも組織ごとに別々に通知する (利用者の指示)
+# 15分以内に入れない時の指値 (2026-12-08 検証。深さATR・有効時間・23年の成績。成行が遅れるほど下がる: 組織A 15分遅れ +0.115R・1時間遅れ -0.009R)
+LIMIT_ORDER = {"TL": (0.5, 4, "23年で平均 +0.14R (作る +0.17 / 確かめ +0.10・約定85%)。1時間遅れの成行 (-0.01R) より良い"),
+               "MC": (0.5, 8, "23年で平均 +0.08R (作る +0.08 / 確かめ +0.09・約定89%)。すぐ入るのと同じくらい")}
 ORGS = {"TL": dict(name="組織A", big=3.0, mid=0.5), "TLB": dict(name="組織B", big=5.0, mid=1.0)}
 
 
@@ -238,6 +241,10 @@ def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, 
     except Exception as _qe:
         __import__("fxpred.quiet", fromlist=["note"]).note("live_tl:candles", _qe)
     cautions = [f"15分以内に入るのが基本 (遅れるほど成績は下がるが、{c + s * 0.5 * a:.3f} より先まで動いていても23年では平均プラス)", ct] + notes
+    lim = LIMIT_ORDER.get(key)
+    if lim and not late_note:   # 15分以内に入れない時の指値 (2026-12-08 組織の問題②。23年・作る/確かめるの両方でプラス)
+        lp = c - s * lim[0] * a
+        cautions = [f"⏰ 15分以内に入れない時: 指値 {lp:.3f} (有効{lim[1]}時間)・損切り {lp - (price - stop):.3f}。{lim[2]}"] + cautions
     if late_note:
         cautions = [late_note] + cautions
     if holding:
