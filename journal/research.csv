@@ -1583,3 +1583,5 @@ time_utc,unit,query,summary,effect,confidence,newest,n,checked
 2026-12-08 17:50,夜の調査,dollar index DXY,ドル円の影響と新しさ,0.0,0.0,,15,
 2026-12-08 19:19,夜の調査,USD JPY,円安進行、USD/JPYは160付近で上昇圧力、米金利低下・株価弱さが影響,1.0,0.8,12/09 03:12,15,合っている
 2026-12-08 19:49,夜の調査,US economy data,US trade deficit expands to highest level in 19 months,-1.0,0.5,12/09 04:43,15,
+2026-12-08 20:36,夜の調査,US economy data,US economy data and USD/JPY impact,0.0,0.0,Recent news ,15,
+2026-12-08 20:36,夜の調査,Japan government bond yields,FX (ドル円) の調査班の要約,0.0,0.0,最も新しい見出しの時刻:,15,
