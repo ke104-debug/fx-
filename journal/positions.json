@@ -9,44 +9,9 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1796735660,
+  "checked": 1796735961,
   "alerts": [
    "shock"
   ]
- },
- {
-  "id": "TL-1796731305",
-  "side": 1,
-  "entry": 160.647,
-  "stop": 160.603,
-  "target": 210.647,
-  "key": "TL",
-  "opened": 1796731305,
-  "expire": 1796817705,
-  "half_sent": false,
-  "risk0": 0.0445,
-  "mode": "trail",
-  "atr": 0.0505,
-  "best": 160.70199584960938,
-  "risk": 0.044501168387284906,
-  "checked": 1796735660
- },
- {
-  "id": "TLB-1796731305",
-  "side": 1,
-  "entry": 160.647,
-  "stop": 160.603,
-  "target": 210.647,
-  "key": "TLB",
-  "opened": 1796731305,
-  "expire": 1796817705,
-  "half_sent": false,
-  "risk0": 0.0445,
-  "mode": "trail",
-  "atr": 0.0505,
-  "best": 160.70199584960938,
-  "risk": 0.044501168387284906,
-  "silent": true,
-  "checked": 1796735660
  }
 ]
