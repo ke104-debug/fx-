@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import os
 
+import numpy as np
 import pandas as pd
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
@@ -80,8 +81,42 @@ def report() -> list[str]:
             L.append(f"{label} (記録だけ): {n}回 合計 {r.合計R:+.2f}R・平均 {r.平均R:+.2f}R・{rest}")
     except Exception as e:
         L.append(f"組織2〜4: 成績を作れず ({str(e)[:40]})")
+    try:
+        L += replay_gap()
+    except Exception as e:
+        L.append(f"本番と再現の差: 作れず ({str(e)[:40]})")
     L += goal_gap()
     return L
+
+
+def replay_gap(days: int = 7) -> list[str]:
+    """本番と、同じ期間・同じ15分足で作戦をそのまま再現した成績の差 (2026-12-08 利用者『最近成果あげれてないの謎』)。
+    11/30〜12/02 は再現 +14R・本番 -0.4R で、差は決済の決まりの違い (古い追いかけ 2ATR・見張りから消えた不具合・動いた後の見送り) だった。
+    差が大きい時は、合図ではなく決済・見送り・見張りの違いを疑う"""
+    from .. import breakout_live, explore as ex, flowtiming as ft, live_tl, macd_live, million as mi
+    raw = live_tl._bars15()
+    if raw is None:
+        return ["本番と再現の差: 15分足を取れず"]
+    d = ex.bars(tf=None, src=raw.copy())
+    d = d[d.atr > 0]
+    jh = d.jst_h.values
+    act = (jh >= 10) | (jh < 1)
+    mc = macd_live.signals(d)
+    sig = {"TL": ft.trendline_signal(d, big=3.0, mid=.5), "TLB": ft.trendline_signal(d, big=5.0, mid=1.0),
+           "MC": mc["MC"], "MC4": mc["MC4"], "D1": breakout_live.signals(d)["D1"]}
+    t0 = pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=days)
+    c = trades()
+    L = []
+    for k, sg in sig.items():
+        sg = np.asarray(sg).copy()
+        sg[:2500] = 0
+        t = mi.trades(d, sg, k, sl=1.0, tp=0.0, trail=4.0, be=2.0, hold=96, act=act)
+        t = t[(t.time >= t0) & (t.exit_time <= d.index[-1])]
+        live = c[(c.key == k) & (c.t >= t0)]
+        gap = live.R.sum() - t.R.sum()
+        L.append(f"{DEPTS[k]}: 再現 {len(t)}回 {t.R.sum():+.1f}R / 本番 {len(live)}回 {live.R.sum():+.1f}R"
+                 + (f" → 差 {gap:+.1f}R。決済・見送り・見張りの違いを調べる" if abs(gap) >= 2 else ""))
+    return [f"本番と再現の差 (直近{days:.0f}日・同じ15分足・同じ決まり): " + " / ".join(L)]
 
 
 def goal_gap() -> list[str]:
