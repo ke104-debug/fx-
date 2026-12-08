@@ -46,6 +46,7 @@ def run(res: dict, price: float, now: pd.Timestamp | None = None) -> dict | None
     now = now or pd.Timestamp.now(tz="UTC")
     key = f"{now.floor('h'):%Y-%m-%d %H:%M}"
     if os.path.exists(LOG) and key in set(pd.read_csv(LOG, usecols=["time_utc"]).time_utc):
+        __import__("fxpred.heartbeat", fromlist=["beat"]).beat("買い派と売り派の議論")
         return None
     mat = meeting.text(res)[:1800]     # 1分あたりの上限に当たりにくいよう短めに
     rule = "根拠は下の材料だけ (材料に無い出来事を作らない)。JSON だけを返す。"
@@ -59,6 +60,7 @@ def run(res: dict, price: float, now: pd.Timestamp | None = None) -> dict | None
              '"judge": {"dir": -0.3, "winner": "売り派", "why": "決め手60字以内"}}  (conf は確信 0〜1、winner は 買い派・売り派・引き分け のどれか)\n\n'
              + mat, "議論")
     if not isinstance(r, dict):
+        __import__("fxpred.heartbeat", fromlist=["beat"]).beat("買い派と売り派の議論", False, "AI の答えが無い・読めない")
         return None
     bull, bear, judge = (r.get(k) if isinstance(r.get(k), dict) else {} for k in ("bull", "bear", "judge"))
     if not judge or judge.get("dir") is None:
@@ -76,6 +78,7 @@ def run(res: dict, price: float, now: pd.Timestamp | None = None) -> dict | None
            "bear_conf": num(bear.get("conf"), 0, 1), "bear_key": str(bear.get("key", ""))[:30], "bear": str(bear.get("arg", ""))[:140]}
     from fxpred import jlog
     jlog.append(LOG, pd.DataFrame([row]))
+    __import__("fxpred.heartbeat", fromlist=["beat"]).beat("買い派と売り派の議論")
     return row
 
 

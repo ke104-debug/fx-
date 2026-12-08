@@ -128,8 +128,10 @@ def run(h: pd.DataFrame, now=None) -> dict:
     try:   # 見逃しの反省 (2026-12-03 利用者の指示: なぜ通知できなかったか・どの要素で出せていたか)。AI を使わない
         from . import missed
         F += missed.run(now)
+        __import__("fxpred.heartbeat", fromlist=["beat"]).beat("見逃しの反省")
     except Exception as e:
         print("見逃しの反省のエラー:", e)
+        __import__("fxpred.heartbeat", fromlist=["beat"]).beat("見逃しの反省", False, f"{type(e).__name__} {e}")
     try:   # CFTC の建玉は週1回の見直しで取っていたが、祝日で発表が遅れると次の週まで古いまま (12/04 点検 NG: 17日前) → 毎晩も確かめる (新しい週がある時だけ足す)
         from .org import memory as _mem
         n_cf = _mem.update_cftc()
@@ -137,6 +139,7 @@ def run(h: pd.DataFrame, now=None) -> dict:
             print(f"CFTC の建玉を {n_cf}週分 追加")
     except Exception as e:
         print("CFTC の取得のエラー:", e)
+    __import__("fxpred.heartbeat", fromlist=["beat"]).beat("夜の復習")
     out = {"date": day, "facts": F}
     try:
         from .org import gem, groq

@@ -73,6 +73,7 @@ def run(now: pd.Timestamp | None = None) -> list[dict]:
     if new:
         pd.concat([old, pd.DataFrame(new)], ignore_index=True)[COLS].to_csv(LOG, index=False)
     print(f"(組織2以降) 新しく記録 {len(new)}件")
+    __import__("fxpred.heartbeat", fromlist=["beat"]).beat("組織2以降")
     return new
 
 
@@ -90,4 +91,5 @@ if __name__ == "__main__":
         run()
     except Exception as e:      # 組織1 (5分監視) に影響させない
         print("(組織2以降) エラー:", e)
+        __import__("fxpred.heartbeat", fromlist=["beat"]).beat("組織2以降", False, f"{type(e).__name__} {e}")
     sys.exit(0)

@@ -147,6 +147,8 @@ def _load_issues() -> pd.DataFrame:
 # 点検の NG の『新しい問題・督促・解決』の Discord 通知。2026-12-07 に一度止めたが、利用者の訂正で戻した
 # (止めるのは Claude が自動で起動して台帳を直す予定の作業だけ。問題の追いかけと通知は続ける)
 NOTIFY_ISSUES = True
+# すぐ知らせる点検 (売買・見張りに直接関わる。1回の NG でも知らせる)
+URGENT_CHECKS = ("見張り中の取引", "利用者の取引の見張り", "損切り・利確の向き", "合図と作戦の条件", "部品の生存確認", "見張りの通し試験", "合図・見張り・決済の突き合わせ")
 
 
 def track_issues(rows: list[dict], deep=False, dry=False) -> list[tuple[str, str, str]]:
@@ -161,18 +163,29 @@ def track_issues(rows: list[dict], deep=False, dry=False) -> list[tuple[str, str
                 d.loc[i, ["last_utc", "detail"]] = [f"{now:%Y-%m-%d %H:%M}", str(r["detail"])[:300]]
                 d.loc[i, "count"] = str(int(float(d.loc[i, "count"] or 0)) + 1)
                 age = (now - pd.Timestamp(d.loc[i, "first_utc"], tz="UTC")).total_seconds() / 3600
-                last = pd.Timestamp(d.loc[i, "last_notice_utc"], tz="UTC") if str(d.loc[i, "last_notice_utc"]) not in ("", "nan") else now - pd.Timedelta(days=1)
+                if str(d.loc[i, "last_notice_utc"]) in ("", "nan"):
+                    # 2回続けて NG の時に初めて知らせる (2026-12-08: 1回だけ出てすぐ消える NG で1日51通になっていた)
+                    new.append((r["check"], r["detail"]))
+                    d.loc[i, "last_notice_utc"] = f"{now:%Y-%m-%d %H:%M}"
+                    continue
+                last = pd.Timestamp(d.loc[i, "last_notice_utc"], tz="UTC")
                 if age >= 6 and (now - last) >= pd.Timedelta(hours=6):
                     nag.append((r["check"], age, r["detail"]))
                     d.loc[i, "last_notice_utc"] = f"{now:%Y-%m-%d %H:%M}"
             else:
-                d.loc[len(d)] = [r["check"], f"{now:%Y-%m-%d %H:%M}", f"{now:%Y-%m-%d %H:%M}", "1", str(r["detail"])[:300], "未解決", "", f"{now:%Y-%m-%d %H:%M}"]
-                new.append((r["check"], r["detail"]))
+                # 初めての NG は台帳に書くだけ (次の点検でも NG なら知らせる)。売買に関わる点検 (URGENT_CHECKS) はすぐ知らせる
+                urgent = r["check"] in URGENT_CHECKS
+                d.loc[len(d)] = [r["check"], f"{now:%Y-%m-%d %H:%M}", f"{now:%Y-%m-%d %H:%M}", "1", str(r["detail"])[:300], "未解決", "",
+                                 f"{now:%Y-%m-%d %H:%M}" if urgent else ""]
+                if urgent:
+                    new.append((r["check"], r["detail"]))
         elif openm.any():
             # 毎晩だけの点検 (deep) は毎時の回では見ないので、OK になっても解決にしない
             i = d.index[openm][-1]
-            d.loc[i, ["status", "resolved_utc"]] = ["解決", f"{now:%Y-%m-%d %H:%M}"]
-            fixed.append(r["check"])
+            noticed = str(d.loc[i, "last_notice_utc"]) not in ("", "nan")
+            d.loc[i, ["status", "resolved_utc"]] = ["解決" if noticed else "解決 (1回だけの NG・知らせる前に直った)", f"{now:%Y-%m-%d %H:%M}"]
+            if noticed:
+                fixed.append(r["check"])
     if not NOTIFY_ISSUES:      # 台帳 (journal/issues.csv) には残すが、Discord には送らない
         new, nag, fixed = [], [], []
     if new:

@@ -101,6 +101,7 @@ def run(dry=False) -> list[dict]:
     if rows and not dry:
         os.makedirs(os.path.dirname(LOG), exist_ok=True)
         _jlog.append(LOG, pd.DataFrame(rows))
+    __import__("fxpred.heartbeat", fromlist=["beat"]).beat("ユーロの見張り")
     return rows
 
 

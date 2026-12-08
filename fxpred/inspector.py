@@ -250,11 +250,18 @@ def c_news_fresh(h):
 
 from .hunt import c_record_loss, c_reconcile, c_watch_canary, c_ai_review, c_all_records, c_workflows, c_checks_ran, c_quick_paths, c_code_scan, c_sources, c_sources_deep, c_quiet, c_event_paths, c_org2_isolation   # 項目に頼らない問題探し (K011)
 
+def c_heartbeat(h):
+    """部品の生存確認 (2026-12-08): 決まった時間より長く『動いた印』が無い部品。黙って止まった部品をすぐ見つける (fxpred/heartbeat.py)"""
+    from . import heartbeat
+    st = heartbeat.stale()
+    return not st, (" / ".join(st) if st else f"{len(heartbeat.EXPECT)}個の部品が動いている")
+
+
 LIGHT = {"指標のレポートの通し試験": c_event_paths, "黙った失敗": c_quiet, "外からの取得先の全部": c_sources, "5分監視の通知の通し試験": c_quick_paths, "コードの書き間違い": c_code_scan, "全部の記録の増え方": c_all_records, "全部の定期の仕事": c_workflows, "点検そのものが動いているか": c_checks_ran,
          "AI の全体の見直し (問題探し)": c_ai_review, "記録の消え方": c_record_loss, "合図・見張り・決済の突き合わせ": c_reconcile, "見張りの通し試験": c_watch_canary, "組織2以降の切り離し": c_org2_isolation,
          "作戦の部品が動くか": c_live_parts, "速報は新しい出来事か": c_news_fresh, "合図と作戦の条件": c_signal_rules, "損切り・利確の向き": c_signal_geometry, "見張り中の取引": c_positions, "利用者の取引の見張り": c_user_watch,
          "記録の新しさ": c_freshness, "影の運用の記録": c_shadow_alive, "通知している作戦の根拠": c_live_strength,
-         "記録ファイルの形": c_csv_shape, "部品の役割": c_roles, "ニュースの読み取り": c_news}
+         "部品の生存確認": c_heartbeat, "記録ファイルの形": c_csv_shape, "部品の役割": c_roles, "ニュースの読み取り": c_news}
 
 
 # ---------------------------------------------------------------- 毎晩だけ (GitHub のログ・AI)

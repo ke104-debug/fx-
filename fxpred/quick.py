@@ -199,6 +199,7 @@ def _news_only(dry=False):
     st = json.load(open(STATE)) if os.path.exists(STATE) else {}
     try:
         out = newswatch.check(st, px, int(time.time()))
+        __import__("fxpred.heartbeat", fromlist=["beat"]).beat("速報の見張り")
         for title, body, color in out:
             notify.send(title, body + "\n※週明けで1分足がまだ届かないため、値段は気配値", color=color)
         print(f"(1分足なし) 速報の見張りだけ: 通知 {len(out)}件・気配 {px:.3f}")
@@ -218,6 +219,9 @@ def run(dry=False):
     c, sd, moves, worst, shock = check(bars)
     from . import positions
     exits = positions.check(bars, save_state=not dry)
+    if not dry:
+        __import__("fxpred.heartbeat", fromlist=["beat"]).beat("保有中の見張り")
+        __import__("fxpred.heartbeat", fromlist=["beat"]).beat("5分監視")
     if positions.RESTORED:      # M023: 見張りから消えていた利用者の取引を戻した → すぐ知らせる (点検部隊の台帳にも残る)
         exits = list(exits) + [("🚨 見張りから消えていた取引を戻しました",
                                 "あなたが登録した取引 (" + ", ".join(positions.RESTORED) + ") が見張りの一覧から消えていました。今から見張りを続けます。"
@@ -317,8 +321,10 @@ def run(dry=False):
         from . import newswatch
         if not dry:
             out += newswatch.check(st, c, now)
+            __import__("fxpred.heartbeat", fromlist=["beat"]).beat("速報の見張り")
     except Exception as e:
         print("速報の見張りのエラー:", e)
+        __import__("fxpred.heartbeat", fromlist=["beat"]).beat("速報の見張り", False, f"{type(e).__name__} {e}")
     try:   # Discord でボスAIと話す (利用者のコメントにボスAIが返信)
         from .org import discord_chat
         discord_chat.check(st, dry=dry)

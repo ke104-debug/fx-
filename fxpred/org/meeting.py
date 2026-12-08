@@ -440,12 +440,14 @@ def log(h: pd.DataFrame) -> dict:
         _jlog.append(LOG, pd.DataFrame([row]))
     else:
         pd.DataFrame([row]).to_csv(LOG, index=False)
+    __import__("fxpred.heartbeat", fromlist=["beat"]).beat("方向の会議")
     if _now.minute < 30 and not _mode.paused("買い派売り派の議論"):     # 裏の検証 (2026-12-07): 毎時1回、記録だけ
         try:
             from . import debate
             debate.run(res, row["price"], _now)
         except Exception as e:
             print("買い派と売り派の議論 (裏の検証) のエラー:", e)
+            __import__("fxpred.heartbeat", fromlist=["beat"]).beat("買い派と売り派の議論", False, f"{type(e).__name__} {e}")
     return res
 
 

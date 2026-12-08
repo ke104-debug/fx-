@@ -601,6 +601,7 @@ def run(dry=False):
                 print(f"(ユーロの影の運用) {_x['rule']} {_x['side']} {_x['price']}")
         except Exception as e:
             print("ユーロの見張りのエラー:", e)
+            __import__("fxpred.heartbeat", fromlist=["beat"]).beat("ユーロの見張り", False, f"{type(e).__name__} {e}")
         try:   # 30〜90分後に重要指標があれば、予想と紙の上で試す作戦を1回だけ知らせる
             from . import eventsim
             fc = eventsim.forecast(h, res)
