@@ -221,3 +221,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-08 00:43,2026-12-08 00:35,経常収支10月は1.9兆円の黒字、4カ月連続黒字も貿易赤字で収支縮小＝財務省,1,0,10月経常収支は1.9兆円黒字、4カ月連続だが貿易赤字で縮小,160.283,Groq,速報,今日,10月経常収支発表,False,,Reuters
 2026-12-08 00:48,2026-12-08 00:34,銀行・信金の貸出、11月は5.1％増 利上げ進展も高い伸び維持＝日銀｜Infoseekニュース,1,0,11月の銀行・信金貸出が5.1%増、利上げ進展を示す,160.309,Groq,速報,今日,日銀貸出増加,False,,Infoseek
 2026-12-08 00:48,2026-12-08 00:47,"Trump: if Fed hikes rates, I would respond unhappily",2,-1,トランプ氏、Fed利上げに不満表明,160.309,Groq,速報,今日,トランプFed発言,False,,FinancialJuice
+2026-12-08 01:25,2026-12-08 01:24,Japan finance minister Katayama: Many past instances of full use of surplus in foreign exchange special account,3,0,片山財務相が外為特例会計余剰金の活用を言及,160.397,Groq,速報,今日,片山財務相・外為特例会計余剰金活用発言,True,○出来事の速報・日本政府・財務省・その他 (finance minister Katayam) / ○出来事の速報・日本政府・財務省・その他 (finance ,FinancialJuice
