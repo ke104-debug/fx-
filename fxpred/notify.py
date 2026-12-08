@@ -26,6 +26,32 @@ def ops_url() -> str | None:
     return os.getenv("DISCORD_WEBHOOK_URL_OPS") or None
 
 
+def _post(req, tries: int = 3) -> None:
+    """Discord への送信。混雑 (429) ・Discord 側の失敗 (5xx)・つながらない時は少し待って最大3回 (2026-12-08 組織の問題⑨: 1回の失敗で合図が消えていた)。
+    時間切れ (届いたか不明) は二重に送らないよう繰り返さない"""
+    import socket
+    import time as _t
+    import urllib.error
+    for i in range(tries):
+        try:
+            urllib.request.urlopen(req, timeout=15).read()
+            return
+        except urllib.error.HTTPError as e:
+            if i + 1 >= tries or not (e.code == 429 or e.code >= 500):
+                raise
+            try:
+                wait = float(e.headers.get("Retry-After") or 0)
+            except ValueError:
+                wait = 0
+            print(f"[notify] Discord {e.code} → {max(wait, 2 * (i + 1)):.0f}秒後に送り直す")
+            _t.sleep(min(max(wait, 2 * (i + 1)), 30))
+        except urllib.error.URLError as e:
+            if i + 1 >= tries or isinstance(e.reason, socket.timeout):
+                raise
+            print(f"[notify] Discord につながらない ({type(e.reason).__name__}) → 送り直す")
+            _t.sleep(3 * (i + 1))
+
+
 def send(title: str, description: str, color: int = 3447003, fields: list | None = None, ops: bool | None = None) -> None:
     if ops is None:
         ops = is_ops(title)
@@ -43,7 +69,7 @@ def send(title: str, description: str, color: int = 3447003, fields: list | None
         embed["fields"] = fields[:25]
     req = urllib.request.Request(url, data=json.dumps({"embeds": [embed]}).encode(),
                                  headers={"Content-Type": "application/json", "User-Agent": "fxpred"})
-    urllib.request.urlopen(req, timeout=15).read()
+    _post(req)
     try:   # 送った通知の記録 (点検部隊の問題探し: あるはずの通知が無い・同じ通知の繰り返しを探す)
         import os as _os, time as _tm
         p = _os.path.join(_os.path.dirname(__file__), "..", "journal", "notify_log.csv")

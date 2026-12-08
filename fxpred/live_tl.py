@@ -25,7 +25,17 @@ def _bars15() -> pd.DataFrame | None:
         x = x[["Open", "High", "Low", "Close"]].dropna()
         return x[x.index + pd.Timedelta(minutes=15) <= pd.Timestamp.now(tz="UTC")]     # 確定した足だけ
     except Exception as e:
-        print("15分足を取れませんでした:", e)
+        print("15分足を取れませんでした (yfinance):", e)
+    try:   # 代わり: チャート API を直接 (query1 → query2)。2026-12-08 組織の問題⑨
+        from .quick import chart
+        r = chart("15m", "60d")
+        q = r["indicators"]["quote"][0]
+        x = pd.DataFrame({"Open": q["open"], "High": q["high"], "Low": q["low"], "Close": q["close"]},
+                         index=pd.to_datetime(r["timestamp"], unit="s", utc=True)).dropna()
+        print("15分足は代わりの取り方で取得")
+        return x[x.index + pd.Timedelta(minutes=15) <= pd.Timestamp.now(tz="UTC")]
+    except Exception as e:
+        print("15分足を取れませんでした (代わりも失敗):", e)
         return None
 
 

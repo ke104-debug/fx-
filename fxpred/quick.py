@@ -16,10 +16,22 @@ STATE = os.getenv("FX_QUICK_STATE", "state/quick.json")
 LEVELS = os.getenv("FX_LEVELS", "state/levels.json")
 
 
+def chart(interval="1m", rng="5d", sym="USDJPY=X"):
+    """Yahoo のチャート API を直接読む。query1 が失敗したら query2 (別の窓口) で取り直す (2026-12-08 組織の問題⑨: 値段の取得先が1か所だけ)"""
+    err = None
+    for host in ("query1", "query2"):
+        try:
+            url = f"https://{host}.finance.yahoo.com/v8/finance/chart/{sym}?interval={interval}&range={rng}"
+            d = json.load(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=20))
+            return d["chart"]["result"][0]
+        except Exception as e:
+            err = e
+            print(f"(値段の取得) {host} が失敗: {type(e).__name__}")
+    raise err
+
+
 def fetch_1m():
-    url = "https://query1.finance.yahoo.com/v8/finance/chart/USDJPY=X?interval=1m&range=5d"
-    d = json.load(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=20))
-    r = d["chart"]["result"][0]
+    r = chart("1m", "5d")
     q = r["indicators"]["quote"][0]
     bars = [(t, o, h, l, c) for t, o, h, l, c in zip(r["timestamp"], q["open"], q["high"], q["low"], q["close"])
             if None not in (o, h, l, c)]
