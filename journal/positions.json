@@ -9,7 +9,7 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1796739209,
+  "checked": 1796739511,
   "alerts": [
    "shock"
   ]
@@ -27,10 +27,29 @@
   "risk0": 0.0434,
   "mode": "trail",
   "atr": 0.0434,
-  "best": 160.691,
+  "best": 160.7030029296875,
   "risk": 0.04335566929407264,
   "silent": true,
   "midnight": true,
-  "midnight_h": 1
+  "midnight_h": 1,
+  "checked": 1796739511
+ },
+ {
+  "id": "MC-1796739512",
+  "side": 1,
+  "entry": 160.684,
+  "stop": 160.64,
+  "target": 210.684,
+  "key": "MC",
+  "opened": 1796739512,
+  "expire": 1796742000,
+  "half_sent": false,
+  "risk0": 0.0441,
+  "mode": "trail",
+  "atr": 0.0621,
+  "best": 160.684,
+  "risk": 0.044081551688066156,
+  "midnight": true,
+  "midnight_h": 0
  }
 ]
