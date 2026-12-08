@@ -217,3 +217,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-07 23:52,2026-12-07 23:50,Japan November outstanding bank loans rise 5.1% year on year: BOJ,1,1,11月の銀行貸出が前年同月比5.1%増,160.323,Groq,速報,今日,銀行貸出増加,False,,FinancialJuice
 2026-12-07 23:52,2026-12-07 23:50,Japan Oct unadjusted current account surplus 1.9 trillion yen: MOF (poll +2.77 trillion yen),1,1,10月の経常収支黒字1.9兆円、予想下回る,160.323,Groq,速報,今日,経常収支,False,,FinancialJuice
 2026-12-07 23:52,2026-12-07 23:50,"Japanese Current Account NSA Yen Actual 1903.4B (Forecast 2762.7B, Previous 2,372.3B)",1,1,経常収支実績1903.4億円、予想下回る,160.323,Groq,速報,今日,経常収支,False,,FinancialJuice
+2026-12-08 00:12,2026-12-08 00:05,雇用統計の予想外の悪化が市場を揺さぶる：金は2週間で約1割急騰、ドルの段階的ピークアウト観測が台頭,2,-1,米雇用統計が予想外に悪化、ドル下落。,160.244,Groq,速報,今日,米雇用統計悪化,False,,BigGo ファイナンス
