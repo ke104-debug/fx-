@@ -11,8 +11,8 @@ KEY = "TL"
 # 2つの組織 (利用者の構想 2026-11-29: 少し違う組織をもう一つ用意し、両方からチャンスを通知して成果を競わせる)。
 # 違いは流れの長さだけ (どちらも23年で作る・確かめる両方プラス)。同じ合図でも組織ごとに別々に通知する (利用者の指示)
 # 15分以内に入れない時の指値 (2026-12-08 検証。深さATR・有効時間・23年の成績。成行が遅れるほど下がる: 組織A 15分遅れ +0.115R・1時間遅れ -0.009R)
-LIMIT_ORDER = {"TL": (0.5, 4, "23年で平均 +0.14R (作る +0.17 / 確かめ +0.10・約定85%)。1時間遅れの成行 (-0.01R) より良い"),
-               "MC": (0.5, 8, "23年で平均 +0.08R (作る +0.08 / 確かめ +0.09・約定89%)。すぐ入るのと同じくらい")}
+LIMIT_ORDER = {"TL": (0.5, 4, "23年 +0.14R"),
+               "MC": (0.5, 8, "23年 +0.08R")}
 ORGS = {"TL": dict(name="組織A", big=3.0, mid=0.5), "TLB": dict(name="組織B", big=5.0, mid=1.0)}
 
 
@@ -87,8 +87,8 @@ def check(st: dict, now_epoch: int, price: float, dry=False) -> list[tuple[str, 
                 # 同じ時・同じ向き → 1通にまとめる (利用者の指示: 被った通知として通知)
                 side, idx = sent[a_key]
                 t, b, col = out[idx]
-                t = t.replace(f"【{ORGS[a_key]['name']}】", "【組織A・B 共通】", 1)
-                out[idx] = (t, b + f"\n━━━━━━━━━━\n🤝 {o['name']} (流れ {o['big']:g}日+{o['mid']:g}日) も同じ合図。2つの組織の判断が一致", col)
+                t = t.replace(fmt.org_label(a_key), "【組織1・A・B部 共通】", 1)   # 2026-12-08 名前の整理 (組織1・A部)
+                out[idx] = (t, b + f"\n━━━━━━━━━━\n🤝 {fmt.org_label(key).strip('【】')} (流れ {o['big']:g}日+{o['mid']:g}日) も同じ合図。2つの組織の判断が一致", col)
             elif msgs:
                 sent[key] = (int(ft.trendline_signal(d, big=o["big"], mid=o["mid"])[-1]), len(out))
                 out += msgs
@@ -111,7 +111,7 @@ def check(st: dict, now_epoch: int, price: float, dry=False) -> list[tuple[str, 
             if same or (c_sent and c_sent[0] == s):        # 同じ時・同じ向きの合図は1通にまとめる
                 idx = sent[same[0]][1] if same else c_sent[1]
                 t_, b_, col_ = out[idx]
-                out[idx] = (t_, b_ + f"\n━━━━━━━━━━\n🤝 組織C (MACD{'・4時間足の一目' if key == 'MC4' else ''}) も同じ向きの合図", col_)
+                out[idx] = (t_, b_ + f"\n━━━━━━━━━━\n🤝 組織1・C部 (MACD{'・4時間足の一目' if key == 'MC4' else ''}) も同じ向きの合図", col_)
                 continue
             msgs = _entry(key, dict(name="組織C", big=3.0, mid=0.5), d, now, price, active, dry, sig=ms[key], reason=macd_live.REASON[key])
             if msgs:
@@ -128,7 +128,7 @@ def check(st: dict, now_epoch: int, price: float, dry=False) -> list[tuple[str, 
             done = [i for i, (t_, b_, _) in enumerate(out) if ("買い" in t_ if s == 1 else "売り" in t_) and "流れの変化" not in t_]
             if done:                                 # 同じ時・同じ向きの合図は1通にまとめる
                 t_, b_, col_ = out[done[0]]
-                out[done[0]] = (t_, b_ + f"\n━━━━━━━━━━\n🤝 組織D (もみ合い放れ) も同じ向きの合図: {breakout_live.reason(r)}", col_)
+                out[done[0]] = (t_, b_ + f"\n━━━━━━━━━━\n🤝 組織1・D部 (もみ合い放れ) も同じ向きの合図: {breakout_live.reason(r)}", col_)
             else:
                 out += _entry("D1", dict(name="組織D", big=3.0, mid=0.5), d, now, price, active, dry, sig=r["D1"], reason=breakout_live.reason(r))
     except Exception as e:
@@ -244,7 +244,7 @@ def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, 
     lim = LIMIT_ORDER.get(key)
     if lim and not late_note:   # 15分以内に入れない時の指値 (2026-12-08 組織の問題②。23年・作る/確かめるの両方でプラス)
         lp = c - s * lim[0] * a
-        cautions = [f"⏰ 15分以内に入れない時: 指値 {lp:.3f} (有効{lim[1]}時間)・損切り {lp - (price - stop):.3f}。{lim[2]}"] + cautions
+        cautions = [f"⏰ 遅れる時は指値 {lp:.3f} (有効{lim[1]}時間)・損切り {lp - (price - stop):.3f} ({lim[2]})"] + cautions
     if late_note:
         cautions = [late_note] + cautions
     if holding:

@@ -104,8 +104,10 @@ def org_label(key: str | None) -> str:
     except Exception as _qe:
         __import__("fxpred.quiet", fromlist=["note"]).note("fmt:65", _qe)
         return ""
-    names = [v["name"] for v in o.values() if key in v["keys"]]
+    names = [v.get("label", v["name"]) for v in o.values() if key in v["keys"]]   # 2026-12-08: 組織1・A部 など
     if len(names) >= 2:
+        if all(n.startswith("組織1・") and n.endswith("部") for n in names):
+            return "【組織1・" + "・".join(n[4:-1] for n in names) + "部 共通】"
         return "【" + "・".join([names[0]] + [n.replace("組織", "") for n in names[1:]]) + " 共通】"
     return f"【{names[0]}】" if names else ""
 
