@@ -9,7 +9,7 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1796767190,
+  "checked": 1796767474,
   "alerts": [
    "shock"
   ]
@@ -31,7 +31,9 @@
   "risk": 0.3429999999999893,
   "tp1": 160.952,
   "tp1_why": "直近5日の高値 160.966 の少し手前",
-  "flow_sent": [],
-  "checked": 1796767190
+  "flow_sent": [
+   "break"
+  ],
+  "checked": 1796767474
  }
 ]
