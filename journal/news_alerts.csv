@@ -218,3 +218,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-07 23:52,2026-12-07 23:50,Japan Oct unadjusted current account surplus 1.9 trillion yen: MOF (poll +2.77 trillion yen),1,1,10月の経常収支黒字1.9兆円、予想下回る,160.323,Groq,速報,今日,経常収支,False,,FinancialJuice
 2026-12-07 23:52,2026-12-07 23:50,"Japanese Current Account NSA Yen Actual 1903.4B (Forecast 2762.7B, Previous 2,372.3B)",1,1,経常収支実績1903.4億円、予想下回る,160.323,Groq,速報,今日,経常収支,False,,FinancialJuice
 2026-12-08 00:12,2026-12-08 00:05,雇用統計の予想外の悪化が市場を揺さぶる：金は2週間で約1割急騰、ドルの段階的ピークアウト観測が台頭,2,-1,米雇用統計が予想外に悪化、ドル下落。,160.244,Groq,速報,今日,米雇用統計悪化,False,,BigGo ファイナンス
+2026-12-08 00:43,2026-12-08 00:35,経常収支10月は1.9兆円の黒字、4カ月連続黒字も貿易赤字で収支縮小＝財務省,1,0,10月経常収支は1.9兆円黒字、4カ月連続だが貿易赤字で縮小,160.283,Groq,速報,今日,10月経常収支発表,False,,Reuters
