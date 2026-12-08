@@ -1280,3 +1280,6 @@ time_utc,pt_day,job,model,outcome,code,tokens
 2026-12-08 19:31:17,2026-12-08,点検の補助,gemini-omni-1.2-flash,fail,429day,0
 2026-12-08 21:43:59,2026-12-08,ニュース速報,gemini-3.5-flash,fail,429day,0
 2026-12-08 21:44:08,2026-12-08,ニュース速報,gemini-3.6-flash,ok,,2015
+2026-12-08 21:49:57,2026-12-08,ニュース速報,gemini-3.5-flash,fail,429day,0
+2026-12-08 21:49:57,2026-12-08,ニュース速報,gemini-3.6-flash,fail,429day,0
+2026-12-08 21:50:25,2026-12-08,ニュース速報,gemini-flash-latest,ok,,950
