@@ -4943,3 +4943,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-08 03:35,AIの研究室,3,allam-2-7b,ok,6999
 2026-12-08 03:39,見出しの分類,3,allam-2-7b,ok,6999
 2026-12-08 03:44,見出しの分類,3,allam-2-7b,ok,6999
+2026-12-08 03:49,見出しの分類,3,openai/gpt-oss-20b,ok,999
