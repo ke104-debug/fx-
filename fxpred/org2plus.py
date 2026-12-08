@@ -35,7 +35,26 @@ def _org2(d: pd.DataFrame) -> np.ndarray:
     return np.where(bu, 1, np.where(bd, -1, 0))
 
 
-ORGS = {"組織2": dict(name="前日の高値・安値抜け (流れの方向)", signal=_org2, sl=2.0, tp=0.0, trail=4.0, be=1.0, hold=96)}
+_NU = {}
+N_START = pd.Timestamp("2026-12-08 10:00", tz="UTC")   # 組織2〜4 はこの時刻より後に入った取引だけ記録
+
+
+def _nu(d: pd.DataFrame, k: str) -> np.ndarray:
+    """組織2〜4 (数字の議論型・買い専門・売り専門。fxpred/org/numeric.py)。同じ足の表で1回だけ計算"""
+    from .org import numeric
+    if _NU.get("id") != (len(d), d.index[-1]):
+        _NU.clear(); _NU.update(id=(len(d), d.index[-1]), r=numeric.decide(d))
+    return _NU["r"][k].copy()
+
+
+# 2026-12-08 組織2〜4 (利用者『2の無料で数値の形いいね。2と3と4も一度動かしてみよう』)。記録の org 列は 組織2 (議論型) と重ならないよう N2〜N4
+# 23年 (作る ≤2015 / 確かめ 2016-、手数料込み・売りはスワップ 1日1.5pips): 組織2 平均 +0.028R (作る +0.001 / 確かめ +0.058)・1日2.2回、
+#  適当に入る場合 (同じ向き・同じ数) も -0.03〜+0.05R で差が無い。組織3 -0.075R・組織4 -0.089R (どちらも月1回程度)。優位性は確認できず、紙の上で確かめる
+ORGS = {"組織2": dict(name="前日の高値・安値抜け (流れの方向)", signal=_org2, sl=2.0, tp=0.0, trail=4.0, be=1.0, hold=96),
+        "N2": dict(name="組織2 数字の議論型", signal=lambda d: _nu(d, "O2"), sl=1.0, tp=0.0, trail=4.0, be=2.0, hold=96, swap=True, start=N_START),
+        "N3": dict(name="組織3 買い専門", signal=lambda d: _nu(d, "O3"), sl=1.0, tp=0.0, trail=4.0, be=2.0, hold=96, swap=True, start=N_START),
+        "N4": dict(name="組織4 売り専門", signal=lambda d: _nu(d, "O4"), sl=1.0, tp=0.0, trail=4.0, be=2.0, hold=96, swap=True, start=N_START)}
+SWAP_SELL = 1.5    # 売りが払うスワップ (pips/日)。買いの受け取りは0とみなす (控えめ)
 
 
 def run(now: pd.Timestamp | None = None) -> list[dict]:
@@ -62,19 +81,49 @@ def run(now: pd.Timestamp | None = None) -> list[dict]:
         last_exit = pd.Timestamp(mine.exit_utc.max(), tz="UTC") if len(mine) else None   # 1つずつ: 前の取引の決済より後に入ったものだけ
         for r, sd in zip(t.itertuples(), sides):
             key = (org, f"{r.time:%Y-%m-%d %H:%M}")
-            if r.time < START or key in seen or r.exit_time > d.index[-1]:   # 記録済み、またはまだ決済していない
+            if r.time < o.get("start", START) or key in seen or r.exit_time > d.index[-1]:   # 記録済み、またはまだ決済していない
                 continue
             if last_exit is not None and r.time < last_exit:   # 窓がずれて計算し直した時の、前の取引と重なるもの
                 continue
             last_exit = r.exit_time
+            R = float(r.R)
+            if o.get("swap") and int(sd) == -1 and r.risk_pips > 0:     # スワップ込み (利用者の指示: 仮想損益はスプレッド・スワップ込み)
+                R -= SWAP_SELL * (r.exit_time - r.time).total_seconds() / 86400 / float(r.risk_pips)
             new.append({"org": org, "name": o["name"], "time_utc": key[1], "side": int(sd), "exit_utc": f"{r.exit_time:%Y-%m-%d %H:%M}",
-                        "R": round(float(r.R), 3), "risk_pips": round(float(r.risk_pips), 1), "price": round(float(r.price), 3),
+                        "R": round(R, 3), "risk_pips": round(float(r.risk_pips), 1), "price": round(float(r.price), 3),
                         "recorded_utc": f"{now:%Y-%m-%d %H:%M}"})
+    try:
+        debate_log(d, now)
+    except Exception as e:
+        print("(組織2〜4) 議論の記録のエラー:", e)
     if new:
         pd.concat([old, pd.DataFrame(new)], ignore_index=True)[COLS].to_csv(LOG, index=False)
     print(f"(組織2以降) 新しく記録 {len(new)}件")
     __import__("fxpred.heartbeat", fromlist=["beat"]).beat("組織2以降")
     return new
+
+
+DLOG = os.path.join(ROOT, "journal", "org234_debate.csv")
+
+
+def debate_log(d: pd.DataFrame, now: pd.Timestamp) -> None:
+    """組織2〜4 の最後の確定足の議論 (すべての派の主張)。足ごとに1行。合図があった足と、対立 (組織3と4) は必ず残す。
+    何も起きない足は 日本時間10〜25時の1時間に1行だけ (記録が大きくなりすぎないよう)"""
+    from .org import numeric
+    _nu(d, "O2")
+    r = _NU["r"]
+    t = d.index[-1]
+    s2, s3, s4, cf = int(r["O2"][-1]), int(r["O3"][-1]), int(r["O4"][-1]), bool(r["conflict"][-1])
+    if not (s2 or s3 or s4 or cf) and t.minute != 0:
+        return
+    old = pd.read_csv(DLOG, dtype=str) if os.path.exists(DLOG) else None
+    if old is not None and (old.bar_utc == f"{t:%Y-%m-%d %H:%M}").any():
+        return
+    x = numeric.debate_text(d, r)
+    row = {"bar_utc": f"{t:%Y-%m-%d %H:%M}", "price": round(float(d.Close.iat[-1]), 3), "org2": s2, "org3": s3, "org4": s4,
+           "conflict": "対立中・見送り" if cf else "", "buy_n": int(r["buy"][-1]), "sell_n": int(r["sell"][-1]),
+           "hold_buy": int(r["hb"][-1]), "hold_sell": int(r["hs"][-1]), **x}
+    pd.DataFrame([row]).to_csv(DLOG, mode="a", header=old is None, index=False)
 
 
 def score() -> pd.DataFrame:

@@ -70,6 +70,16 @@ def report() -> list[str]:
         a, b = f[f.both], f[~f.both]
         L.append(f"組み合わせ: 他の部署と同じ向きが重なった時 {len(a)}回 {a.R.mean() if len(a) else float('nan'):+.2f}R・単独 {len(b)}回 "
                  f"{b.R.mean() if len(b) else float('nan'):+.2f}R (回数が{MIN_JUDGE}回に届くまで参考)")
+    try:   # 組織2〜4・研究室の作戦 (記録だけ。fxpred/org2plus.py)
+        from .. import org2plus
+        sc = org2plus.score()
+        for r in sc.itertuples():
+            n = int(r.回数)
+            rest = f"判断まで あと{MIN_JUDGE - n}回" if n < MIN_JUDGE else (f"相談まで あと{MIN_SWAP - n}回" if n < MIN_SWAP else "判断できる回数")
+            label = "研究室の作戦 (旧組織2)" if r.org == "組織2" else r.name
+            L.append(f"{label} (記録だけ): {n}回 合計 {r.合計R:+.2f}R・平均 {r.平均R:+.2f}R・{rest}")
+    except Exception as e:
+        L.append(f"組織2〜4: 成績を作れず ({str(e)[:40]})")
     L += goal_gap()
     return L
 
