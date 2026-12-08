@@ -247,3 +247,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-08 16:48,2026-12-08 16:42,Bessent Warns Iran of 'Devastating Response' If Tehran Attacks,3,-2,米財務長官がイランへの攻撃を警告、即時の報復を示唆,160.674,Groq,速報,今日,Bessentイラン警告,False,,Bloomberg
 2026-12-08 18:01,2026-12-08 18:00,Treasury WI 10y yield 4.986% before the $39 billion auction,1,1,10年国債利回りが4.986%で、39億ドルオークション前の水準,160.725,Groq,速報,今日,10年利回り発表,False,,FinancialJuice
 2026-12-08 22:35,2026-12-08 22:25,米FOMCが2026年最後の会合、4会合連続利下げへ 市場は4.00％を織り込み,2,-2,2026年最後のFOMCで4回連続利下げが決定、金利4.00%織り込み,160.655,Groq,速報,今日,FOMC利下げ決定,False,,BigGo ファイナンス
+2026-12-08 22:51,2026-12-08 22:22,米財務長官「イラン経済の崩壊加速」、原油輸送網に追加制裁,3,1,米財務長官がイラン経済崩壊加速と原油輸送網への追加制裁を発表,160.706,Groq,速報,今日,Bessentイラン制裁追加,False,,Reuters
