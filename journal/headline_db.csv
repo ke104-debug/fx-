@@ -1067,3 +1067,13 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-08 05:35,Gold subdued as markets await Fed decision,Fed Powell OR FOMC OR Treasury yields surge,速報,今日,FRB,市場がFRB決定を待ち金価格横ばい,1,0,ドル
 2026-12-08 05:58,FRBの12月利上げは織り込み済み。真の試金石となるのは2027年の見通し,FRB OR パウエル OR FOMC OR 米利下げ,解説,今日,FRB,12月利上げ織り込み、2027年見通し,3,0,ドル
 2026-12-08 06:05,Australian Bond Yields Signal Growing Bets on 2027 RBA Rate Cuts,速い入手先,解説,今日,海外,豪債利回り、2027年RBA利下げ観測,1,0,他
+2026-12-08 06:17,外為サマリー：１６０円６０銭台で推移、ＦＯＭＣ待ちで様子見,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,市場,160円台で推移、FOMC待ち,2,0,円
+2026-12-08 06:12,"IndiGo, Asian Paints, Indian Oil, HPCL shares surge: Oil-sensitive stocks gain on 4.6% pullback in crude oil prices",Fed Powell OR FOMC OR Treasury yields surge,速報,今日,企業,原油下落でインド株上昇,0,0,他
+2026-12-08 06:26,BoJ Interest Rate Probabilities,速い入手先,解説,今日,日銀,日銀利上げ確率,2,0,円
+2026-12-08 06:25,Fed Interest Rate Probabilities,速い入手先,解説,今日,FRB,FRB利上げ確率,2,0,ドル
+2026-12-08 06:28,British Pound edges up against Japanese Yen in a broadly sideways trend,Bank of Japan OR Ueda OR yen intervention,速報,今日,市場,ポンド円小幅上昇,1,-1,円
+2026-12-08 06:40,COMEX銀価格は、FRB会合を前に1オンスあたり46ドルを下回った。,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,市場,FRB前銀価格下落,1,0,ドル
+2026-12-08 06:25,【これからの見通し】 ＦＯＭＣ前で様子見ムード、米１０年債入札と半導体株を注視,FRB OR パウエル OR FOMC OR 米利下げ,解説,今日,市場,FOMC前様子見ムード,2,0,両方
+2026-12-08 06:40,"Japan may intervene alone if yen sinks well beyond 160, ex-BOJ's Shirai says",Bank of Japan OR Ueda OR yen intervention,解説,今日,日銀,160円超で介入の可能性,3,-2,円
+2026-12-08 06:00,"Sensex, Nifty rise for third straight day on firm Asian market cues, lower crude oil prices",Fed Powell OR FOMC OR Treasury yields surge,速報,今日,市場,アジア市場好調でインド株上昇,0,0,他
+2026-12-08 06:46,"Indian rupee draws support from lower oil, softer dollar; traders track inflows",Fed Powell OR FOMC OR Treasury yields surge,速報,今日,市場,原油下落でルピー支え,0,0,他
