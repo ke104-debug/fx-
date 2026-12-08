@@ -233,3 +233,6 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-08 11:19,2026-12-08 11:16,"Fed FOMC Meeting Kicks Off as AI and Chip Stocks Rebound, SK Hynix Jumps Over 4%",1,0,FOMC会合が開始,160.55,Groq,速報,今日,FOMC開始,False,,TradingKey
 2026-12-08 14:29,2026-12-08 14:25,米国の第3四半期生産性は4.9%上昇、労働コストは低下―FRBは追加利上げを検討,1,2,第3四半期生産性4.9%上昇、FRB追加利上げ検討,160.612,Groq,速報,今日,米国第3四半期生産性,False,,BigGo ファイナンス
 2026-12-08 14:29,2026-12-08 14:26,US Treasury Secretary Scott Bessent holds news conference on Iran war - WATCH LIVE,3,0,米国財務長官がイラン戦争について発表,160.612,Groq,速報,今日,Scott Bessent Iran war conference,True,○出来事の速報・米政権・米財務省・戦争・緊張の高まり (US Treasury Secretary Be),FinancialJuice
+2026-12-08 14:44,2026-12-08 14:43,US Treasury Secretary Bessent: Much of the next Iran phase will be beyond public view.,2,-1,次のイラン段階は公にされないと発言,160.655,Groq,速報,今日,Bessents Iran発言,False,,FinancialJuice
+2026-12-08 14:44,2026-12-08 14:42,US Treasury Secretary Bessent: Iran has no oil on the water.,2,-1,イランは水上に油がないと指摘,160.655,Groq,速報,今日,Bessents Iran発言,False,,FinancialJuice
+2026-12-08 14:44,2026-12-08 14:41,"US Treasury Secretary Bessent: Iran's revenues have ""collapsed"".",2,-1,イランの収入が崩壊したと報告,160.655,Groq,速報,今日,Bessents Iran発言,False,,FinancialJuice
