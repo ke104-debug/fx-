@@ -5245,3 +5245,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-08 12:50,点検の全体の見直し,2,openai/gpt-oss-120b,ok,999
 2026-12-08 12:50,点検の全体の見直し,2,qwen/qwen3.8-27b,ok,999
 2026-12-08 12:50,ニュースの読み取り,1,qwen/qwen3.8-27b,ok,998
+2026-12-08 12:51,点検の全体の見直し,2,-,fail,
