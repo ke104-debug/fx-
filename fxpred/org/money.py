@@ -121,6 +121,25 @@ def today_R(now=None) -> float | None:
     return v
 
 
+def open_risk_R() -> float:
+    """見張り中の通知した取引 (記録だけ・流れ買い TF・あなたの取引 U を除く) が、今の損切りに届いた時に失う大きさの合計 (R)。
+    損切りを建値より先へ上げた取引は 0。2026-12-08 組織の問題④: 今日の残り (-DAY_R R まで) を、決済済みだけでなく見張り中の損も引いて数える"""
+    try:
+        from .. import positions
+        uc = positions._user_closed()
+        tot = 0.0
+        for p in positions.load():
+            if p.get("silent") or p.get("key") in ("TF", "U") or p["id"] in uc:
+                continue
+            r0 = p.get("risk0") or p.get("risk") or abs(p["entry"] - p["stop"])
+            if r0 > 0:
+                tot += max(0.0, p["side"] * (p["entry"] - p["stop"])) / r0
+        return tot
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.money:open_risk_R", _qe)
+        return 0.0
+
+
 def day_stop(now=None) -> str | None:
     """1日の損失の上限 (2026-12-04 利用者の指示『一定以上の損失が出たら、その日は停止』)。日本時間の今日、送った合図の決済済みの結果が
     -DAY_R 以下なら、その日の新しいチャンス通知をすべて止める (作戦の例外なし)。20年: 組織A・B・C で -3R で止めても +0.41R/日 のまま"""
