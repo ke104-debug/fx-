@@ -314,3 +314,4 @@ time_utc,where,count,sample
 2026-12-08 19:41,org.gem:98,5,FileNotFoundError [Errno 2] No such file or directory: 'state/gemini_budget.js
 2026-12-08 19:41,org.groq:52,3,FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json
 2026-12-09 08:22,specialists:34,9,HTTPError HTTP Error 503: Service Unavailable
+2026-12-09 12:21,specialists:34,1,HTTPError HTTP Error 429: Too Many Requests
