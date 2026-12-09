@@ -9,34 +9,9 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1796829939,
+  "checked": 1796830012,
   "alerts": [
    "shock"
   ]
- },
- {
-  "id": "U-1796739730",
-  "side": 1,
-  "entry": 160.691,
-  "stop": 161.047,
-  "target": 160.952,
-  "key": "U",
-  "opened": 1796739730,
-  "expire": 1797344530,
-  "half_sent": false,
-  "risk0": 0.343,
-  "mode": "trail",
-  "atr": 0.1374,
-  "best": 161.3280029296875,
-  "risk": 0.3429999999999893,
-  "tp1": 160.952,
-  "tp1_why": "直近5日の高値 160.966 の少し手前",
-  "flow_sent": [
-   "break",
-   "decay",
-   "tp1"
-  ],
-  "checked": 1796829939,
-  "moved_t": 1796800500
  }
 ]
