@@ -1343,3 +1343,12 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-09 03:55,FOMCとエヌビディア警戒、安全資産の債券に買い ナスダック先物は下げ拡大,FRB OR パウエル OR FOMC OR 米利下げ,速報,不明,米政府,FOMC警戒で安全資産買い,3,1,ドル
 2026-12-09 04:03,〔上海外為〕人民元下落＝FRB決定控え慎重姿勢（9日）(時事通信),FRB OR パウエル OR FOMC OR 米利下げ,速報,数日前,FRB,人民元下落FRB慎重,2,0,他
 2026-12-09 03:59,日銀政策金利、来年「2％超」へ利上げ継続も 東大・渡辺努名誉教授が予測 | 黃信維（コウ・シンイ） | ニュース,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,予定,それ以前,日銀,日銀金利2%超予測,2,-2,円
+2026-12-09 04:21,【米ＦＯＭＣの焦点は２０２７年】追加利上げ観測、政策金利の到達水準と円相場・日本株の行方 - https://kabu,FRB OR パウエル OR FOMC OR 米利下げ,速報,不明,FRB,FOMCと円相場の行方,2,1,両方
+2026-12-09 04:15,トランプ大統領の側近、利下げ求めFRB理事にメール送付とCNBC報道 - Investing.com,FRB OR パウエル OR FOMC OR 米利下げ,解説,不明,FRB,トランプ側近がFRBへ利下げ要請メール,1,-1,ドル
+2026-12-09 04:33,China finance ministry issues extra 2-year treasury bonds tendered in Hong Kong with minimum acceptance price of RMB 100.23: statement,速い入手先,過去,不明,海外,中国財務省、香港で2年債入札,0,0,他
+2026-12-09 03:51,"As the yen fell to the 161 level, Japan’s Chief Cabinet Secretary expressed alarm: under a ""high sense of urgency,"" the next statement could signal ac",Bank of Japan OR Ueda OR yen intervention,速報,不明,日本政府,円が161円、官房長官が警戒表明,3,1,円
+2026-12-09 04:40,FRBの決定を前に米ドルは高値水準を維持,FRB OR パウエル OR FOMC OR 米利下げ,速報,不明,FRB,FRB決定前に米ドル高止まり,2,1,ドル
+2026-12-09 04:26,Global debt climbs to $372 trillion amid rising funding costs,Fed Powell OR FOMC OR Treasury yields surge,解説,不明,市場,世界債務総額上昇と資金コスト上昇,0,0,他
+2026-12-09 04:44,米国株見通し：下げ渋りか、FOMC後のインフレ指標を見極め(フィスコ),FRB OR パウエル OR FOMC OR 米利下げ,解説,不明,FRB,米株見通しとFOMC後インフレ指標,1,0,ドル
+2026-12-09 04:40,Dollar holds near high ahead of Fed decision,Bank of Japan OR Ueda OR yen intervention,速報,不明,FRB,ドル高止まり、FRB決定前,2,1,ドル
+2026-12-09 04:41,The U.S. Treasury failed to lower long-term bond yields through the Treasury Twist,Fed Powell OR FOMC OR Treasury yields surge,解説,不明,米政府,米財務省、長期金利低下に失敗,1,1,ドル
