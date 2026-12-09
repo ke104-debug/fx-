@@ -302,3 +302,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-09 19:05,2026-12-09 19:05,Fed median projection for longer-run GDP growth rises to 2.2%.,2,1,FRBの長期GDP成長率予測中央値が2.2%へ上昇,161.59,Gemini,速報,今日,FOMC経済見通し,False,,FinancialJuice
 2026-12-09 19:05,2026-12-09 19:04,Fed median projection for longer-run funds rate rises to 3.4%,2,1,FRBの長期政策金利予測中央値が3.4%へ上昇,161.59,Gemini,速報,今日,FOMC経済見通し,False,,FinancialJuice
 2026-12-09 19:05,2026-12-09 19:04,"Fed median projection shows rates at 4.1% in '28, 3.6% in '29",2,1,FRB金利予測中央値：28年4.1%、29年3.6%,161.59,Gemini,速報,今日,FOMC経済見通し,False,,FinancialJuice
+2026-12-09 19:25,2026-12-09 19:00,"Fed Raises Rates, Projects Two Additional Hikes in 2027",3,2,利上げ実施と2027年に追加利上げ2回見通し,161.617,Groq,速報,今日,Fed利上げ2027見通し,True,○出来事の速報・FRB・引き締め・利上げの方向 (「Fed Raises Rates」で利上げ決定) / ○出来事の速報・FRB・引き締め・利上げの方向 (Ra,Bloomberg
