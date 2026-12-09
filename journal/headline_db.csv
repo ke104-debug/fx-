@@ -1627,3 +1627,27 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-09 19:48,【ウォーシュFRB議長】「ホワイトハウスからのメールのうち1通は受け取っていない」(フィスコ),FRB OR パウエル OR FOMC OR 米利下げ,コラム,不明,FRB,ホワイトハウスメール未受領,0,0,他
 2026-12-09 19:47,【ウォーシュFRB議長】「大統領とは定期的に協議している」(フィスコ),FRB OR パウエル OR FOMC OR 米利下げ,コラム,不明,FRB,大統領と定期協議,0,0,他
 2026-12-09 19:47,【ウォーシュFRB議長】「大統領との意見交換を歓迎」(フィスコ),FRB OR パウエル OR FOMC OR 米利下げ,コラム,不明,FRB,大統領意見交換歓迎,0,0,他
+2026-12-09 19:43,【ウォーシュFRB議長】「他の中央銀行も同様の判断を下している」(フィスコ),FRB OR パウエル OR FOMC OR 米利下げ,解説,不明,FRB,他行央行も同様判断,1,0,両方
+2026-12-09 19:59,Fed Chair Warsh: Housing market is strained,速い入手先,解説,不明,FRB,住宅市場の逼迫,1,-1,両方
+2026-12-09 19:59,Fed's Chair Warsh: US economic growth is on a very strong trajectory now,速い入手先,解説,不明,FRB,米経済成長が強い,2,1,両方
+2026-12-09 19:58,Fed Chair Warsh: Inflation doesn't look as good and that's what we're focused on,速い入手先,解説,不明,FRB,インフレが懸念材料,2,1,両方
+2026-12-09 19:57,Fed Chair Warsh: There is a positive supply shock affecting the US economy,速い入手先,解説,不明,FRB,米国への正の供給ショック,1,-1,両方
+2026-12-09 19:57,"Fed Chair Warsh: Productivity has been moving up, expect that trend to continue",速い入手先,解説,不明,FRB,生産性上昇が続く見通し,2,1,両方
+2026-12-09 19:56,Fed Chair Warsh: Inflation is from a mix of shocks and past policy decisions,速い入手先,解説,不明,FRB,インフレは複数要因と過去政策,1,0,両方
+2026-12-09 19:56,Fed's Chair Warsh: Don't think inflation has gotten worse since I arrived,速い入手先,解説,不明,FRB,インフレは悪化せず,1,0,両方
+2026-12-09 19:04,Fed Delivers Widely Expected Interest-Rate Increase at Last Meeting of 2026,Fed Powell OR FOMC OR Treasury yields surge,速報,不明,FRB,予想通りの利上げ実施,3,2,両方
+2026-12-09 20:01,Fed Chair Warsh: See pretty tight conditions for a subset of data centers,速い入手先,解説,不明,FRB,データセンターの需給逼迫,0,0,両方
+2026-12-09 19:58,Fed Chair Warsh: Inflation doesn't look as good and that's what we're focused on,速い入手先,解説,不明,FRB,インフレが懸念材料,2,1,両方
+2026-12-09 19:08,NY外為：ドル・円本日高値更新、FOMCでの利上げ観測控え｜FX・為替ニュース,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,不明,市場,ドル円本日高値更新、利上げ観測控え,2,1,両方
+2026-12-09 19:05,日銀1.5％に利上げへ 政府に伝達、今月会合 物価抑制、37年ぶり年3回：ニュース,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,今日,日銀,日銀1.5%利上げへ政府伝達,3,2,円
+2026-12-09 20:00,米FRB、2会合ぶり利上げ＝来年は2回上げ想定―インフレ抑制に全力(時事通信),FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,FRB利上げ、来年2回想定,3,2,ドル
+2026-12-09 19:54,米ＦＯＭＣ声明全文(ロイター),FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,米FOMC声明全文公開,3,0,ドル
+2026-12-09 20:05,Fed Chair Warsh: Jobless claims are the best indicator of the labor market,速い入手先,解説,今日,FRB,失業保険申請が労働市場指標,1,0,ドル
+2026-12-09 20:03,Fed's Chair Walsh: Impressed by the deliberation at the FOMC table,速い入手先,解説,今日,FRB,FOMC審議プロセスに感銘,1,0,ドル
+2026-12-09 20:03,Fed Chair Warsh: We just had a good family fight,速い入手先,解説,今日,FRB,FOMCで良い議論があった,1,0,ドル
+2026-12-09 19:59,Fed Chair Warsh Says Inflation Is Too High,速い入手先,速報,今日,FRB,インフレ率は高すぎると発言,3,2,ドル
+2026-12-09 20:05,情報BOX：ウォーシュ米ＦＲＢ議長の会見要旨,FRB OR パウエル OR FOMC OR 米利下げ,解説,今日,FRB,ウォーシュ議長会見要旨,2,0,ドル
+2026-12-09 20:05,情報ＢＯＸ：ウォーシュ米ＦＲＢ議長の会見要旨(ロイター),FRB OR パウエル OR FOMC OR 米利下げ,解説,今日,FRB,ウォーシュ議長会見要旨,2,0,ドル
+2026-12-09 19:53,【速報】「インフレ率は高すぎる」とFRB議長,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,FRB議長、インフレ率高すぎ,3,2,ドル
+2026-12-09 20:09,Fed Chair Warsh ends news conference,速い入手先,速報,今日,FRB,ウォーシュ議長会見終了,1,0,ドル
+2026-12-09 20:09,Fed's Chair Warsh: Likely to have a series of public conferences on task forces,速い入手先,予定,今日,FRB,タスクフォース公開会議予定,1,0,ドル
