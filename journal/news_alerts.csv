@@ -282,3 +282,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-09 11:49,2026-12-09 11:46,Trump Demands Fed Governors Cut Rates in Reported Email,2,-1,トランプ氏がFRBに利下げを要請したメールが報道された,161.267,Groq,速報,今日,トランプ利下げ要求メール,False,,Bloomberg
 2026-12-09 12:46,2026-12-09 12:19,Stocks Fall Ahead of Fed Decision as Trump Demands Rate Cut,3,-2,トランプ氏がFRBに利下げを要求、株安が続く,161.242,Groq,速報,今日,トランプFRB利下げ要求,False,,Bloomberg
 2026-12-09 13:01,2026-12-09 12:36,Trump Reportedly Demands Rate Cut Ahead of Fed Decision,3,-2,トランプ氏がFRBに利下げを求める旨の報道,161.164,Groq,速報,今日,トランプFRB利下げ要求,False,,Bloomberg
+2026-12-09 13:40,2026-12-09 13:33,ダウ先物、ナスダック１００も下落 午後にＦＯＭＣ結果＝米国株,2,1,FOMC結果で米株下落、ドル円上昇期待,161.214,Groq,速報,今日,FOMC結果,False,,株探
