@@ -201,9 +201,22 @@ def p_groq_gemini():
 
 # 取得先の一覧。keys = コードに出てくる取得先 (ホスト名・Yahoo の銘柄・FRED の系列)。
 # probe が None のものは、理由 (どの点検が見ているか) を why に書く
+def p_twelve():
+    """Twelve Data (2つ目の値段の取得先。2026-12-10 利用者が登録)。鍵が無ければ利用者の設定待ち。1回の確かめで1回分を使う (1日800回まで)"""
+    if os.getenv("GITHUB_ACTIONS") and not os.getenv("TWELVEDATA_API_KEY"):
+        return None, "Twelve Data の鍵 (TWELVEDATA_API_KEY) が GitHub に未登録 → Yahoo が止まった時の代わりが無い"
+    from . import twelve
+    x = twelve.bars15(5)
+    if x is None or x.empty:
+        return False, "Twelve Data から15分足を取れない"
+    age = (pd.Timestamp.now(tz="UTC") - x.index[-1]).total_seconds() / 3600
+    return True, f"Twelve Data の15分足 最新は {age:.1f}時間前"
+
+
 SOURCES = [
     dict(name="Yahoo ドル円 (1分足・15分足・1時間足)", keys=["query1.finance.yahoo.com", "USDJPY=X", "JPY=X"], probe=p_yahoo_usdjpy, light=True),
     dict(name="Yahoo 他の市場", keys=["^GSPC", "^N225", "^VIX", "GC=F", "CL=F", "DX-Y.NYB", "^TNX"], probe=p_yahoo_markets, light=False),
+    dict(name="Twelve Data ドル円 (予備の15分足)", keys=["api.twelvedata.com"], probe=p_twelve, light=False),
     dict(name="Yahoo ユーロドル・ユーロ円", keys=["EURUSD=X", "EURJPY=X"], probe=p_yahoo_eur, light=True),
     dict(name="FRED (米国の金利)", keys=["fred.stlouisfed.org", "DGS2", "DGS10", "DFF", "IRLTLT01JPM156N"], probe=p_fred, light=False),
     dict(name="財務省 (日本の国債金利)", keys=["www.mof.go.jp"], probe=p_mof, light=False),

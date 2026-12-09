@@ -76,6 +76,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}   # 点検部隊が Discord のボットの鍵の有無を確かめる (値は読まない)
+          TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
           GH_TOKEN: ${{ github.token }}
           FX_STATUS_NOW: ${{ inputs.status && '1' || '' }}
