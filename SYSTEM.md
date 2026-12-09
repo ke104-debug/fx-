@@ -162,7 +162,7 @@ Claude のセッション内の進み具合の通知は `discord-notify` コマ�
 - 通知の題は【組織1・A部】〜【組織1・F部】(config/orgs.json の label)。中の記録・設定の name (組織A など) は互換のため残す。組織2〜4 は新しい組織 (議論型・買い専門・売り専門) のために空けておく
 
 ## 4.76 無料サービスへの依存 (2026-12-08)
-- 値段: Yahoo (query1 → query2・yfinance → 直接 API の順に取り直す)。別の会社の値段 (Twelve Data など) は無料でも登録が要るので未導入
+- 値段: Yahoo (query1 → query2・yfinance → 直接 API の順に取り直す)。2026-12-10 から、Yahoo が全部だめな時は Twelve Data (利用者が登録・無料 1日800回) に切り替える。どちらが検証のデータに近いかは reports/feed_compare*.md
 - Discord: 429・5xx は最大3回送り直す。GitHub の定期実行の遅れは中継の繰り返しと Cloudflare の時計役 (7章) で補う
 - 止まった時: 点検『取得先の試験』『部品の生存確認』が知らせる
 

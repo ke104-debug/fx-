@@ -10,14 +10,18 @@ import pandas as pd
 sys.path.insert(0, ".")
 from fxpred import explore as ex, flowtiming as ft, live_tl, m1data, macd_live  # noqa: E402
 
-y = live_tl._bars15()
+import os
+from fxpred import twelve
+SRC = os.getenv("FEED", "yahoo")
+y = twelve.bars15() if SRC == "twelve" else live_tl._bars15()
 if y is None or y.empty:
-    sys.exit("Yahoo の15分足を取れなかった")
+    sys.exit(f"{SRC} の15分足を取れなかった")
 m = m1data.load(years=[2025, 2026])
 d = m1data.resample(m, "15min")
 lo = max(d.index[0], y.index[0]) + pd.Timedelta(days=12)    # 流れ (最長5日+1日) の計算がそろうまでの助走を除く
 hi = min(d.index[-1], y.index[-1])
-out = ["# 検証データ (Dukascopy) と本番データ (Yahoo) のずれ", "", f"作成 {pd.Timestamp.now(tz='UTC'):%Y-%m-%d %H:%M} UTC。重なる期間 {lo:%Y-%m-%d %H:%M} 〜 {hi:%Y-%m-%d %H:%M} (UTC)", ""]
+NAME = {"yahoo": "Yahoo", "twelve": "Twelve Data"}[SRC]
+out = [f"# 検証データ (Dukascopy) と本番データ ({NAME}) のずれ", "", f"作成 {pd.Timestamp.now(tz='UTC'):%Y-%m-%d %H:%M} UTC。重なる期間 {lo:%Y-%m-%d %H:%M} 〜 {hi:%Y-%m-%d %H:%M} (UTC)", ""]
 if hi <= lo:
     out.append("重なる期間が無い (data-m1 の最新の取得を待つ)")
 else:
@@ -25,7 +29,7 @@ else:
     out.append(f"両方にある15分足 {len(j)}本 (Dukascopy {len(d.loc[lo:hi])}本・Yahoo {len(y.loc[lo:hi])}本)")
     for k in ("Open", "High", "Low", "Close"):
         x = (j[k + "_y"] - j[k + "_d"]) * 100
-        out.append(f"- {k}: 差 (Yahoo − Dukascopy) 平均 {x.mean():+.2f}pips・絶対値の中央 {x.abs().median():.2f}・95% {x.abs().quantile(.95):.2f}・最大 {x.abs().max():.1f}pips")
+        out.append(f"- {k}: 差 ({NAME} − Dukascopy) 平均 {x.mean():+.2f}pips・絶対値の中央 {x.abs().median():.2f}・95% {x.abs().quantile(.95):.2f}・最大 {x.abs().max():.1f}pips")
     # 合図は同じ長さの履歴で計算 (それぞれの全体から計算して重なる所だけ比べる)
     ft.PER_DAY = 96
     res = {}
@@ -36,12 +40,12 @@ else:
         res[name] = (b, {k: pd.Series(v, b.index).loc[lo:hi] for k, v in s.items()})
     bd, by = res["d"][0].atr.loc[lo:hi], res["y"][0].atr.loc[lo:hi]
     r = (by / bd).replace([np.inf, -np.inf], np.nan).dropna()
-    out += ["", f"ATR (15分足) の比 Yahoo/Dukascopy: 中央 {r.median():.2f}・10%点 {r.quantile(.1):.2f}・90%点 {r.quantile(.9):.2f}", "",
-            "| 作戦 | 両方に合図 | Dukascopy だけ | Yahoo だけ | 一致率 |", "|---|---|---|---|---|"]
+    out += ["", f"ATR (15分足) の比 {NAME}/Dukascopy: 中央 {r.median():.2f}・10%点 {r.quantile(.1):.2f}・90%点 {r.quantile(.9):.2f}", "",
+            f"| 作戦 | 両方に合図 | Dukascopy だけ | {NAME} だけ | 一致率 |", "|---|---|---|---|---|"]
     for k in res["d"][1]:
         a, b2 = res["d"][1][k].reindex(j.index).fillna(0), res["y"][1][k].reindex(j.index).fillna(0)
         both = ((a != 0) & (a == b2)).sum(); od = ((a != 0) & (b2 != a)).sum(); oy = ((b2 != 0) & (a != b2)).sum()
         tot = both + od + oy
         out.append(f"| {k} | {both} | {od} | {oy} | {both / tot:.0%} |" if tot else f"| {k} | 0 | 0 | 0 | - |")
-open("reports/feed_compare.md", "w").write("\n".join(out) + "\n")
+open(f"reports/feed_compare{'' if SRC == 'yahoo' else '_' + SRC}.md", "w").write("\n".join(out) + "\n")
 print("\n".join(out))

@@ -1,5 +1,5 @@
 name: 検証データと本番データのずれ
-# Dukascopy (検証) と Yahoo (本番) の15分足の差・合図の一致率を測る (手動・無料枠)。結果は reports/feed_compare.md
+# Dukascopy (検証) と Yahoo (本番) の15分足の差・合図の一致率を測る (手動・無料枠)。結果は reports/feed_compare.md reports/feed_compare_twelve.md
 on:
   workflow_dispatch: {}
 permissions:
@@ -18,8 +18,12 @@ jobs:
           git fetch -q --depth 1 origin data-m1
           mkdir -p data && git archive FETCH_HEAD m1 | tar -x -C data
       - run: python tools/compare_feeds.py
+      - run: python tools/compare_feeds.py
+        env:
+          FEED: twelve
+          TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
       - name: 保存
         run: |
           git config user.name "ai-fx-bot"
           git config user.email "ai-fx-bot@users.noreply.github.com"
-          bash tools/save.sh "検証データと本番データのずれ $(date -u +%Y-%m-%dT%H:%MZ)" reports/feed_compare.md
+          bash tools/save.sh "検証データと本番データのずれ $(date -u +%Y-%m-%dT%H:%MZ)" reports/feed_compare.md reports/feed_compare_twelve.md

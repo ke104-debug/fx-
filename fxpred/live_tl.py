@@ -40,7 +40,15 @@ def _bars15() -> pd.DataFrame | None:
         return x[x.index + pd.Timedelta(minutes=15) <= pd.Timestamp.now(tz="UTC")]
     except Exception as e:
         print("15分足を取れませんでした (代わりも失敗):", e)
-        return None
+    try:   # 2026-12-10: Yahoo が両方だめな時は Twelve Data (別の会社。利用者が登録)
+        from . import twelve
+        x = twelve.bars15()
+        if x is not None and len(x):
+            print("15分足は Twelve Data から取得 (Yahoo が取れなかった)")
+            return x
+    except Exception as e:
+        print("Twelve Data も失敗:", e)
+    return None
 
 
 def check(st: dict, now_epoch: int, price: float, dry=False) -> list[tuple[str, str, int]]:
