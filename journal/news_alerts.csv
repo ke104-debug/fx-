@@ -292,3 +292,13 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-09 19:00,2026-12-09 19:00,"Fed Median Rate Forecast (Long Run) Actual 3.438% (Forecast 3.375%, Previous 3.25%)",2,0,長期中央値金利が3.438%と発表,161.295,Groq,速報,今日,Fed Median Rate Forecast,False,,FinancialJuice
 2026-12-09 19:00,2026-12-09 19:00,"Fed Median Rate Forecast (Current) Actual 4.125% (Forecast 4.125%, Previous 4.125%)",2,0,現在の中央値金利が4.125%と発表,161.295,Groq,速報,今日,Fed Median Rate Forecast,False,,FinancialJuice
 2026-12-09 19:00,2026-12-09 19:00,"Fed Median Rate Forecast (Next Yr) Actual 4.625% (Forecast 4.375%, Previous 4.125%)",2,0,次年の中央値金利が4.625%と発表,161.295,Groq,速報,今日,Fed Median Rate Forecast,False,,FinancialJuice
+2026-12-09 19:05,2026-12-09 19:02,FRB、2会合ぶり0.25%利上げ 物価安定へ27年も2〜3回見通し,3,2,FRBが0.25%利上げ決定、27年も2〜3回利上げ見通し,161.59,Gemini,速報,今日,FOMC政策金利発表,True,○出来事の速報・FRB・引き締め・利上げの方向 (2会合ぶり0.25%利上げ) / ○出来事の速報・FRB・引き締め・利上げの方向 (2会合ぶり0.25%利上げ,日本経済新聞
+2026-12-09 19:05,2026-12-09 19:01,【速報】米FOMC、0.25ポイント利上げ(フィスコ),3,1,米FOMCが0.25%利上げを発表,161.59,Gemini,速報,今日,FOMC政策金利発表,False,,Yahoo!ファイナンス
+2026-12-09 19:05,2026-12-09 19:00,【指標】FOMC、FFレート誘導目標4.00-4.25％に引き上げ、 予想通り(トレーダーズ・ウェブ),3,1,FOMC、FF誘導目標4.00-4.25%に引き上げ,161.59,Gemini,速報,今日,FOMC政策金利発表,False,,Yahoo!ファイナンス
+2026-12-09 19:05,2026-12-09 19:00,ＦＯＭＣ、０．２５％の利上げ,3,1,FOMCが0.25%の利上げを実施,161.59,Gemini,速報,今日,FOMC政策金利発表,False,,株探
+2026-12-09 19:05,2026-12-09 19:05,"Federal Reserve raises key overnight interest rate 25 basis points to 4.00-4.25% range, policymakers project 50 bps of h",3,1,FRBが0.25%利上げ、27年に50bp引き上げ見込み,161.59,Gemini,速報,今日,FOMC政策金利発表,False,,FinancialJuice
+2026-12-09 19:05,2026-12-09 19:05,Fed: Inflation 'elevated' amid uncertainty over economic outlook,2,1,FRB「不確実性の中でもインフレは高止まり」,161.59,Gemini,速報,今日,FOMC声明,False,,FinancialJuice
+2026-12-09 19:05,2026-12-09 19:05,"Fed: Uncertainty tied to geopolitical developments, but domestic spending 'resilient'",2,1,FRB「地政学不確実性あるが国内支出は堅調」,161.59,Gemini,速報,今日,FOMC声明,False,,FinancialJuice
+2026-12-09 19:05,2026-12-09 19:05,Fed median projection for longer-run GDP growth rises to 2.2%.,2,1,FRBの長期GDP成長率予測中央値が2.2%へ上昇,161.59,Gemini,速報,今日,FOMC経済見通し,False,,FinancialJuice
+2026-12-09 19:05,2026-12-09 19:04,Fed median projection for longer-run funds rate rises to 3.4%,2,1,FRBの長期政策金利予測中央値が3.4%へ上昇,161.59,Gemini,速報,今日,FOMC経済見通し,False,,FinancialJuice
+2026-12-09 19:05,2026-12-09 19:04,"Fed median projection shows rates at 4.1% in '28, 3.6% in '29",2,1,FRB金利予測中央値：28年4.1%、29年3.6%,161.59,Gemini,速報,今日,FOMC経済見通し,False,,FinancialJuice
