@@ -154,6 +154,23 @@ NOTIFY_ISSUES = True
 URGENT_CHECKS = ("見張り中の取引", "利用者の取引の見張り", "損切り・利確の向き", "合図と作戦の条件", "部品の生存確認", "見張りの通し試験", "合図・見張り・決済の突き合わせ")
 
 
+def _recurrences(d: pd.DataFrame, check: str, now: pd.Timestamp, exclude=None) -> int:
+    """直近14日に同じ点検で『解決』として閉じた回数"""
+    try:
+        m = (d.check == check) & d.status.astype(str).str.startswith("解決")
+        if exclude is not None:
+            m &= d.index != exclude
+        t = pd.to_datetime(d.resolved_utc[m], utc=True, errors="coerce")
+        return int((t >= now - pd.Timedelta(days=14)).sum())
+    except Exception:
+        return 0
+
+
+def _need(d: pd.DataFrame, check: str, now: pd.Timestamp, i=None) -> int:
+    """閉じるのに要る『続けて OK』の回数。再発するほど増やす (3 → 6 → 9 → 12 が上限)"""
+    return min(CLOSE_AFTER * (1 + _recurrences(d, check, now, i)), 12)
+
+
 def track_issues(rows: list[dict], deep=False, dry=False) -> list[tuple[str, str, str]]:
     now = pd.Timestamp.now(tz="UTC")
     d = _load_issues()
@@ -178,8 +195,12 @@ def track_issues(rows: list[dict], deep=False, dry=False) -> list[tuple[str, str
                     d.loc[i, "last_notice_utc"] = f"{now:%Y-%m-%d %H:%M}"
             else:
                 # 初めての NG は台帳に書くだけ (次の点検でも NG なら知らせる)。売買に関わる点検 (URGENT_CHECKS) はすぐ知らせる
-                urgent = r["check"] in URGENT_CHECKS
-                d.loc[len(d)] = [r["check"], f"{now:%Y-%m-%d %H:%M}", f"{now:%Y-%m-%d %H:%M}", "1", str(r["detail"])[:300], "未解決", "",
+                # 2026-12-10 (Gemini との議論): 時々だけ起きる障害が、たまたま3回続けて通って閉じられ、また開くのを繰り返していた。
+                #  直近14日に同じ点検で閉じた回数 (再発) を数えて詳細の頭に書き、2回目以上の再発はすぐ知らせる (閉じるのに要る OK の回数も増える: _need)
+                rec = _recurrences(d, r["check"], now)
+                urgent = r["check"] in URGENT_CHECKS or rec >= 2
+                det = (f"[再発 14日で{rec}回目] " if rec else "") + str(r["detail"])
+                d.loc[len(d)] = [r["check"], f"{now:%Y-%m-%d %H:%M}", f"{now:%Y-%m-%d %H:%M}", "1", det[:300], "未解決", "",
                                  f"{now:%Y-%m-%d %H:%M}" if urgent else "", "0"]
                 if urgent:
                     new.append((r["check"], r["detail"]))
@@ -191,11 +212,12 @@ def track_issues(rows: list[dict], deep=False, dry=False) -> list[tuple[str, str
             except ValueError:
                 streak = 1
             d.loc[i, "ok_streak"] = str(streak)
-            if streak < CLOSE_AFTER:
+            need = _need(d, r["check"], now, i)
+            if streak < need:
                 continue
             noticed = str(d.loc[i, "last_notice_utc"]) not in ("", "nan")
-            d.loc[i, ["status", "resolved_utc"]] = [f"解決 ({CLOSE_AFTER}回続けて OK)" if noticed
-                                                    else f"解決 ({CLOSE_AFTER}回続けて OK・原因は未確認。週次で一覧に出す)", f"{now:%Y-%m-%d %H:%M}"]
+            d.loc[i, ["status", "resolved_utc"]] = [f"解決 ({need}回続けて OK)" if noticed
+                                                    else f"解決 ({need}回続けて OK・原因は未確認。週次で一覧に出す)", f"{now:%Y-%m-%d %H:%M}"]
             if noticed:   # 知らせる前に消えた NG は Discord に送らず、週次の見直しの『原因を確かめずに閉じた問題』に出す
                 fixed.append(r["check"])
     if not NOTIFY_ISSUES:      # 台帳 (journal/issues.csv) には残すが、Discord には送らない
