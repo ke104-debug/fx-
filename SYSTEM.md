@@ -177,7 +177,6 @@ Claude のセッション内の進み具合の通知は `discord-notify` コマ�
 - 完成形の設計と段階ごとの状態: `docs/target_architecture.md`
 - 判定は15分足の確定の40秒後に回る (fx-quick.yml)。張りは `org/riskauto.py` が自動で決める (下落15%で半分・25%で全停止・解除は人)
 - 1日の上限は直近24時間 -3R。問題は3回続けて OK で閉じる。週次に関門の仮の成績 (`org/gateaudit.py`) と原因未確認で閉じた問題を出す
-- 外部の見張り: worker が記録の停止を Discord へ (Secret OPS_WEBHOOK)、`watch-worker.yml` が時計役を見張る (Secret WORKER_URL)
 
 ## 5. 未解決の課題・やること
 

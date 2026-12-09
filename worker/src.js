@@ -44,41 +44,16 @@ async function tick(env, when) {
   return out;
 }
 
-// 外の見張り (2026-12-09): GitHub 側の記録が止まっていないかを、システムの外 (ここ) から確かめる。
-// 5分監視は5分ごとに記録をコミットするので、市場が開いている間に最新のコミットが20分より古ければ、Discord の運用チャンネルへ直接知らせる。
-// 知らせるのは30分に1回まで。Secret OPS_WEBHOOK (Discord の Webhook URL) が未設定なら何もしない。時計役の仕事 (tick) には影響させない
-async function watch(env, when) {
-  if (!env.OPS_WEBHOOK) return "見張り: OPS_WEBHOOK 未設定";
-  const d = new Date(when);
-  if (!marketOpen(d)) return "見張り: 市場が閉まっている";
-  if (d.getUTCDay() === 0 && d.getUTCHours() < 21) return "見張り: 週明け直後は見ない";
-  if (d.getUTCMinutes() % 30 >= 5) return "見張り: 確認は30分に1回";
-  const r = await fetch(`https://api.github.com/repos/${REPO}/commits?per_page=1`, {
-    headers: { "Authorization": `Bearer ${env.GH_TOKEN}`, "Accept": "application/vnd.github+json", "User-Agent": "ai-fx-clock" },
-  });
-  if (!r.ok) return `見張り: GitHub に聞けない ${r.status}`;
-  const c = (await r.json())[0];
-  const last = new Date(c.commit.committer.date);
-  const age = (d - last) / 60000;
-  if (age <= 20) return `見張り: OK (最新の記録 ${age.toFixed(0)}分前)`;
-  await fetch(env.OPS_WEBHOOK, {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ content: `🚨 外の見張り: AI_FX の記録が ${age.toFixed(0)}分止まっています (最新 ${last.toISOString()})。5分監視が動いていない可能性があります。GitHub Actions を確認してください` }),
-  });
-  return `見張り: 停止を通知 (${age.toFixed(0)}分)`;
-}
-
 export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(tick(env, event.scheduledTime).then((r) => console.log(r.join(" / ") || "市場が閉まっているため何もしない")));
-    ctx.waitUntil(watch(env, event.scheduledTime).then((m) => console.log(m)).catch((e) => console.log("見張りのエラー:", String(e))));
   },
   // ブラウザで開くと状態を確認できる (秘密の値は表示しない)
   async fetch(request, env) {
     const now = new Date();
     return new Response(JSON.stringify({
       name: "AI_FX の時計役", time_utc: now.toISOString(), market_open: marketOpen(now),
-      token_set: Boolean(env.GH_TOKEN), ops_webhook_set: Boolean(env.OPS_WEBHOOK), repo: REPO,
+      token_set: Boolean(env.GH_TOKEN), repo: REPO,
     }, null, 2), { headers: { "content-type": "application/json; charset=utf-8" } });
   },
 };
