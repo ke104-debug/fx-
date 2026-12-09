@@ -45,6 +45,29 @@ def table(h: pd.DataFrame, days: int | None = None) -> pd.DataFrame:
     return g.sort_values("回数", ascending=False)
 
 
+def by_regime(h: pd.DataFrame, days: int | None = None) -> pd.DataFrame:
+    """合図を出した時の相場の状態 (regime.py の 荒れ/トレンド/通常) ごとの成績。送った合図と送らなかった合図を分ける。
+    2026-12-09: 相場の状態の判定を15分足の組織につなぐ前に、状態ごとに成績が本当に違うかを確かめるための表 (合図は止めない)"""
+    from ..periodic import evaluate_signals
+    from .. import regime as rg
+    if "regime" not in h:
+        h = rg.prepare(h)
+    ev = evaluate_signals(h)
+    if ev.empty:
+        return pd.DataFrame()
+    ev = ev[ev.pips.notna()].copy()
+    t = pd.to_datetime(ev.time_utc, utc=True)
+    if days:
+        ev, t = ev[t >= pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=days)], t[t >= pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=days)]
+    # その時点で確定していた1時間足の状態 (合図の時刻の1つ前の足。後知恵を入れない)
+    reg = h.regime.reindex(t.dt.floor("h") - pd.Timedelta(hours=1)).values
+    ev["相場"] = [rg.NAMES.get(x, "不明") for x in reg]
+    risk = (ev.entry.astype(float) - ev.stop.astype(float)).abs() * 100
+    ev["R"] = ev.pips / risk.replace(0, np.nan)
+    ev["区分"] = np.where(ev.verdict.map(_reason) == "送った", "送った", "送らなかった")
+    return ev.groupby(["相場", "区分"]).R.agg(回数="count", 合計="sum", 平均="mean")
+
+
 def report(h: pd.DataFrame | None = None, days: int | None = 28) -> list[str]:
     if h is None:
         from .. import scan
@@ -55,6 +78,14 @@ def report(h: pd.DataFrame | None = None, days: int | None = 28) -> list[str]:
     out = [f"{"直近" + str(days) + "日" if days else "全期間"}・送らなかった合図を同じ条件で取ったら (R・手数料なし・回数が少ないうちは偶然の幅が大きい)"]
     for k, r in t.iterrows():
         out.append(f"{k}: {int(r['回数'])}回 合計 {r['合計']:+.1f}R・平均 {r['平均']:+.2f}R・勝率 {r['勝率']:.0%}")
+    try:
+        g = by_regime(h, days)
+        if not g.empty:
+            out.append("相場の状態ごと (荒れ/トレンド/通常。合図の1時間前に確定していた状態):")
+            for (rg_, kb), r in g.iterrows():
+                out.append(f"　{rg_}・{kb}: {int(r['回数'])}回 合計 {r['合計']:+.1f}R・平均 {r['平均']:+.2f}R")
+    except Exception as e:
+        out.append(f"相場の状態ごと: 作れませんでした ({str(e)[:60]})")
     return out
 
 

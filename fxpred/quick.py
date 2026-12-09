@@ -391,6 +391,19 @@ def run(dry=False):
         print(title); print(body)
         if not dry:
             notify.send(title, body, color=color)
+            # 2026-12-09: 5分監視のチャンス通知 (組織A〜D・急変に付いていく) も、足の確定から送るまでの遅れを記録する
+            # (今までは毎時の分析の通知だけが journal/latency.csv に残り、主力の5分監視の分が抜けていた)
+            try:
+                if ("買い" in title or "売り" in title) and ("【組織" in title or "急変に付いていく" in title):
+                    import pandas as pd
+                    nt = pd.Timestamp(now, unit="s", tz="UTC")
+                    bar_end = nt.floor("h") if "急変に付いていく" in title else nt.floor("15min")
+                    lp = os.path.join(os.path.dirname(__file__), "..", "journal", "latency.csv")
+                    pd.DataFrame([{"time_utc": f"{pd.Timestamp.now(tz='UTC'):%Y-%m-%d %H:%M}", "title": title[:40],
+                                   "delay_min": round((pd.Timestamp.now(tz="UTC") - bar_end).total_seconds() / 60, 1)}]
+                                 ).to_csv(lp, mode="a", header=not os.path.exists(lp), index=False)
+            except Exception as _qe:
+                __import__("fxpred.quiet", fromlist=["note"]).note("quick:latency", _qe)
     st["last"] = {"t": now, "price": c, "z": round(worst[1][1], 1)}
     os.makedirs(os.path.dirname(STATE) or ".", exist_ok=True)
     json.dump(st, open(STATE, "w"), ensure_ascii=False, indent=1)
