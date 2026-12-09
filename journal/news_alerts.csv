@@ -332,3 +332,5 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-09 19:55,2026-12-09 19:50,Fed's Chair Warsh: trend going into today showed further action was needed,3,2,Warshが本日、追加利上げが必要と発言,161.143,Groq,速報,今日,Warsh追加利上げ示唆,True,○出来事の速報・FRB・引き締め・利上げの方向 (Fed's Chair Warshのコメント速報),FinancialJuice
 2026-12-09 19:55,2026-12-09 19:48,"Rate Hike Will Help Fed Hit Inflation Goal, Warsh Says",3,1,Warshが利上げがインフレ目標達成に寄与すると述べた,161.143,Groq,速報,今日,Warsh利上げ効果,False,,Bloomberg
 2026-12-09 19:55,2026-12-09 19:40,Bob Michele Says Fed’s Dot Plot Reveals ‘How Wrong We All Were’,2,-1,Micheleがドットプロットが誤りだと指摘した,161.143,Groq,速報,今日,Micheleドットプロット批判,False,,Bloomberg
+2026-12-09 20:00,2026-12-09 19:59,「インフレ率は高すぎる」とＦＲＢ議長,2,1,ウォーシュFRB議長がインフレ率が高すぎると指摘。,161.226,Gemini,速報,今日,ウォーシュFRB議長発言,False,,下野新聞社
+2026-12-09 20:00,2026-12-09 19:58,Fed Chair Warsh: Inflation doesn't look as good and that's what we're focused on,2,1,インフレ状況が芳しくなく、注視していると発言。,161.226,Gemini,速報,今日,ウォーシュFRB議長発言,False,,FinancialJuice
