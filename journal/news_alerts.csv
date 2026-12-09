@@ -334,3 +334,7 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-09 19:55,2026-12-09 19:40,Bob Michele Says Fed’s Dot Plot Reveals ‘How Wrong We All Were’,2,-1,Micheleがドットプロットが誤りだと指摘した,161.143,Groq,速報,今日,Micheleドットプロット批判,False,,Bloomberg
 2026-12-09 20:00,2026-12-09 19:59,「インフレ率は高すぎる」とＦＲＢ議長,2,1,ウォーシュFRB議長がインフレ率が高すぎると指摘。,161.226,Gemini,速報,今日,ウォーシュFRB議長発言,False,,下野新聞社
 2026-12-09 20:00,2026-12-09 19:58,Fed Chair Warsh: Inflation doesn't look as good and that's what we're focused on,2,1,インフレ状況が芳しくなく、注視していると発言。,161.226,Gemini,速報,今日,ウォーシュFRB議長発言,False,,FinancialJuice
+2026-12-09 20:05,2026-12-09 20:05,Fed Chair Warsh: Jobless claims are the best indicator of the labor market,1,0,ウォーシュ議長「失業保険申請が労働市場の最良指標」,160.986,Gemini,速報,今日,ウォーシュFRB議長発言,False,,FinancialJuice
+2026-12-09 20:05,2026-12-09 20:03,Fed's Chair Walsh: Impressed by the deliberation at the FOMC table,0,0,ウォーシュ議長「FOMCでの審議に感銘を受けた」,160.986,Gemini,速報,今日,ウォーシュFRB議長発言,False,,FinancialJuice
+2026-12-09 20:05,2026-12-09 20:03,Fed Chair Warsh: We just had a good family fight,0,0,ウォーシュ議長「FOMCで良い議論の戦いがあった」,160.986,Gemini,速報,今日,ウォーシュFRB議長発言,False,,FinancialJuice
+2026-12-09 20:05,2026-12-09 19:59,Fed Chair Warsh Says Inflation Is Too High,2,1,ウォーシュ議長「インフレ率は高すぎる」,160.986,Gemini,速報,今日,ウォーシュFRB議長発言,False,,Bloomberg
