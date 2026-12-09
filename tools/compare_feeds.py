@@ -15,7 +15,7 @@ if y is None or y.empty:
     sys.exit("Yahoo の15分足を取れなかった")
 m = m1data.load(years=[2025, 2026])
 d = m1data.resample(m, "15min")
-lo = max(d.index[0], y.index[0])
+lo = max(d.index[0], y.index[0]) + pd.Timedelta(days=12)    # 流れ (最長5日+1日) の計算がそろうまでの助走を除く
 hi = min(d.index[-1], y.index[-1])
 out = ["# 検証データ (Dukascopy) と本番データ (Yahoo) のずれ", "", f"作成 {pd.Timestamp.now(tz='UTC'):%Y-%m-%d %H:%M} UTC。重なる期間 {lo:%Y-%m-%d %H:%M} 〜 {hi:%Y-%m-%d %H:%M} (UTC)", ""]
 if hi <= lo:
@@ -29,7 +29,7 @@ else:
     # 合図は同じ長さの履歴で計算 (それぞれの全体から計算して重なる所だけ比べる)
     ft.PER_DAY = 96
     res = {}
-    for name, src in (("d", d.loc[:hi].iloc[-6000:]), ("y", y.loc[:hi])):
+    for name, src in (("d", d.loc[:hi].iloc[-6000:]), ("y", y.loc[:hi].iloc[-6000:])):
         b = ex.bars(tf=None, src=src[["Open", "High", "Low", "Close"]].copy())
         s = {"TL": ft.trendline_signal(b, big=3.0, mid=0.5), "TLB": ft.trendline_signal(b, big=5.0, mid=1.0)}
         s.update(macd_live.signals(b))
