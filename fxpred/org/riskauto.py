@@ -92,12 +92,34 @@ def drawdown(ev: pd.DataFrame | None = None, since=None) -> dict:
             "peak_R": float(cum.max()), "now_R": float(cum.iloc[-1])}
 
 
+def user_results() -> pd.DataFrame:
+    """利用者が実際に入った取引 (key U。登録は約定価格だけ) の結果を R で。R = 動いた pips ÷ 登録時の損切り幅。
+    数量・金額は使わない (公開リポジトリに残さない利用者の方針)。取り消し (約定していなかった) は入らない"""
+    import os
+    p = os.path.join(os.path.dirname(__file__), "..", "..", "journal", "closed.csv")
+    if not os.path.exists(p):
+        return pd.DataFrame(columns=["t", "R"])
+    c = pd.read_csv(p, dtype=str)
+    c = c[c.id.str.startswith("U-")]
+    pips, risk = pd.to_numeric(c.pips, errors="coerce"), pd.to_numeric(c.risk_pips, errors="coerce")
+    out = pd.DataFrame({"t": pd.to_datetime(c.closed, utc=True, errors="coerce"), "R": pips / risk.where(risk > 0)}).dropna()
+    return out
+
+
 def level(dd: dict | None = None) -> dict:
-    """下落の段階: normal / halved / stopped。人が解除するまで上の段階を保つ"""
+    """下落の段階: normal / halved / stopped。人が解除するまで上の段階を保つ。
+    2026-12-10 (Gemini との議論): 合図の成績だけでは、利用者が負けの合図ばかり乗った時に実口座だけが沈むのに気づけない。
+    → 利用者が実際に入った取引 (登録した約定価格と決済価格) の下落も同じ物差しで数え、悪い方で段階を決める"""
     a = auto_cfg()
     st = _state()
     dd = dd if dd is not None else drawdown(since=st.get("reset_utc"))
-    worst = max(dd.get("dd_pct", 0.0), dd.get("max_dd_pct", 0.0))
+    try:
+        du = drawdown(user_results(), since=st.get("reset_utc"))
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("org.riskauto:user_dd", _qe)
+        du = {}
+    dd = dict(dd, user_dd_pct=du.get("dd_pct", 0.0), user_max_dd_pct=du.get("max_dd_pct", 0.0), user_now_R=du.get("now_R", 0.0))
+    worst = max(dd.get("dd_pct", 0.0), dd.get("max_dd_pct", 0.0), dd["user_dd_pct"], dd["user_max_dd_pct"])
     lv = "normal"
     if worst >= a["halve_at_pct"]:
         lv = "halved"
@@ -116,7 +138,7 @@ def stop_message(lv: dict | None = None) -> str | None:
     lv = lv or level()
     if lv["level"] != "stopped":
         return None
-    return (f"全停止: 本番の下落が最高から {lv['dd'].get('max_dd_pct', lv['dd'].get('dd_pct', 0)):.1f}% "
+    return (f"全停止: 本番の下落が最高から {max(lv['dd'].get('max_dd_pct', lv['dd'].get('dd_pct', 0)), lv['dd'].get('user_max_dd_pct', 0)):.1f}% "
             f"(上限 {auto_cfg()['stop_at_pct']:.0f}%)。新しいチャンス通知を止める (持っている取引の見張り・決済の通知は続ける)。"
             "解除は人が config/risk_state.json の reset_utc に時刻を書く")
 
@@ -125,4 +147,4 @@ def describe(lv: dict | None = None) -> str:
     lv = lv or level()
     a = auto_cfg()
     return (f"張りはシステムが自動で決定 (最大下落 {a['dd_target_pct']:.0f}% 目標・係数 {shrink():.2f})。"
-            f"本番の下落 {lv['dd'].get('dd_pct', 0):.1f}% (半分 {a['halve_at_pct']:.0f}% / 全停止 {a['stop_at_pct']:.0f}%)・段階 {lv['level']}")
+            f"本番の下落 合図 {lv['dd'].get('dd_pct', 0):.1f}%・あなたの取引 {lv['dd'].get('user_dd_pct', 0):.1f}% (悪い方で判定。半分 {a['halve_at_pct']:.0f}% / 全停止 {a['stop_at_pct']:.0f}%)・段階 {lv['level']}")

@@ -1,0 +1,25 @@
+name: 検証データと本番データのずれ
+# Dukascopy (検証) と Yahoo (本番) の15分足の差・合図の一致率を測る (手動・無料枠)。結果は reports/feed_compare.md
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: 1分足を展開
+        run: |
+          git fetch -q --depth 1 origin data-m1
+          mkdir -p data && git archive FETCH_HEAD m1 | tar -x -C data
+      - run: python tools/compare_feeds.py
+      - name: 保存
+        run: |
+          git config user.name "ai-fx-bot"
+          git config user.email "ai-fx-bot@users.noreply.github.com"
+          bash tools/save.sh "検証データと本番データのずれ $(date -u +%Y-%m-%dT%H:%MZ)" reports/feed_compare.md
