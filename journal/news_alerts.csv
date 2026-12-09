@@ -258,3 +258,5 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-09 01:43,2026-12-09 01:38,Japan chief cabinet secretary Kihara: up to BoJ to determine monetary policy details,1,1,官房長官が日銀の金融政策決定は独自と述べた,160.886,Groq,速報,今日,官房長官発言,False,,FinancialJuice
 2026-12-09 01:53,2026-12-09 01:39,木原官房長官 金融政策の具体的な手法は日銀に委ねられるべきだ,2,1,木原官房長官が金融政策の手法は日銀に委ねるべきと表明,160.889,Groq,速報,今日,木原官房長官発言,False,,みんかぶ FX/為替
 2026-12-09 01:58,2026-12-09 01:50,トランプ大統領「インフレは存在せず」－FRBの12月利上げをけん制,3,-1,トランプ氏「インフレなし」と発言しFRB利上げをけん制,160.87,Groq,速報,今日,トランプ大統領FRB利上げけん制発言,True,○観測報道・米政権・米財務省・引き締め・利上げの方向 (トランプ大統領「インフレは存在せず」) / ○出来事の速報・FRB・介入のけん制・警告 (トランプ大統領,Bloomberg.com
+2026-12-09 02:03,2026-12-09 01:57,【要人発言】官房長官「為替を含む市場動向、高い警戒感を持って日米財務省で・・・」(トレーダーズ・ウェブ),1,-1,官房長官が為替含む市場動向に高い警戒感を示した,160.912,Groq,速報,今日,官房長官FX警戒,False,,Yahoo!ファイナンス
+2026-12-09 02:03,2026-12-09 01:46,Japan’s Kihara: Closely watching FX moves with a high sense of urgency.,1,-1,Kihara氏が為替動向に高い警戒感を示し注視すると表明した,160.912,Groq,速報,今日,KiharaFX警戒,False,,FXStreet
