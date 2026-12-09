@@ -61,7 +61,6 @@ jobs:
           git config user.email "ai-fx-bot@users.noreply.github.com"
           end=$(( $(date +%s) + 28*60 ))
           while :; do
-            t0=$(date +%s)
             # 毎回まず最新の記録を取り込む。起動を待たされた回は、待つ前の古い記録で始まってしまう
             # (2026-12-02 M027: 前の回が書いた決済を知らずに、同じ損切りをもう一度通知した)
             git pull -q --rebase --autostash || echo "::warning::最新の記録を取り込めなかった"
@@ -73,9 +72,12 @@ jobs:
             # 組織2以降 (別のプロセス・最長60秒。共有の15分足を読むだけ・通知しない・失敗しても5分監視は続ける)
             timeout 60 python -m fxpred.org2plus || echo "組織2以降は今回やめた"
             bash tools/save.sh "記録を更新 (5分監視) $(date -u +%Y-%m-%dT%H:%MZ)" journal
-            [ $(( $(date +%s) + 300 )) -gt $end ] && break
+            # 2026-12-09: 次の回を『5分の区切り + 40秒』にそろえる。15分足の確定 (:00/:15/:30/:45) の40秒後に必ず判定が回るので、
+            # 確定から判定までの遅れが 0〜5分 → 約40秒 になる (40秒は Yahoo に確定した足が載るまでの余裕)
+            now=$(date +%s); w=$(( (300 - ((now - 40) % 300)) % 300 )); [ $w -lt 30 ] && w=$(( w + 300 ))
+            [ $(( now + w )) -gt $end ] && break
             python3 fxpred/market.py >/dev/null || break   # 市場が閉まっていれば1回で終える (手動で起動した時など)
-            w=$(( 300 - ($(date +%s) - t0) )); [ $w -gt 0 ] && sleep $w
+            sleep $w
           done
           wait   # 発表の速報が待っている途中なら、送り終わるまで待つ (最長7分)
           bash tools/save.sh "記録を更新 (発表の速報) $(date -u +%Y-%m-%dT%H:%MZ)" journal || true

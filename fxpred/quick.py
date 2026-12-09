@@ -237,7 +237,7 @@ def run(dry=False):
     if positions.RESTORED:      # M023: 見張りから消えていた利用者の取引を戻した → すぐ知らせる (点検部隊の台帳にも残る)
         exits = list(exits) + [("🚨 見張りから消えていた取引を戻しました",
                                 "あなたが登録した取引 (" + ", ".join(positions.RESTORED) + ") が見張りの一覧から消えていました。今から見張りを続けます。"
-                                "\n損切りの位置と、これまでに出るはずだった通知が無かったことに注意してください (点検部隊とボスAIの台帳にも記録)", 15548997)]
+                                "\n損切りの位置と、これまでに出るはずだった通知が無かったことに注意してください (点検部隊と統括AIの台帳にも記録)", 15548997)]
         positions.RESTORED.clear()
     st = json.load(open(STATE)) if os.path.exists(STATE) else {}
     try:   # 点検部隊の見張り (2026-12-01 利用者の指示: 点検されているかを様々な場所で見張る)。点検の記録が2時間増えていなければ知らせる
@@ -337,7 +337,7 @@ def run(dry=False):
     except Exception as e:
         print("速報の見張りのエラー:", e)
         __import__("fxpred.heartbeat", fromlist=["beat"]).beat("速報の見張り", False, f"{type(e).__name__} {e}")
-    try:   # Discord でボスAIと話す (利用者のコメントにボスAIが返信)
+    try:   # Discord で統括AIと話す (利用者のコメントに統括AIが返信)
         from .org import discord_chat
         discord_chat.check(st, dry=dry)
     except Exception as e:

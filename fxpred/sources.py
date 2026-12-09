@@ -126,7 +126,7 @@ def p_discord_webhook():
 
 
 def p_discord_bot():
-    """Discord でボスAIと話す (利用者のコメントにボスが返信)。ボットの鍵が無いと黙って止まる"""
+    """Discord で統括AIと話す (利用者のコメントにボスが返信)。ボットの鍵が無いと黙って止まる"""
     p = os.path.join(ROOT, "journal", "boss_chat.csv")
     n = 0
     if os.path.exists(p):
@@ -135,12 +135,12 @@ def p_discord_bot():
     if os.getenv("GITHUB_ACTIONS") and not os.getenv("DISCORD_BOT_TOKEN"):
         # システムのミスではなく利用者の設定待ち (None)。NG と分けて毎回『設定待ち』として出し続ける。
         # 同じ点検の NG に混ぜると、別の取得先が本当に止まった時に見分けられず、安定運用の判定も落としてしまう
-        return None, "ボットの鍵 (DISCORD_BOT_TOKEN) が GitHub に未登録 → Discord でボスAIと話す機能は使えない"
+        return None, "ボットの鍵 (DISCORD_BOT_TOKEN) が GitHub に未登録 → Discord で統括AIと話す機能は使えない"
     return True, f"Discord のボット: Discord からの質問への返事 これまで {n}件"
 
 
 def p_discord_ops():
-    """システムの連絡 (点検・ボスAIの督促など) の通知先。未登録なら相場のチャンネルに送る (利用者の設定待ち)"""
+    """システムの連絡 (点検・統括AIの督促など) の通知先。未登録なら相場のチャンネルに送る (利用者の設定待ち)"""
     if os.getenv("GITHUB_ACTIONS") and not os.getenv("DISCORD_WEBHOOK_URL_OPS"):
         return None, "システムの連絡の通知先 (DISCORD_WEBHOOK_URL_OPS) が GitHub に未登録 → 点検・ボスの連絡も相場のチャンネルに送っている"
     return True, "システムの連絡の通知先あり"
@@ -210,7 +210,7 @@ SOURCES = [
     dict(name="指標の予定表", keys=["nfs.faireconomy.media"], probe=p_calendar, light=True),
     dict(name="ニュースの見出し (Google ニュース)", keys=["news.google.com"], probe=p_news, light=True),
     dict(name="Discord への通知 (webhook)", keys=["discord.com"], probe=p_discord_webhook, light=True),
-    dict(name="Discord でボスAIと話す (ボット)", keys=["discord.com/api"], probe=p_discord_bot, light=True),
+    dict(name="Discord で統括AIと話す (ボット)", keys=["discord.com/api"], probe=p_discord_bot, light=True),
     dict(name="Discord のシステムの連絡の通知先", keys=[], probe=p_discord_ops, light=True),
     dict(name="CFTC の建玉", keys=["www.cftc.gov"], probe=p_cftc, light=False),
     dict(name="arXiv (論文)", keys=["export.arxiv.org", "arxiv.org"], probe=p_arxiv, light=False),

@@ -16,7 +16,7 @@ from fxpred import jlog as _jlog   # 記録は最後に足すだけ (前の行�
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 W_PATH = os.path.join(ROOT, "config", "org_weights.json")
 LOG = os.path.join(ROOT, "journal", "org.csv")
-# 大きな部隊: 全統括AI / 作戦部隊 / 情報解析部隊 / 相場分析部隊 / リスク管理部隊 / シミュレーション・検証部隊 / 改善研究部隊 + 監査AI (組織の外)
+# 大きな部隊: 会議のまとめ役 / 作戦部隊 / 情報解析部隊 / 相場分析部隊 / リスク管理部隊 / シミュレーション・検証部隊 / 改善研究部隊 + 監査AI (組織の外)
 # 向きの意見を出すのは 情報解析部隊 と 相場分析部隊。作戦部隊は売買の合図、リスク管理部隊は取引してよい状況か、
 # シミュレーション・検証部隊 (score.py・review.py) は重み、改善研究部隊 (advisor.py) は足りない部分の進言、監査AI (auditor.py) は問題点
 DEPTS = {"相場分析": "相場分析部隊", "強さ": "相場分析部隊", "テクニカル": "相場分析部隊", "ローソク足": "相場分析部隊",
@@ -145,7 +145,7 @@ TECH_SECTIONS = ("相場分析", "テクニカル", "ローソク足", "チャ�
 
 
 def decide(ops: list[dict], w: dict | None = None) -> dict:
-    """方向の会議 (全統括AIの計算方法):
+    """方向の会議 (会議のまとめ役の計算方法):
       1) 各担当の意見 b (-1〜+1) と重み w (検証部隊が23年・実際の記録で決めた値。0なら判断に入れない)
       2) 重複整理: 意見がよく似た担当のグループ (config の groups、相関0.6超) は、重みのある人数で重みを割る (グループで1票分)
       3) 部隊ごとの点数 = Σ(w×b) / Σw、全体 = 全担当の Σ(w×b) / Σw (重みの多い部隊ほど強く効く)
@@ -182,7 +182,7 @@ def decide(ops: list[dict], w: dict | None = None) -> dict:
         g["score"] = g["sum"] / g["w"] if g["w"] else None
     caution = any(o.get("caution") for o in ops)
     verdict = "買い寄り" if overall >= 0.25 else "売り寄り" if overall <= -0.25 else "中立"
-    # 2026-11-30 ボスAIの台帳『一方向の偏り』(96回中100%売り寄り): 重みを持つ根拠が実質1つ (米2年金利の勢いのグループ) だけで向きを決めていた。
+    # 2026-11-30 統括AIの台帳『一方向の偏り』(96回中100%売り寄り): 重みを持つ根拠が実質1つ (米2年金利の勢いのグループ) だけで向きを決めていた。
     # 独立した根拠 (似た担当のグループは1つと数える) が2つ未満なら向きを出さない
     gi = {n: k for k, g in enumerate(grp) for n in g}
     src = lambda n: "米国の金利" if any(w in n for w in ("2年金利", "利上げ織り込み", "金利差", "10年金利")) else gi.get(n, n)   # 同じ米金利から作った材料は1つ
@@ -250,7 +250,7 @@ def risk_head(h: pd.DataFrame, ops: list[dict]) -> dict:
 
 
 def final(h: pd.DataFrame, ops: list[dict] | None = None) -> dict:
-    """全統括AI (運用統括): 市場判断統括とリスク統括の結論だけを受け取って最終結論を出す。
+    """会議のまとめ役 (運用統括): 市場判断統括とリスク統括の結論だけを受け取って最終結論を出す。
     決まり: リスクが「警戒」なら新しく入らない > 作戦の合図があれば入る (対立・注意なら慎重) > 合図がなければ様子見"""
     import time as _t
     t0 = _t.time()
@@ -284,20 +284,20 @@ def final(h: pd.DataFrame, ops: list[dict] | None = None) -> dict:
                 res["conclusion"] += "。※ニュースを読んだAIと逆向き"
     except Exception as e:
         print("監査の反映のエラー:", e)
-    try:   # ボスAI (組織の最上位): 全統括AIの結論を確かめ、決まりに合わなければ覆す
+    try:   # 統括AI (組織の最上位): 会議のまとめ役の結論を確かめ、決まりに合わなければ覆す
         from . import boss
         b = boss.review(res, h)
         res["boss"] = b
         res["supervisor_conclusion"] = res["conclusion"]
         res["conclusion"] = b["conclusion"]
     except Exception as e:
-        print("ボスAIのエラー:", e)
+        print("統括AIのエラー:", e)
     return res
 
 
 def text(res: dict) -> str:
     L = ([__import__("fxpred.org.boss", fromlist=["x"]).line(res["boss"])] if res.get("boss") else []) + \
-        [f"【全統括AI】{res.get('supervisor_conclusion', res.get('conclusion', res['verdict']))}",
+        [f"【会議のまとめ役】{res.get('supervisor_conclusion', res.get('conclusion', res['verdict']))}",
          f"【方向の会議】{res['verdict']} (強さ {res['overall']:+.2f})" + ("　※24時間以内に重要指標" if res["caution"] else "")]
     if "market" in res:
         L.append(f"【市場判断統括】{res['market']['text']}")
@@ -415,7 +415,7 @@ def log(h: pd.DataFrame) -> dict:
         if res.get("boss"):
             boss.log(res["boss"], res)
     except Exception as e:
-        print("ボスAIの記録のエラー:", e)
+        print("統括AIの記録のエラー:", e)
     ops = res["ops"]
     # 30分ごとに1行 (毎時の分析は1時間に2回動く)。価格は最新の1分足に近い値を使う
     _now = pd.Timestamp.now(tz="UTC")

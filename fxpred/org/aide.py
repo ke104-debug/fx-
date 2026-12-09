@@ -1,5 +1,5 @@
 """統括補佐AI (Gemini 無料枠): 売買の合図を送る直前に、ルールでは拾えないことを最終確認する。
-見るもの: 合図の中身・全統括AIの結論とリスク・直近のニュースの見出し・24時間以内の指標・保有中。
+見るもの: 合図の中身・会議のまとめ役の結論とリスク・直近のニュースの見出し・24時間以内の指標・保有中。
 答え: 入ってよい / 慎重に / 見送るべき と理由 (40字)。
 
 まだ「検証中」: 合図は止めない。通知に1行添えるだけで、答えを journal/aide.csv に残し、
@@ -38,7 +38,7 @@ def check(side: int, entry: float, stop: float, target: float, strategy: str, re
                      '{"verdict": "入ってよい" か "慎重に" か "見送るべき", "reason": "40字以内"}\n\n'
                      f"【合図】{strategy} {'買い' if side == 1 else '売り'} 入る {entry:.3f} 損切り {stop:.3f} 利確 {target:.3f}\n"
                      f"理由: {' / '.join(reasons[:4])}\n注意: {' / '.join(cautions[:4]) or 'なし'}\n"
-                     f"【全統括AI】{res.get('conclusion', '')} / 方向の会議 {res.get('verdict', '')} {res.get('overall', 0):+.2f} / "
+                     f"【会議のまとめ役】{res.get('conclusion', '')} / 方向の会議 {res.get('verdict', '')} {res.get('overall', 0):+.2f} / "
                      f"リスク {res.get('risk', {}).get('level', '')}\n【24時間以内の重要指標】{ev}\n【直近6時間の見出し】\n{heads}")
         r = gem.call("統括補佐", prompt)
         from . import groq

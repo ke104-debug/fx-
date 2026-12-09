@@ -123,28 +123,29 @@ def render_size(args: str) -> str:
     risk = abs(price - stop)
     if risk <= 0:
         return head + "通貨数: 損切りの幅が0のため計算できず"
-    from .org import money
-    lo, hi = money.USER_RISK
-    main = pct if pct is not None else cap
+    from .org import money, riskauto
+    lv = riskauto.level()
+    auto = riskauto.pct(key=kv.get("key"), cap_value=cap, lv=lv)    # 2026-12-09 利用者『張りはシステムに任せる』
+    main = auto if pct is None else min(pct, auto)
     d = money.today_R()
     op = money.open_risk_R()                                      # 見張り中の取引が損切りになった時の損 (R)。2026-12-08 組織の問題④
     rem = None if d is None else money.DAY_R + min(d, 0.0) - op  # 今日 -DAY_R R までの残り (R)。見張り中の損も引く
     k = 1.0 if rem is None or rem >= 1 else max(rem, 0.0)         # 残りが1R未満なら、その分だけ量を減らす (減らすだけ)
     u, over = _units(bal, price, risk, main * k)
-    cut = (f"・今日の残りが {rem:.1f}R (見張り中の損 {op:.1f}R を引いた) なので {k:.0%} に減らした" if op > 0 else f"・今日の残りが {rem:.1f}R なので {k:.0%} に減らした") if k < 1 else ""
+    cut = (f"・直近24時間の残りが {rem:.1f}R (見張り中の損 {op:.1f}R を引いた) なので {k:.0%} に減らした" if op > 0 else f"・直近24時間の残りが {rem:.1f}R なので {k:.0%} に減らした") if k < 1 else ""
     L = [f"{head}**通貨数の指定: {u:,}通貨**（1回の損 = 資金の {main * k:.2f}%・損切りで約 {u * risk:,.0f}円{cut}）"]
-    if k <= 0:
-        L[0] = (f"{head}**通貨数の指定: 0通貨 (見送り)**（今日の結果と見張り中の取引の損切りを合わせると、止める線 -{money.DAY_R:.0f}R に届くため。"
+    if lv["level"] == "stopped":
+        L[0] = f"{head}**通貨数の指定: 0通貨 (全停止中)**（{riskauto.stop_message(lv)}）"
+    elif k <= 0:
+        L[0] = (f"{head}**通貨数の指定: 0通貨 (見送り)**（直近24時間の結果と見張り中の取引の損切りを合わせると、止める線 -{money.DAY_R:.0f}R に届くため。"
                 "入るなら見張り中の取引の損切りを建値へ上げるか、決済してから）")
     elif u < STEP:
         L[0] = (f"{head}**通貨数の指定: 1,000通貨未満**（資金の {main * k:.2f}% だと {bal * main * k / 100 / risk:,.0f}通貨。"
                 f"最小の1,000通貨でも損切りで約 {STEP * risk:,.0f}円 = 資金の {STEP * risk / bal * 100:.2f}%{cut}）")
     L.append(f"　{_bal_note()}")
     if d is not None:
-        L.append(f"　今日の合図の結果 {d:+.1f}R" + (f"・見張り中の取引が損切りなら さらに -{op:.1f}R" if op > 0 else "") + f"・止める線 (-{money.DAY_R:.0f}R) まで残り {rem:.1f}R")
-    ul, ovl = _units(bal, price, risk, lo * k)
-    L.append(f"　あなたの設定 ({lo:g}%) なら {ul:,}通貨 (損切りで約 {ul * risk:,.0f}円)" + ("・証拠金 (25倍) の上限で切った" if ovl else "")
-             + f"／上限 {cap:g}% は資金管理の検証の値")
+        L.append(f"　直近24時間の合図の結果 {d:+.1f}R" + (f"・見張り中の取引が損切りなら さらに -{op:.1f}R" if op > 0 else "") + f"・止める線 (-{money.DAY_R:.0f}R) まで残り {rem:.1f}R")
+    L.append("　" + riskauto.describe(lv))
     try:
         usual = int(float(os.environ.get("USUAL_UNITS", "0") or 0))
     except ValueError:

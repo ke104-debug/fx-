@@ -1,14 +1,14 @@
-"""ボスAI (組織の最上位・利用者の指示 2026-11-27: 全統括AIが暴走しているように見える。監査と点検部隊が弱い)。
-全統括AIの結論を最後に確かめ、決まりに合わなければ覆す。監査AI・点検部隊はボスAIに直接報告する。
+"""統括AI (組織の最上位・利用者の指示 2026-11-27: 会議のまとめ役が暴走しているように見える。監査と点検部隊が弱い)。
+会議のまとめ役の結論を最後に確かめ、決まりに合わなければ覆す。監査AI・点検部隊は統括AIに直接報告する。
 判断は決まり (下の B1〜B6) で行う。AI (Groq/Gemini の無料枠) はボスの説明の1行と、見落としの指摘だけ (判断は変えない)。
 
 B1 点検部隊が売買の判断に関わる問題を見つけている → 停止 (新しく入らない・合図を送らない)
 B2 リスク統括が「警戒」 → 停止
 B3 方向の根拠が1人の意見だけ (監査AI: 6割以上を1人が占める) → 向きを取り消す (様子見)
 B4 方向が大きな流れと逆で、1時間・4時間・日足の向きがそろって流れの側にある → 向きを取り消す (11/27 の売り寄りの形)
-B5 全統括AIの直近4週間の成績 (向きを出した時の24時間後の当たり) が、20回以上で5割未満 → 向きを取り消す (成績が戻るまで)
+B5 会議のまとめ役の直近4週間の成績 (向きを出した時の24時間後の当たり) が、20回以上で5割未満 → 向きを取り消す (成績が戻るまで)
 B6 合図は「検証済みの作戦 (config/live.json)」かつ「最終関門 (signal_audit.gate) を通った」ものだけ承認。
-   全統括AIの向きと合図が逆でも、検証済みの作戦を優先する (ただし注意を書く)"""
+   会議のまとめ役の向きと合図が逆でも、検証済みの作戦を優先する (ただし注意を書く)"""
 import json
 import os
 
@@ -21,7 +21,7 @@ LOG = os.path.join(ROOT, "journal", "boss.csv")
 
 
 def supervisor_record(days=28) -> dict:
-    """全統括AI (方向の会議) の成績: 向きを出した時 (|強さ|≥0.25) の24時間後の当たり"""
+    """会議のまとめ役 (方向の会議) の成績: 向きを出した時 (|強さ|≥0.25) の24時間後の当たり"""
     try:
         o = pd.read_csv(os.path.join(ROOT, "journal", "org.csv"), usecols=["time_utc", "price", "overall"])
     except Exception as _qe:
@@ -52,7 +52,7 @@ def _trend_view(h: pd.DataFrame) -> tuple[int, list[str]]:
 
 
 def review(res: dict, h: pd.DataFrame) -> dict:
-    """全統括AIの結論 (meeting.final の res) を確かめる。res に boss を足し、必要なら結論を覆す"""
+    """会議のまとめ役の結論 (meeting.final の res) を確かめる。res に boss を足し、必要なら結論を覆す"""
     reasons, overrides = [], []
     verdict = "承認"
     direction = int(np.sign(res.get("overall", 0))) if abs(res.get("overall", 0)) >= 0.25 else 0
@@ -69,13 +69,13 @@ def review(res: dict, h: pd.DataFrame) -> dict:
     tv, tv_txt = _trend_view(h)
     if direction and tv and direction != tv:
         direction = 0; overrides.append("方向が大きな流れと逆で、1時間・4時間・日足もそろって流れの側 (" + " / ".join(tv_txt) + ")")
-    # B5: 全統括AIの成績
+    # B5: 会議のまとめ役の成績
     rec = supervisor_record()
     from . import mode
     if mode.simple() and direction:
         direction = 0; overrides.append("方向の会議は休止中 (統廃合後は採点だけ。向きは出さない)")
     if direction and rec["n"] >= 20 and rec["hit"] is not None and rec["hit"] < 0.5:
-        direction = 0; overrides.append(f"全統括AIの直近4週間の向きの当たりが {rec['hit']:.0%} ({rec['n']}回) で5割未満")
+        direction = 0; overrides.append(f"会議のまとめ役の直近4週間の向きの当たりが {rec['hit']:.0%} ({rec['n']}回) で5割未満")
     # 合図
     sig = res.get("market", {}).get("signal")
     if verdict != "停止" and sig is not None:
@@ -84,13 +84,13 @@ def review(res: dict, h: pd.DataFrame) -> dict:
         reasons.append("決まりに反する点なし")
     word = {1: "買い寄り", -1: "売り寄り", 0: "向きなし (様子見)"}[direction]
     if verdict != "停止" and overrides:
-        verdict = "修正"        # 全統括AIの結論を覆した
+        verdict = "修正"        # 会議のまとめ役の結論を覆した
     if verdict == "停止":
         concl = "新しく入らない (" + " / ".join(overrides)[:80] + ")"
     elif mode.simple():
         concl = ("作戦の合図あり (" + str(res.get("market", {}).get("text", ""))[:50] + ")") if sig is not None else "様子見 (検証済みの作戦の合図なし)"
     elif overrides and res.get("verdict") in ("買い寄り", "売り寄り") and direction == 0:
-        concl = f"様子見 (全統括AIの『{res.get('verdict')}』を取り消し: {overrides[-1][:60]})"
+        concl = f"様子見 (会議のまとめ役の『{res.get('verdict')}』を取り消し: {overrides[-1][:60]})"
     else:
         concl = res.get("conclusion", "")
     risk_names = sorted({who for who, _ in res.get("risk", {}).get("items", [])})
@@ -102,8 +102,8 @@ def review(res: dict, h: pd.DataFrame) -> dict:
 def line(b: dict) -> str:
     rec = b.get("record", {})
     oi = open_issues()
-    r = f"全統括AIの成績 {rec['hit']:.0%} ({rec['n']}回)" if rec.get("hit") is not None else "全統括AIの成績はまだ集計中"
-    return (f"👑 ボスAI: {b['verdict']}・{b['word']}"
+    r = f"会議のまとめ役の成績 {rec['hit']:.0%} ({rec['n']}回)" if rec.get("hit") is not None else "会議のまとめ役の成績はまだ集計中"
+    return (f"👑 統括AI: {b['verdict']}・{b['word']}"
             + ("".join(f"\n　・覆した理由: {x}" for x in b["overrides"]) if b["overrides"] else "")
             + f"\n　・{r}"
             + (("\n　・未解決の問題: " + " / ".join(oi[:4])) if oi else ""))
@@ -121,11 +121,14 @@ def log(b: dict, res: dict):
 
 
 # ---------------------------------------------------------------- 未解決の問題の管理 (2026-11-27 利用者の指摘 K006)
-# 点検部隊の NG を台帳 (journal/issues.csv) に載せ、直るまで追いかける。放置させないのがボスAIの仕事。
+# 点検部隊の NG を台帳 (journal/issues.csv) に載せ、直るまで追いかける。放置させないのが統括AIの仕事。
 #  初めての NG → すぐ知らせる / 6時間たっても直らない → 6時間ごとに督促 / 24時間以上 → 『🛑 未解決』として毎回の報告の先頭に出し続ける
 #  直ったら (OK に戻ったら) 解決として記録し、知らせる。Claude は作業の最初にこの台帳の未解決を確かめる (CLAUDE.md)
 ISSUES = os.path.join(ROOT, "journal", "issues.csv")
-COLS = ["check", "first_utc", "last_utc", "count", "detail", "status", "resolved_utc", "last_notice_utc"]
+COLS = ["check", "first_utc", "last_utc", "count", "detail", "status", "resolved_utc", "last_notice_utc", "ok_streak"]
+# 2026-12-09 利用者『保守部がミスしても自分を正当化して直さない』: 1回 OK になっただけでは閉じない。続けて CLOSE_AFTER 回 OK で初めて解決にする。
+# 知らせる前に消えた NG も、原因は未確認と明記して閉じる (『1回だけの NG・知らせる前に直った』で黙って消さない)
+CLOSE_AFTER = 3
 
 
 def _load_issues() -> pd.DataFrame:
@@ -133,7 +136,7 @@ def _load_issues() -> pd.DataFrame:
         d = pd.read_csv(ISSUES, dtype=str).fillna("")
         for c in COLS:
             if c not in d:
-                d[c] = ""
+                d[c] = "0" if c == "ok_streak" else ""
         d = d[COLS].astype(str)
         # 同じ点検の『未解決』が複数行になっていたら最後の1行だけ残す (2026-11-30: 監視と毎時の分析の保存がぶつかって3行になっていた)
         op = d[d.status == "未解決"]
@@ -160,6 +163,7 @@ def track_issues(rows: list[dict], deep=False, dry=False) -> list[tuple[str, str
         if not r["ok"]:
             if openm.any():
                 i = d.index[openm][-1]
+                d.loc[i, "ok_streak"] = "0"
                 d.loc[i, ["last_utc", "detail"]] = [f"{now:%Y-%m-%d %H:%M}", str(r["detail"])[:300]]
                 d.loc[i, "count"] = str(int(float(d.loc[i, "count"] or 0)) + 1)
                 age = (now - pd.Timestamp(d.loc[i, "first_utc"], tz="UTC")).total_seconds() / 3600
@@ -176,28 +180,36 @@ def track_issues(rows: list[dict], deep=False, dry=False) -> list[tuple[str, str
                 # 初めての NG は台帳に書くだけ (次の点検でも NG なら知らせる)。売買に関わる点検 (URGENT_CHECKS) はすぐ知らせる
                 urgent = r["check"] in URGENT_CHECKS
                 d.loc[len(d)] = [r["check"], f"{now:%Y-%m-%d %H:%M}", f"{now:%Y-%m-%d %H:%M}", "1", str(r["detail"])[:300], "未解決", "",
-                                 f"{now:%Y-%m-%d %H:%M}" if urgent else ""]
+                                 f"{now:%Y-%m-%d %H:%M}" if urgent else "", "0"]
                 if urgent:
                     new.append((r["check"], r["detail"]))
         elif openm.any():
             # 毎晩だけの点検 (deep) は毎時の回では見ないので、OK になっても解決にしない
             i = d.index[openm][-1]
+            try:
+                streak = int(float(d.loc[i, "ok_streak"] or 0)) + 1
+            except ValueError:
+                streak = 1
+            d.loc[i, "ok_streak"] = str(streak)
+            if streak < CLOSE_AFTER:
+                continue
             noticed = str(d.loc[i, "last_notice_utc"]) not in ("", "nan")
-            d.loc[i, ["status", "resolved_utc"]] = ["解決" if noticed else "解決 (1回だけの NG・知らせる前に直った)", f"{now:%Y-%m-%d %H:%M}"]
-            if noticed:
+            d.loc[i, ["status", "resolved_utc"]] = [f"解決 ({CLOSE_AFTER}回続けて OK)" if noticed
+                                                    else f"解決 ({CLOSE_AFTER}回続けて OK・原因は未確認。週次で一覧に出す)", f"{now:%Y-%m-%d %H:%M}"]
+            if noticed:   # 知らせる前に消えた NG は Discord に送らず、週次の見直しの『原因を確かめずに閉じた問題』に出す
                 fixed.append(r["check"])
     if not NOTIFY_ISSUES:      # 台帳 (journal/issues.csv) には残すが、Discord には送らない
         new, nag, fixed = [], [], []
     if new:
-        msgs.append(("wait", "🔧 点検部隊: 新しい問題 (ボスAIが追跡を開始)",
+        msgs.append(("wait", "🔧 点検部隊: 新しい問題 (統括AIが追跡を開始)",
                      "\n".join(f"・**{c}**: {str(t)[:250]}" for c, t in new)
-                     + "\n━━━━━━━━━━\n直るまでボスAIが追いかけます (6時間ごとに督促、24時間を超えたら報告の先頭に出し続けます)"))
+                     + "\n━━━━━━━━━━\n直るまで統括AIが追いかけます (6時間ごとに督促、24時間を超えたら報告の先頭に出し続けます)"))
     if nag:
-        msgs.append(("wait", "🛑 ボスAI: 未解決の問題の督促",
+        msgs.append(("wait", "🛑 統括AI: 未解決の問題の督促",
                      "\n".join(f"・**{c}** — {age:.0f}時間 未解決: {str(t)[:200]}" for c, age, t in nag)
                      + "\n━━━━━━━━━━\n修正を Claude に依頼してください (Claude は作業の最初にこの一覧を確認する決まり)"))
     if fixed:
-        msgs.append(("info", "✅ ボスAI: 問題が解決しました", "\n".join(f"・{c}" for c in fixed)))
+        msgs.append(("info", "✅ 統括AI: 問題が解決しました", "\n".join(f"・{c}" for c in fixed)))
     if not dry:
         os.makedirs(os.path.dirname(ISSUES), exist_ok=True)
         d.to_csv(ISSUES, index=False)
@@ -216,7 +228,7 @@ def open_issues() -> list[str]:
 
 
 # ---------------------------------------------------------------- 引き締め (2026-11-27 利用者: 各部隊の暴走と、お互いの甘やかしを引き締めるのがボス)
-# ボスAIは各部隊と別の物差しで見張る。暴走した作戦は自分で止め (config/live.json の paused_by_boss)、戻すのは利用者の承認か再検証の後。
+# 統括AIは各部隊と別の物差しで見張る。暴走した作戦は自分で止め (config/live.json の paused_by_boss)、戻すのは利用者の承認か再検証の後。
 #  D1 作戦の暴走: 実際の連敗が23年の最大連敗を超えた / 直近20回の合計が23年の最悪の20回より悪い → その作戦を止める
 #  D2 合図の数の暴走: 1週間の合図が23年の平均の3倍 (かつ +5回) を超えた → 暴走の疑い。毎週4回以上のはずの作戦が2週間0回 → 止まっている疑い
 #  D3 一方向の偏り: 方向の会議・速報の AI・調査班の読みが、30回以上で9割以上同じ向き → 偏り
@@ -262,7 +274,7 @@ def discipline(dry=False) -> tuple[list[dict], list[tuple[str, str, str]]]:
                 bad.append((k, f"直近20回の合計 {last20.sum():+.1f}R (23年の最悪 {st[k]['worst20']:+.1f}R より悪い)"))
         for k, why in bad:
             if not dry and _pause(k, why):
-                msgs.append(("wait", f"🛑 ボスAI: 作戦を停止 ({k})", f"{why}\n23年の検証の範囲を外れたので、通知を止めました。再検証と利用者の承認で戻します"))
+                msgs.append(("wait", f"🛑 統括AI: 作戦を停止 ({k})", f"{why}\n23年の検証の範囲を外れたので、通知を止めました。再検証と利用者の承認で戻します"))
         rows.append({"check": "ボス: 作戦の暴走", "ok": not bad, "detail": " / ".join(f"{k}: {w}" for k, w in bad) or "どの作戦も23年の範囲内"})
     except Exception as e:
         rows.append({"check": "ボス: 作戦の暴走", "ok": False, "detail": f"確かめられない ({str(e)[:60]})"})

@@ -143,7 +143,7 @@ def add(side: int, entry: float, stop: float, target: float, key: str, t_epoch: 
 
 
 def _record(p, px, why, t):
-    """決済の記録。risk_pips (最初の損切り幅) を残し、ボスAIが R で作戦の暴走を見張れるようにする"""
+    """決済の記録。risk_pips (最初の損切り幅) を残し、統括AIが R で作戦の暴走を見張れるようにする"""
     import pandas as _pd
     row = {"id": p["id"], "side": p["side"], "entry": p["entry"], "exit": round(px, 3), "pips": round(p["side"] * (px - p["entry"]) * 100, 1),
            "result": why, "opened": time.strftime("%Y-%m-%d %H:%M", time.gmtime(p["opened"])), "closed": time.strftime("%Y-%m-%d %H:%M", time.gmtime(t)),

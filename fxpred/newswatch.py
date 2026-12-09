@@ -393,7 +393,7 @@ def weekend_run(dry=False):
         print(title); print(body)
         if not dry:
             notify.send(title, body, color=color)
-    try:   # Discord でボスAIと話す (週末も)
+    try:   # Discord で統括AIと話す (週末も)
         from .org import discord_chat
         discord_chat.check(st, dry=dry)
     except Exception as e:

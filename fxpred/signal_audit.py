@@ -112,7 +112,7 @@ def gate(side: int, key: str | None = None) -> tuple[bool, list[str]]:
     except Exception as _qe:
         __import__("fxpred.quiet", fromlist=["note"]).note("signal_audit:day_stop", _qe)
     notes = [f"監査AI: {x}" for x in audit_notes()]
-    try:   # ボスAI (組織の最上位) の直近の判断
+    try:   # 統括AI (組織の最上位) の直近の判断
         import os
         b = pd.read_csv(os.path.join(os.path.dirname(__file__), "..", "journal", "boss.csv")).iloc[-1]
         if pd.Timestamp(b.time_utc, tz="UTC") >= pd.Timestamp.now(tz="UTC") - pd.Timedelta(hours=1.5):
@@ -121,7 +121,7 @@ def gate(side: int, key: str | None = None) -> tuple[bool, list[str]]:
                 # ボスが止める理由は2つだけ (B1 点検部隊の報告 / B2 リスク統括が警戒)。点検の報告の文の中にも ' / ' があるので、言葉で見分ける
                 rest = "リスク統括が警戒" if "リスク統括が警戒" in str(b.overrides) else ""
                 if not rest and "点検部隊の報告" in str(b.overrides):
-                    return False, ["ボスAI: 停止中 (点検の問題) だが、この作戦には関係しない問題なので送る"] + notes
+                    return False, ["統括AI: 停止中 (点検の問題) だが、この作戦には関係しない問題なので送る"] + notes
                 # 止めた理由がリスク統括の『警戒』だけで、その中身が作戦ごとの『止めなくてよい理由』だけなら送る (2026-12-02 利用者の方針:
                 # 検証で不利とわかっている時だけ止める)。止めなくてよい理由の根拠 (23年):
                 #  急変の作戦: 値動きが普段の2.5倍以上の時の SF +0.13R (作る +0.08 / 確かめ +0.19)
@@ -135,14 +135,14 @@ def gate(side: int, key: str | None = None) -> tuple[bool, list[str]]:
                 if rest == "リスク統括が警戒" and ok_names and _risk_only(ok_names) and ("介入警戒" not in _risk_names() or _iv_stage() < 4):
                     why = "・".join(x for x in _risk_names() if x in ok_names)
                     tail = "。滑りに注意" if key in SHOCK_KEYS else ""
-                    return False, [f"ボスAI: 停止中 ({why}) だが、この作戦は23年の検証で止めない方が成績が良い (または止める根拠が無い) ので送る{tail}"] + notes
-                return True, [f"ボスAIが停止中: {b.overrides}"]
+                    return False, [f"統括AI: 停止中 ({why}) だが、この作戦は23年の検証で止めない方が成績が良い (または止める根拠が無い) ので送る{tail}"] + notes
+                return True, [f"統括AIが停止中: {b.overrides}"]
             if int(b.direction) == -side:
-                notes = ["ボスAIの見立てと逆向き (検証済みの作戦なので送るが、慎重に)"] + notes
+                notes = ["統括AIの見立てと逆向き (検証済みの作戦なので送るが、慎重に)"] + notes
             else:
-                notes = ["ボスAI: 承認 (検証済みの作戦・点検の問題なし)"] + notes
+                notes = ["統括AI: 承認 (検証済みの作戦・点検の問題なし)"] + notes
     except Exception as e:
-        print("ボスAIの判断を読めませんでした:", e)
+        print("統括AIの判断を読めませんでした:", e)
     return False, notes
 
 
@@ -171,7 +171,7 @@ def _risk_names() -> list[str]:
 
 
 def _risk_only(allowed: tuple) -> bool:
-    """直近のボスAIの記録で、リスクの理由が allowed の担当だけか"""
+    """直近の統括AIの記録で、リスクの理由が allowed の担当だけか"""
     import os
     try:
         b = pd.read_csv(os.path.join(os.path.dirname(__file__), "..", "journal", "boss.csv")).iloc[-1]
@@ -194,7 +194,7 @@ def _iv_stage() -> int:
 
 
 def _risk_only_wild() -> bool:
-    """直近のボスAIの記録で、リスクの理由が値動き異常・指標警戒・週末/時間帯だけか (介入警戒・連敗などが入っていれば False)"""
+    """直近の統括AIの記録で、リスクの理由が値動き異常・指標警戒・週末/時間帯だけか (介入警戒・連敗などが入っていれば False)"""
     import os
     try:
         b = pd.read_csv(os.path.join(os.path.dirname(__file__), "..", "journal", "boss.csv")).iloc[-1]

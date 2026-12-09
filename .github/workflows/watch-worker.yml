@@ -1,0 +1,29 @@
+# 時計役 (Cloudflare Worker) の見張り (2026-12-09)。時計役が止まると5分監視も止まるので、GitHub 側からも確かめる (相互の見張り)。
+# Secret WORKER_URL (時計役の URL。ブラウザで開くと状態が出るもの) が未設定なら、何もせず終わる。
+# GitHub の定期実行は間引かれることがあるため、6時間ごとに予定し、1回でも動けば確かめられるようにする。
+name: watch-worker
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 時計役が応答するか確かめる
+        env:
+          WORKER_URL: ${{ secrets.WORKER_URL }}
+          OPS: ${{ secrets.DISCORD_WEBHOOK_URL_OPS }}
+          MAIN: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          if [ -z "$WORKER_URL" ]; then echo "WORKER_URL が未設定のため確認しない"; exit 0; fi
+          body=$(curl -s -m 20 "$WORKER_URL" || true)
+          if echo "$body" | grep -q '"token_set": true'; then echo "時計役は応答した"; exit 0; fi
+          hook="${OPS:-$MAIN}"
+          [ -z "$hook" ] && { echo "::error::時計役が応答しない (知らせ先が未設定)"; exit 1; }
+          curl -s -m 20 -H "Content-Type: application/json" \
+            -d '{"content":"🚨 GitHub 側の見張り: 時計役 (Cloudflare Worker) が応答しません。5分監視が起動されない可能性があります。Cloudflare の Worker を確認してください"}' "$hook"
+          exit 1

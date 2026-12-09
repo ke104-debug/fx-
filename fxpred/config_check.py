@@ -63,6 +63,13 @@ def check() -> list[str]:
             for k, v in cp.items():
                 if not _num(v, 0.01, 3.0):
                     errs.append(f"risk.json cap_pct.{k} は 0.01〜3 (資金の%): {v!r}")
+        au = rk.get("auto", {})   # 2026-12-09 張りの自動決定 (org/riskauto.py)
+        for k in ("dd_target_pct", "dd_at_caps_pct", "halve_at_pct", "stop_at_pct"):
+            if k in au and not _num(au[k], 1, 90):
+                errs.append(f"risk.json auto.{k} は 1〜90 (%): {au[k]!r}")
+        if au and not (_num(au.get("halve_at_pct", 15), 1, 90) and _num(au.get("stop_at_pct", 25), 1, 90)
+                       and float(au.get("halve_at_pct", 15)) < float(au.get("stop_at_pct", 25))):
+            errs.append("risk.json auto: halve_at_pct は stop_at_pct より小さくする")
     from . import scan
     known = set(scan.LABEL)
     live = _load("live.json", errs)

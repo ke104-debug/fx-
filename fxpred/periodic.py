@@ -216,6 +216,19 @@ def review(h: pd.DataFrame, days: int, monthly: bool) -> tuple[str, str]:
             lines += ["", "**部署ごとの成績 (本番)・目標との差**"] + [f"・{x}" for x in scorecard.report()]
         except Exception as e:
             lines += ["", "**部署ごとの成績 (本番)・目標との差**", f"・⚠️ エラーで作れませんでした ({str(e)[:60]})"]
+        try:   # 関門の仮の成績 (2026-12-09 議論 A8: 送らなかった合図を取っていたら。関門が損を防いだか、利益を捨てたか)
+            from .org import gateaudit as _ga
+            lines += ["", "**関門の仮の成績 (送らなかった合図)**"] + [f"・{x}" for x in _ga.report(h)]
+        except Exception as e:
+            lines += ["", "**関門の仮の成績 (送らなかった合図)**", f"・⚠️ エラーで作れませんでした ({str(e)[:60]})"]
+        try:   # 2026-12-09 利用者『保守部が自分を正当化しない』: 原因を確かめずに閉じた問題を週次で必ず出す
+            import os as _o2
+            _ip = _o2.path.join(_o2.path.dirname(__file__), "..", "journal", "issues.csv")
+            _iv = pd.read_csv(_ip, dtype=str).fillna("")
+            _iv = _iv[(_iv.status.str.contains("原因は未確認|1回だけ")) & (pd.to_datetime(_iv.resolved_utc, utc=True, errors="coerce") >= pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=7))]
+            lines += ["", f"**原因を確かめずに閉じた問題 (直近7日 {len(_iv)}件)**"] + [f"・{r.check}: {r.detail[:80]}" for r in _iv.tail(10).itertuples()]
+        except Exception as e:
+            print("原因未確認の問題の一覧のエラー:", e)
         try:   # 買い派と売り派の議論 (裏の検証 2026-12-07)。通知・判断には使わず、正解率だけ報告
             from .org import debate as _db
             lines += ["", "**買い派と売り派の議論 (裏の検証)**"] + [x if x.startswith("・") else f"・{x}" for x in _db.report()]
@@ -233,7 +246,7 @@ def review(h: pd.DataFrame, days: int, monthly: bool) -> tuple[str, str]:
         except Exception as e:
             lines += ["", "**2つの組織の競争 (組織A・組織B)**", f"・⚠️ エラーで作れませんでした ({str(e)[:60]})"]
             print("2つの組織の競争のエラー:", e)
-        try:   # 組織の競争リーグ (ボスAIが入れ替えを提案する)
+        try:   # 組織の競争リーグ (統括AIが入れ替えを提案する)
             from . import league
             league.settle()
             lines += ["", "**組織の競争リーグ**"] + [f"{x}" for x in league.table()]

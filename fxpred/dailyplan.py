@@ -367,7 +367,7 @@ def morning_message(h: pd.DataFrame, a: dict, fc: dict, reviews: list[dict], lea
         if _md.simple():
             from .org import meeting, infodesk, gem, groq
             org_res = meeting.final(h)
-            lines += ["━━━━━━━━━━", f"結論 (ボスAI): {org_res['conclusion']}", "環境メモ (情報部):"] + [f"・{x}" for x in infodesk.memo(h, org_res)]
+            lines += ["━━━━━━━━━━", f"結論 (統括AI): {org_res['conclusion']}", "環境メモ (情報部):"] + [f"・{x}" for x in infodesk.memo(h, org_res)]
             try:
                 from . import userview
                 lines += [f"・{x}" for x in userview.lines(h)]
@@ -379,16 +379,16 @@ def morning_message(h: pd.DataFrame, a: dict, fc: dict, reviews: list[dict], lea
             from .org import boss as _bs
             oi = _bs.open_issues()
             if oi:
-                lines = lines[:1] + ["🛑 ボスAI: 未解決の問題 " + " / ".join(oi[:5])] + lines[1:]
+                lines = lines[:1] + ["🛑 統括AI: 未解決の問題 " + " / ".join(oi[:5])] + lines[1:]
             lines += [f"・{gem.status()}", f"・{groq.status()}"]
     except Exception as e:
         print("環境メモのエラー:", e)
-    try:   # AI の組織 (検証中): 全統括AIの結論・リスク管理部隊・Gemini のまとめ・監査AI
+    try:   # AI の組織 (検証中): 会議のまとめ役の結論・リスク管理部隊・Gemini のまとめ・監査AI
         from .org import meeting, auditor, mode as _md2
         if _md2.simple():
             raise StopIteration    # 統廃合後は出さない (mode を full に戻すと元どおり)
         org_res = meeting.final(h)
-        lines += ["━━━━━━━━━━", "AIの組織の会議 (検証中・参考)", f"・全統括AI: {org_res['conclusion']}",
+        lines += ["━━━━━━━━━━", "AIの組織の会議 (検証中・参考)", f"・会議のまとめ役: {org_res['conclusion']}",
                   f"・リスク管理部隊: {org_res['risk']['level']}" + (f" ({org_res['risk']['items'][0][1]})" if org_res["risk"]["items"] else "")]
         summ = [o["reason"] for o in org_res["ops"] if o["name"] == "AI情報|まとめ"]
         if summ:

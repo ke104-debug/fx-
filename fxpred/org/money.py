@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 RISK_PCT = 1.0
-USER_RISK = (2.0, 3.0)   # 利用者の設定 (2026-12-03): 1回の損切り = 資金の2〜3%。目標 (1日 資金の1%) の達成度の換算だけに使う。通知に数量は載せない
+USER_RISK = (2.0, 3.0)   # 旧: 利用者の設定 (2026-12-03)。2026-12-09 から張りはシステムが決める (org/riskauto.py)。ここは riskauto が使えない時の換算の予備だけ
 GOAL_DAY_PCT = 1.0       # 小目標: 1日で資金の1% (CLAUDE.md)
 DAY_R, WEEK_R, MONTH_R = 3.0, 4.0, 8.0   # 2026-12-03 日 -2R → -3R (利用者の承認。23年: -2R で止めると 組織A・B +0.34R/日 → +0.31R/日 と少し悪く、-3R は +0.33R/日)   # 何週間も続く連敗の目減りも区切るため、月の上限も置く
 
@@ -49,13 +49,10 @@ def limits(h: pd.DataFrame, now=None) -> dict:
         return {"stop": False, "text": "結果を数えられず"}
     if ev.empty:
         return {"stop": False, "text": "送った合図の結果なし"}
-    jst = now + pd.Timedelta(hours=9)
-    day0 = (jst.normalize() - pd.Timedelta(hours=9))
-    week0 = day0 - pd.Timedelta(days=jst.weekday())
-    month0 = (jst.normalize() - pd.Timedelta(days=jst.day - 1)) - pd.Timedelta(hours=9)
-    d, w, m = ev.R[ev.t >= day0].sum(), ev.R[ev.t >= week0].sum(), ev.R[ev.t >= month0].sum()
+    # 2026-12-09: 日付・週・月の区切りをやめ、直近24時間・7日・30日で数える (区切りの直後に損の枠が戻る穴をふさぐ。自動売買でも同じ決まりを使う)
+    d, w, m = (ev.R[ev.t >= now - pd.Timedelta(days=n)].sum() for n in (1, 7, 30))
     stop = d <= -DAY_R or w <= -WEEK_R or m <= -MONTH_R
-    txt = f"今日 {d:+.1f}R / 今週 {w:+.1f}R / 今月 {m:+.1f}R (上限 日-{DAY_R:.0f}R・週-{WEEK_R:.0f}R・月-{MONTH_R:.0f}R)"
+    txt = f"直近24時間 {d:+.1f}R / 7日 {w:+.1f}R / 30日 {m:+.1f}R (上限 -{DAY_R:.0f}R・-{WEEK_R:.0f}R・-{MONTH_R:.0f}R)"
     return {"stop": bool(stop), "text": ("損失の上限に達したため新しく入らない: " if stop else "") + txt}
 
 
@@ -68,7 +65,13 @@ def goal_lines(h: pd.DataFrame, now=None) -> list[str]:
     except Exception as _qe:
         __import__("fxpred.quiet", fromlist=["note"]).note("org.money:goal", _qe)
         return []
-    lo, hi = USER_RISK
+    try:   # 2026-12-09: 換算は利用者の2〜3%ではなく、システムが決めた今の張りで行う
+        from . import riskauto as _ra
+        _lv = _ra.level()
+        lo, hi = sorted((_ra.pct('MC', lv=_lv), _ra.pct('TL', lv=_lv)))
+        lo = max(lo, 1e-6)
+    except Exception:
+        lo, hi = USER_RISK
     jst = now + pd.Timedelta(hours=9)
     y0 = (jst.normalize() - pd.Timedelta(days=1) + pd.Timedelta(hours=10)) - pd.Timedelta(hours=9)   # 昨日の10時〜今日1時 (日本時間)
     if ev.empty:
@@ -82,20 +85,20 @@ def goal_lines(h: pd.DataFrame, now=None) -> list[str]:
         bdays = pd.bdate_range(end=(now - pd.Timedelta(hours=16)).normalize().tz_localize(None), periods=20, tz="UTC")
         r20 = float(per.reindex(bdays, fill_value=0).mean())
     ok = dR * lo >= GOAL_DAY_PCT
-    L = [f"🎯 **昨日の合図の結果 {dR:+.1f}R**（{n}回・資金で約 {dR * lo:+.1f}〜{dR * hi:+.1f}%）　目標 1日 {GOAL_DAY_PCT:.0f}% {'✅ 達成' if ok else '未達'}"]
-    need = GOAL_DAY_PCT / lo                       # 達成とみなす R (資金の2%換算で1% = +0.5R。控えめな方で数える)
+    L = [f"🎯 **昨日の合図の結果 {dR:+.1f}R**（{n}回・資金で約 {dR * lo:+.2f}〜{dR * hi:+.2f}%）　目標 1日 {GOAL_DAY_PCT:.0f}% {'✅ 達成' if ok else '未達'}"]
+    need = GOAL_DAY_PCT / hi                       # 達成とみなす R (今の張りの大きい方で換算。2026-12-09)
     if not ev.empty:
         m0 = (jst.normalize() - pd.Timedelta(days=jst.day - 1)).tz_localize(None)
         mdays = pd.bdate_range(m0, (now - pd.Timedelta(hours=16)).normalize().tz_localize(None), tz="UTC")   # 終わった取引日 (日本時間 翌1時まで) だけ
         if len(mdays):
             pm = per.reindex(mdays, fill_value=0)
             hit = int((pm >= need).sum())
-            L.append(f"　**ノルマ達成率 今月 {hit}/{len(mdays)}日 ({hit / len(mdays):.0%})**・今月の合計 {pm.sum():+.1f}R（資金で約 {pm.sum() * lo:+.1f}〜{pm.sum() * hi:+.1f}% / 中目標 22%）")
+            L.append(f"　**ノルマ達成率 今月 {hit}/{len(mdays)}日 ({hit / len(mdays):.0%})**・今月の合計 {pm.sum():+.1f}R（資金で約 {pm.sum() * lo:+.2f}〜{pm.sum() * hi:+.2f}% / 中目標 22%）")
         if r20 is not None:
             b20 = per.reindex(bdays, fill_value=0)
-            L.append(f"　直近20営業日: 達成 {int((b20 >= need).sum())}/20日・平均 {r20:+.2f}R/日（資金で約 {r20 * lo:+.1f}〜{r20 * hi:+.1f}%/日）")
+            L.append(f"　直近20営業日: 達成 {int((b20 >= need).sum())}/20日・平均 {r20:+.2f}R/日（資金で約 {r20 * lo:+.2f}〜{r20 * hi:+.2f}%/日）")
     L.append("[[GOAL_YEN]]")      # 送る直前に金額へ (口座の金額は Secret から。fxpred/sizing.py)
-    L.append(f"　※達成 = その日の合図の結果が +{need:.1f}R 以上 (1回の損切り=資金の{lo:.0f}%で1%)")
+    L.append(f"　※達成 = その日の合図の結果が +{need:.1f}R 以上 (1回の損切り=資金の{hi:.2f}%で1%)")
     return L
 
 
@@ -104,7 +107,7 @@ _TR = {}
 
 
 def today_R(now=None) -> float | None:
-    """日本時間の今日、送った合図の決済済みの結果 (R)。5分ごとに数え直す。数えられない時は None"""
+    """直近24時間に送った合図の決済済みの結果 (R)。名前は互換のため today_R のまま。5分ごとに数え直す。数えられない時は None"""
     now = now or pd.Timestamp.now(tz="UTC")
     if _TR.get("t") is not None and (now - _TR["t"]).total_seconds() < 300:
         return _TR["v"]
@@ -112,9 +115,7 @@ def today_R(now=None) -> float | None:
     try:
         from .. import scan
         ev = results(scan.load_recent())
-        jst = now + pd.Timedelta(hours=9)
-        day0 = jst.normalize() - pd.Timedelta(hours=9)
-        v = 0.0 if ev.empty else float(ev.R[ev.t >= day0].sum())
+        v = 0.0 if ev.empty else float(ev.R[ev.t >= now - pd.Timedelta(hours=24)].sum())   # 2026-12-09: 直近24時間
     except Exception as _qe:
         __import__("fxpred.quiet", fromlist=["note"]).note("org.money:today_R", _qe)
     _TR.update(t=now, v=v)
@@ -149,6 +150,13 @@ def day_stop(now=None) -> str | None:
     msg = None
     d = today_R(now)
     if d is not None and d <= -DAY_R:
-        msg = f"今日の損失が上限に達した ({d:+.1f}R、上限 -{DAY_R:.0f}R)。今日は新しいチャンス通知を止める (持っている取引の決済の通知は続ける)"
+        msg = f"直近24時間の損失が上限に達した ({d:+.1f}R、上限 -{DAY_R:.0f}R)。新しいチャンス通知を止める (持っている取引の決済の通知は続ける)"
+    # 7日・30日の上限は今までどおりリスク統括の『警戒』として扱い、ここでは止めない (23年で止めた方が良いと確かめていないため。CLAUDE.md の方針)
+    if msg is None:   # 本番の下落による全停止 (2026-12-09 停止の状態は 通常/新規停止/全停止 の3つ)
+        try:
+            from . import riskauto
+            msg = riskauto.stop_message()
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("org.money:day_stop_riskauto", _qe)
     _DAY.update(t=now, msg=msg)
     return msg

@@ -138,6 +138,6 @@ def forecast(h, res: dict, now=None) -> tuple[str, str] | None:
         exp = None
     exp = exp or f"今の1時間の平均的な値幅 {h.atr.iat[-1] * 100:.0f}pips の1.5倍前後 (記録がたまるまでの目安)"
     body = (f"{' / '.join(titles)[:200]}\n━━━━━━━━━━\n動きの大きさの目安: {exp}\n"
-            f"全統括AI: {res.get('conclusion', '')}\n方向の会議: {res.get('verdict', '')} ({res.get('overall', 0):+.2f}) / リスク: {res.get('risk', {}).get('level', '')}\n"
+            f"会議のまとめ役: {res.get('conclusion', '')}\n方向の会議: {res.get('verdict', '')} ({res.get('overall', 0):+.2f}) / リスク: {res.get('risk', {}).get('level', '')}\n"
             "━━━━━━━━━━\n発表後に紙の上で試す作戦: A 5分の動きに順張り / B 15分の動きに逆張り / C 組織の判断。結果は発表の約1時間後に送ります")
     return f"🧪 重要指標の予想 ({(pd.Timestamp(r, unit='s', tz='UTC') + pd.Timedelta(hours=9)):%m/%d %H:%M})", body
