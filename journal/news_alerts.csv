@@ -266,3 +266,5 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-09 05:25,2026-12-09 05:19,植田日銀総裁、午後3時から参院特別委に出席＝国会筋,2,0,植田総裁が参院特別委員会に出席し、金融政策の方向性が注目される,160.948,Groq,速報,今日,植田総裁委員会出席,False,,Reuters
 2026-12-09 05:25,2026-12-09 05:19,日銀が当座預金トークン化を検証 自民党は国債・株式で第2弾提言へ,1,0,日銀が当座預金のトークン化を検証、デジタル通貨への取り組みが進む,160.948,Groq,速報,今日,日銀トークン化検証,False,,CoinPost
 2026-12-09 06:21,2026-12-09 06:19,BoJ's Ueda: A 25 bps rate hike will increase the interest the BoJ pays on reserves piled with the central bank by 1 tril,2,-2,BoJ Ueda: 25bps hike raises reserve,161.117,Groq,速報,今日,BoJ 25bps hike statement,False,,FinancialJuice
+2026-12-09 06:27,2026-12-09 06:25,BoJ Gov Ueda: Raising rates will contribute to stably achieving 2% inflation,1,1,植田日銀総裁「利上げは2%の物価目標達成に寄与」,161.107,Gemini,速報,今日,植田総裁発言・利上げとインフレ目標,False,,FinancialJuice
+2026-12-09 06:27,2026-12-09 06:24,BoJ Gov Ueda: Japan needs to boost supply capacity to achieve sustained growth,1,1,植田日銀総裁「日本は持続的成長へ供給力強化が必要」,161.107,Gemini,速報,今日,植田総裁発言・供給力強化の必要性,False,,FinancialJuice
