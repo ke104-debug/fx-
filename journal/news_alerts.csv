@@ -319,3 +319,12 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-09 19:45,2026-12-09 19:43,Fed Chair Warsh: Will start receiving task-force findings in coming weeks,0,0,数週間以内にタスクフォースの報告受領を開始すると言及,161.31,Gemini,速報,今日,ウォーシュFRB議長会見,False,,FinancialJuice
 2026-12-09 19:45,2026-12-09 19:42,"Fed Chair Warsh: Other central banks are making similar judgments; inflation is a problem not confined to the US, so syn",2,1,他中銀も同様の判断をしており同調的引き締めが予想される,161.31,Gemini,速報,今日,ウォーシュFRB議長会見,False,,FinancialJuice
 2026-12-09 19:45,2026-12-09 19:42,Fed Chair Warsh: Today we removed a second dose of accommodation,1,1,本日2回目の金融緩和の解消を行ったと発言,161.31,Gemini,速報,今日,ウォーシュFRB議長会見,False,,FinancialJuice
+2026-12-09 19:50,2026-12-09 19:42,【ウォーシュFRB議長】「本日、2度目の金融緩和縮小を実施」(フィスコ),3,2,ウォーシュ議長が本日2度目の金融緩和縮小を実施したと発言,161.258,Gemini,速報,今日,ウォーシュFRB議長発言,True,○出来事の速報・FRB・引き締め・利上げの方向 (本日、2度目の金融緩和縮小を実施),Yahoo!ファイナンス
+2026-12-09 19:50,2026-12-09 19:39,【ウォーシュFRB議長】「FRBはインフレへの対応に取り組んでいる」(フィスコ),1,1,ウォーシュ議長がインフレ対応に取り組んでいると発言,161.258,Gemini,速報,今日,ウォーシュFRB議長発言,False,,Yahoo!ファイナンス
+2026-12-09 19:50,2026-12-09 19:49,Fed Chair Warsh: Last six weeks turned out to be pretty information-rich,0,0,過去6週間は情報が豊富だったとウォーシュ議長が発言,161.258,Gemini,速報,今日,ウォーシュFRB議長発言,False,,FinancialJuice
+2026-12-09 19:50,2026-12-09 19:48,"Fed's Chair Warsh: But look at financial conditions with a much broader measure than the equity markets,",0,0,金融状況を株式市場より広い尺度で見ると議長が発言,161.258,Gemini,速報,今日,ウォーシュFRB議長発言,False,,FinancialJuice
+2026-12-09 19:50,2026-12-09 19:48,"Fed Chair Warsh: Don't want to say that the equity markets are irrelevant; they affect wealth, confidence and consumptio",0,0,株式市場は資産や消費に影響を与えると議長が指摘,161.258,Gemini,速報,今日,ウォーシュFRB議長発言,False,,FinancialJuice
+2026-12-09 19:50,2026-12-09 19:46,Fed's Chair Warsh: I personally am happy to engage with the president,0,0,大統領と対話することに意欲的と議長が発言,161.258,Gemini,速報,今日,ウォーシュFRB議長発言,False,,FinancialJuice
+2026-12-09 19:50,2026-12-09 19:45,Fed's Chair Warsh: I periodically have discussions with the president,0,0,大統領と定期的に協議していると議長が言及,161.258,Gemini,速報,今日,ウォーシュFRB議長発言,False,,FinancialJuice
+2026-12-09 19:50,2026-12-09 19:44,Fed Chair Warsh: Prepared to do what we have to about inflation,2,1,インフレ対策に必要な行動をとる準備があると議長が強調,161.258,Gemini,速報,今日,ウォーシュFRB議長発言,False,,FinancialJuice
+2026-12-09 19:50,2026-12-09 19:42,"Fed Chair Warsh: Our aim is to make the period of expansion longer, durable and far reaching",0,0,経済拡大期の長期化と持続性が目標と議長が発言,161.258,Gemini,速報,今日,ウォーシュFRB議長発言,False,,FinancialJuice
