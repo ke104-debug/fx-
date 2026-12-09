@@ -9,7 +9,7 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1796790815,
+  "checked": 1796791116,
   "alerts": [
    "shock"
   ]
@@ -36,7 +36,7 @@
    "decay",
    "tp1"
   ],
-  "checked": 1796790815
+  "checked": 1796791116
  },
  {
   "id": "MC-1796790817",
@@ -51,10 +51,11 @@
   "risk0": 0.0611,
   "mode": "trail",
   "atr": 0.0771,
-  "best": 160.959,
+  "best": 160.97300720214844,
   "risk": 0.06106349400110389,
   "silent": true,
   "midnight": true,
-  "midnight_h": 0
+  "midnight_h": 0,
+  "checked": 1796791116
  }
 ]
