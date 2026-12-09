@@ -126,7 +126,9 @@ def render_size(args: str) -> str:
     from .org import money, riskauto
     lv = riskauto.level()
     auto = riskauto.pct(key=kv.get("key"), cap_value=cap, lv=lv)    # 2026-12-09 利用者『張りはシステムに任せる』
-    main = auto if pct is None else min(pct, auto)
+    # 2026-12-10 (Gemini との議論): AI の会議の推奨で張りを下げていたが、AI が呼べた時 (約2割) と呼べない時で別の決まりになり、
+    # 検証していない AI が張りを変えていた。→ 張りはシステムの自動の値だけ。AI の推奨は参考として書き、council.csv で成績を記録し続ける
+    main = auto
     d = money.today_R()
     op = money.open_risk_R()                                      # 見張り中の取引が損切りになった時の損 (R)。2026-12-08 組織の問題④
     rem = None if d is None else money.DAY_R + min(d, 0.0) - op  # 今日 -DAY_R R までの残り (R)。見張り中の損も引く
@@ -142,6 +144,8 @@ def render_size(args: str) -> str:
     elif u < STEP:
         L[0] = (f"{head}**通貨数の指定: 1,000通貨未満**（資金の {main * k:.2f}% だと {bal * main * k / 100 / risk:,.0f}通貨。"
                 f"最小の1,000通貨でも損切りで約 {STEP * risk:,.0f}円 = 資金の {STEP * risk / bal * 100:.2f}%{cut}）")
+    if pct is not None and abs(pct - auto) > 1e-9:
+        L.append(f"　参考: AI の会議の推奨は資金の {pct:.2f}% (検証前なので張りには使わない)")
     L.append(f"　{_bal_note()}")
     if d is not None:
         L.append(f"　直近24時間の合図の結果 {d:+.1f}R" + (f"・見張り中の取引が損切りなら さらに -{op:.1f}R" if op > 0 else "") + f"・止める線 (-{money.DAY_R:.0f}R) まで残り {rem:.1f}R")

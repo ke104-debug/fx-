@@ -135,7 +135,7 @@ def run(key: str, side: int, price: float, stop: float, reasons: list, now: pd.T
         L.append(f"🔍 **損切りになるなら**: {out['premortem']}")
     if out["pct"] is not None:
         v = out["views"]
-        L.append(f"⚖️ **1回の損の推奨: 資金の {out['pct']:.2f}%**（攻撃型 {v['攻撃型'][0]:.2f}%・中立型 {v['中立型'][0]:.2f}%・保守型 {v['保守型'][0]:.2f}%／上限 {cap:g}%）")
+        L.append(f"⚖️ AI の会議の1回の損の推奨 (参考・張りには使わない): 資金の {out['pct']:.2f}%（攻撃型 {v['攻撃型'][0]:.2f}%・中立型 {v['中立型'][0]:.2f}%・保守型 {v['保守型'][0]:.2f}%／上限 {cap:g}%）")
         if out.get("why"):
             L.append(f"　{out['why']}" + (f"（Gemini の確認: {out['checked']}）" if out["checked"] else ""))
     else:

@@ -53,8 +53,19 @@ def check(st: dict, now_epoch: int, price: float, dry=False) -> list[tuple[str, 
     st["tl_slot"] = slot
     from . import explore as ex, flowtiming as ft, fmt, positions, scan, signal_audit
     raw = _bars15()
+    _hb = __import__("fxpred.heartbeat", fromlist=["beat"])
     if raw is None or len(raw) < 2500:
+        if not dry:
+            _hb.beat("15分足の判定", False, f"15分足を取れない・足りない ({0 if raw is None else len(raw)}本)")
         return []
+    # 2026-12-10 (ChatGPT との議論『心拍が正常でも判定が止まっていることがある』): 動いた印ではなく、最新の15分足を判定できたかで印を出す。
+    # 印の備考に、動いたコードの版と設定の指紋を残す (『いつの間にか違うことをしている』を後から追えるように)
+    _age = (pd.Timestamp(now) - (raw.index[-1] + pd.Timedelta(minutes=15))).total_seconds() / 60
+    if not dry:
+        if _age <= 35:
+            _hb.beat("15分足の判定", True, _hb.version())
+        else:
+            _hb.beat("15分足の判定", False, f"最新の15分足が {_age:.0f}分前のまま (Yahoo の更新が止まっている疑い)")
     d = ex.bars(tf=None, src=raw.copy())
     d = d[d.atr > 0]
     out = []

@@ -86,6 +86,51 @@ def report(h: pd.DataFrame | None = None, days: int | None = 28) -> list[str]:
                 out.append(f"　{rg_}・{kb}: {int(r['回数'])}回 合計 {r['合計']:+.1f}R・平均 {r['平均']:+.2f}R")
     except Exception as e:
         out.append(f"相場の状態ごと: 作れませんでした ({str(e)[:60]})")
+    try:
+        out += exec_gap(days)
+    except Exception as e:
+        out.append(f"約定と合図の差: 作れませんでした ({str(e)[:60]})")
+    return out
+
+
+def exec_gap(days: int | None = 28) -> list[str]:
+    """あなたの約定と合図の差 (2026-12-10 ChatGPT との議論『手動発注の遅れで、検証した作戦が別物になる』)。
+    登録した取引 (約定価格だけ) を、その前2時間以内に送った同じ向きの合図と結び、遅れ (分) と不利な向きのずれ (pips・損切り幅の何割) を出す。
+    数量・金額は使わない"""
+    import json as _j
+    import os as _o
+    root = _o.path.join(_o.path.dirname(__file__), "..", "..")
+    pl = pd.read_csv(_o.path.join(root, "journal", "positions_log.csv"), dtype=str)
+    sg = pd.read_csv(_o.path.join(root, "journal", "signals.csv"), dtype=str)
+    sg = sg[sg.sent == "True"].copy()
+    sg["t"] = pd.to_datetime(sg.time_utc, utc=True)
+    rows = []
+    for r in pl[pl.event == "register"].itertuples():
+        try:
+            p = _j.loads(r.data)
+        except Exception:
+            continue
+        if p.get("key") != "U":
+            continue
+        t = pd.Timestamp(p["opened"], unit="s", tz="UTC")
+        if days and t < pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=days):
+            continue
+        c = sg[(sg.side.astype(float) == p["side"]) & (sg.t <= t) & (sg.t >= t - pd.Timedelta(hours=2))]
+        if c.empty:
+            rows.append(None)
+            continue
+        q = c.iloc[-1]
+        e, st = float(q.entry), float(q.stop)
+        bad = p["side"] * (p["entry"] - e) * 100
+        rows.append(((t - q.t).total_seconds() / 60, bad, bad / max(abs(e - st) * 100, 1e-9)))
+    if not rows:
+        return ["約定と合図の差: 登録した取引なし"]
+    m = [x for x in rows if x]
+    out = [f"約定と合図の差 (あなたの登録 {len(rows)}件・合図と結べた {len(m)}件。不利な向きをプラス)"]
+    if m:
+        a = np.array(m)
+        out.append(f"　合図から登録まで 中央 {np.median(a[:, 0]):.0f}分・約定のずれ 平均 {a[:, 1].mean():+.1f}pips (損切り幅の {a[:, 2].mean():+.0%})。"
+                   "損切り幅の2割を超えて不利なら、検証の期待値 (+0.1R前後) はほぼ消える")
     return out
 
 

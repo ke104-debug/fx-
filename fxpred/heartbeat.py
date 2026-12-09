@@ -13,9 +13,9 @@ EXPECT = {
     "方向の会議": (3, True), "買い派と売り派の議論": (4, True), "ユーロの見張り": (3, True),
     "見逃しの反省": (80, False), "夜の復習": (80, False),   # 毎晩1回。土日をはさむと最大約72時間あく
     # 2026-12-09 利用者の案『各部分が動いたら信号を1つだけ出し、それで判断して点検を節約』: 心拍を全部の定期の部品に広げる
-    "毎時の分析": (2, True), "点検部隊": (2, True), "朝の予想": (80, False), "週次の見直し": (200, False),
+    "毎時の分析": (2, True), "点検部隊": (2, True), "15分足の判定": (1, True), "朝の予想": (80, False), "週次の見直し": (200, False),
 }
-ADDED = {"毎時の分析": "2026-12-09 16:00", "点検部隊": "2026-12-09 16:00", "朝の予想": "2026-12-09 16:00", "週次の見直し": "2026-12-09 16:00"}   # 後から足した部品は、足した時から数える
+ADDED = {"15分足の判定": "2026-12-09 16:30", "毎時の分析": "2026-12-09 16:00", "点検部隊": "2026-12-09 16:00", "朝の予想": "2026-12-09 16:00", "週次の見直し": "2026-12-09 16:00"}   # 後から足した部品は、足した時から数える
 _DONE: set = set()
 
 
@@ -27,6 +27,18 @@ def _tail(n=400) -> list[list[str]]:
         f.seek(max(0, f.tell() - 60000))
         lines = f.read().decode("utf-8", "replace").splitlines()[1:]
     return [ln.split(",", 3) for ln in lines[-n:] if ln.count(",") >= 2]
+
+
+def version() -> str:
+    """動いているコードの版 (GitHub の commit の先頭7文字) と、作戦・張りの設定の指紋"""
+    import hashlib
+    h = hashlib.sha1()
+    for f in ("live.json", "risk.json", "notify.json"):
+        try:
+            h.update(open(os.path.join(os.path.dirname(__file__), "..", "config", f), "rb").read())
+        except Exception:
+            pass
+    return f"版 {os.getenv('GITHUB_SHA', 'local')[:7]} 設定 {h.hexdigest()[:8]}"
 
 
 def beat(name: str, ok: bool = True, note: str = "") -> None:
