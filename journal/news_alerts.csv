@@ -287,3 +287,8 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-09 16:55,2026-12-09 16:49,トランプ氏、側近通じメールで利下げ要求 FRB理事に,1,-1,トランプ側近がFRB理事へ利下げを要請,161.118,Groq,速報,今日,トランプ利下げ要求,False,,日本経済新聞
 2026-12-09 16:55,2026-12-09 16:41,FOMC Dot Plot May Tip Balance for US Stocks,2,1,FOMCのドットプロットが公開され、米株式相場に影響の可能性,161.118,Groq,速報,今日,FOMC Dot Plot,False,,Bloomberg
 2026-12-09 17:10,2026-12-09 16:52,トランプ氏、FRBに「世界最低の金利を」―利上げ決定を前に圧力強める,2,-1,トランプ氏、FRBに金利低下を圧力,161.156,Groq,速報,今日,トランプ氏FRB圧力,False,,財経新聞
+2026-12-09 19:00,2026-12-09 19:00,"Fed Median Rate Forecast (Next 2 Yrs) Actual 4.125% (Forecast 3.93%, Previous 3.875%)",2,0,次2年の中央値金利が4.125%と発表,161.295,Groq,速報,今日,Fed Median Rate Forecast,False,,FinancialJuice
+2026-12-09 19:00,2026-12-09 19:00,"Fed Median Rate Forecast (Next 3 Yrs) Actual 3.625% (Forecast 3.625%, Previous 3.625%)",2,0,次3年の中央値金利が3.625%と発表,161.295,Groq,速報,今日,Fed Median Rate Forecast,False,,FinancialJuice
+2026-12-09 19:00,2026-12-09 19:00,"Fed Median Rate Forecast (Long Run) Actual 3.438% (Forecast 3.375%, Previous 3.25%)",2,0,長期中央値金利が3.438%と発表,161.295,Groq,速報,今日,Fed Median Rate Forecast,False,,FinancialJuice
+2026-12-09 19:00,2026-12-09 19:00,"Fed Median Rate Forecast (Current) Actual 4.125% (Forecast 4.125%, Previous 4.125%)",2,0,現在の中央値金利が4.125%と発表,161.295,Groq,速報,今日,Fed Median Rate Forecast,False,,FinancialJuice
+2026-12-09 19:00,2026-12-09 19:00,"Fed Median Rate Forecast (Next Yr) Actual 4.625% (Forecast 4.375%, Previous 4.125%)",2,0,次年の中央値金利が4.625%と発表,161.295,Groq,速報,今日,Fed Median Rate Forecast,False,,FinancialJuice
