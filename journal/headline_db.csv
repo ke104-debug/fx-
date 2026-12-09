@@ -1553,3 +1553,15 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-09 19:13,【市場反応】米FOMC、予想通り利上げ、ドル急伸(フィスコ),FRB OR パウエル OR FOMC OR 米利下げ,速報,不明,市場,ドル急伸,2,2,両方
 2026-12-09 19:03,"US Fed Raises Interest Rates Despite Trump's Pressure For Cuts: Will Your Loans, EMIs And Savings Be Affected?",Fed Powell OR FOMC OR Treasury yields surge,速報,不明,FRB,Fed利上げトランプ圧力,3,2,両方
 2026-12-09 19:21,Fed Rejects Trump and Raises Interest Rates by 25 Bps,速い入手先,速報,不明,FRB,Fed 25bps利上げ,3,2,両方
+2026-12-09 19:20,米FRB、2会合ぶり利上げ 来年は2回上げ想定 インフレ抑制に全力（時事通信）,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,2会合ぶり利上げ、来年2回想定,3,2,ドル
+2026-12-09 19:15,【速報】米ＦＲＢは２会合ぶりに０．２５％利上げを決めた。新たな政策金利は４．００～４．２５％とする,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,0.25%利上げ、金利4.00-4.25%,3,2,ドル
+2026-12-09 19:35,Fed's Chair Warsh: We're observing a labor market close to full employment,速い入手先,解説,今日,FRB,労働市場は完全雇用に接近,2,1,ドル
+2026-12-09 19:35,"Fed's Chair Warsh: Fed is alert to super intelligence risks, actively engaged in preparedness and resiliency on AI, working with government counterpar",速い入手先,解説,今日,FRB,超知能リスクに警戒、準備中,1,0,ドル
+2026-12-09 19:34,Fed's Chair Warsh: Advances in super intelligence having a significant effect,速い入手先,解説,今日,FRB,超知能の進歩が大きな影響,1,0,ドル
+2026-12-09 19:34,Fed's Chair Warsh: Consumer spending remains resilient,速い入手先,解説,今日,FRB,消費者支出は依然として堅調,2,1,ドル
+2026-12-09 19:34,Fed's Chair Warsh: Business fixed investment expanding at a remarkable pace,速い入手先,解説,今日,FRB,設備投資が著しいペースで拡大,2,1,ドル
+2026-12-09 19:34,Fed's Chair Warsh: Growth in the fourth quarter appears to be quite strong,速い入手先,解説,今日,FRB,第4四半期の成長は相当に強い,2,1,ドル
+2026-12-09 19:32,"Fed's Chair Warsh: Did not submit a dot; will report on the dot plot until a new practice is determined, anticipated for the new year",速い入手先,解説,今日,FRB,ドット未提出、新慣行まで報告,1,0,ドル
+2026-12-09 19:32,Fed's Chair Warsh: Did not submit a dot,速い入手先,解説,今日,FRB,ドットを提出しなかった,1,0,ドル
+2026-12-09 19:32,"Fed Chair Warsh: Uncertainty elevated, in part due to geopolitics",速い入手先,解説,今日,FRB,地政学要因で不確実性が高まる,2,-1,ドル
+2026-12-09 19:31,Fed Chair Warsh: Fed voted to raise rate in support of dual mandate,速い入手先,速報,今日,FRB,二重使命支援のため利上げ投票,3,2,ドル
