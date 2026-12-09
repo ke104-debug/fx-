@@ -1587,3 +1587,5 @@ time_utc,unit,query,summary,effect,confidence,newest,n,checked
 2026-12-08 20:36,夜の調査,Japan government bond yields,FX (ドル円) の調査班の要約,0.0,0.0,最も新しい見出しの時刻:,15,
 2026-12-08 23:44,夜の調査,Japan yen intervention,日本円の上昇・下降に関する情報を提供します。,0.0,0.0,2021/12/09 0,1,
 2026-12-08 23:44,夜の調査,US economy data,60文字以内,0.0,0.0,最も新しい見出しの時刻:,15,
+2026-12-09 00:44,夜の調査,Japan yen intervention,日本円の価値の変動に関する最新の見出しを提供します。,0.0,0.0,12/09 06:15,2,
+2026-12-09 00:44,夜の調査,risk sentiment stocks oil,油価上昇・リスク回避、株価下落、テク弱さで市場不安,-1.0,0.9,12/09 08:31,15,
