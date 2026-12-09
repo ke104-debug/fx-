@@ -76,3 +76,31 @@ def run_switching(a: pd.DataFrame, plan: dict, init=1_000_000) -> tuple[pd.Serie
         eq *= 1 + min(f, pf.MAX_LEV * dist / px) * R
         path.append((ts, eq))
     return pd.Series(dict(path)), t
+
+
+def current_from_15m(d15: pd.DataFrame) -> str | None:
+    """15分足から、いま確定している最後の1時間足の相場の状態 (shock/trend/normal)。足りなければ None"""
+    h = d15[["Open", "High", "Low", "Close"]].resample("1h", label="left", closed="left").agg(
+        {"Open": "first", "High": "max", "Low": "min", "Close": "last"}).dropna()
+    h = h[h.index + pd.Timedelta(hours=1) <= d15.index[-1] + pd.Timedelta(minutes=15)]     # 確定した1時間足だけ
+    if len(h) < 600:
+        return None
+    c = h.Close
+    tr = pd.concat([h.High - h.Low, (h.High - c.shift()).abs(), (h.Low - c.shift()).abs()], axis=1).max(axis=1)
+    h["atr"] = tr.rolling(14).mean()
+    return str(label(h).iat[-1])
+
+
+def signal_note(key: str, d15: pd.DataFrame) -> str | None:
+    """通知に添える1行: 今の相場の状態と、その状態でのこの作戦の23年の成績 (config/regime_stats.json)。
+    2026-12-10 次の段階3: 状態で止めるのではなく、判断の材料として書く (止める決まりは検証で確かめたものだけ)"""
+    import json
+    import os
+    r = current_from_15m(d15)
+    if r is None:
+        return None
+    st = json.load(open(os.path.join(os.path.dirname(__file__), "..", "config", "regime_stats.json"))).get(key, {}).get(NAMES[r])
+    if not st:
+        return f"相場の状態: {NAMES[r]}"
+    return (f"相場の状態: {NAMES[r]} (この作戦の23年でこの状態の時 平均 {st['R']:+.2f}R・勝率 {st['win']:.0%}・"
+            f"2016年以降 {st['R_check']:+.2f}R・{st['n']}回)")

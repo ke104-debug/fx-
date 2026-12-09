@@ -44,6 +44,13 @@ def record(d: pd.DataFrame, now: pd.Timestamp):
         return []
     t = d.index[-1]
     rows, us2 = [], None
+    try:      # 2026-12-10 次の段階4: 勝ちやすい相場での偏りを見分けるため、入った時の相場の状態を残す (確定した1時間足・後知恵なし)
+        from . import regime as _rg
+        _r = _rg.current_from_15m(d)
+        reg = _rg.NAMES.get(_r, "不明") if _r else "不明"
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("league:regime", _qe)
+        reg = "不明"
     for name, o in ORGS.items():
         dd = d.iloc[-1500:]
         sg = ft.trendline_signal(dd, big=o["big"], mid=o["mid"])
@@ -57,7 +64,7 @@ def record(d: pd.DataFrame, now: pd.Timestamp):
             if us2 and us2 != s:
                 continue
         rows.append({"time_utc": f"{t:%Y-%m-%d %H:%M}", "org": name, "side": s, "close": round(float(d.Close.iat[-1]), 3),
-                     "atr": round(float(d.atr.iat[-1]), 4), "R": ""})
+                     "atr": round(float(d.atr.iat[-1]), 4), "R": "", "regime": reg})
     if rows:
         old = pd.read_csv(LOG) if os.path.exists(LOG) else pd.DataFrame()
         if len(old):
@@ -101,6 +108,21 @@ def settle(bars: pd.DataFrame | None = None) -> int:
     return n
 
 
+def _adjusted_diff(g: pd.DataFrame, champ: pd.DataFrame, min_n: int = 10) -> float | None:
+    """相場の型 (荒れ/トレンド/通常) ごとに挑戦者と本隊の差をとり、本隊の型の割合で重みづけた差 (2026-12-10 利用者『勝ちやすい相場での偏り』)。
+    挑戦者がトレンドの時ばかり入って勝っただけなら、型をそろえると差が消える。両方に min_n 回以上ある型だけで計算。足りなければ None"""
+    if "regime" not in g.columns:
+        return None
+    gr, cr = g.assign(rg=g.regime.fillna("不明")), champ.assign(rg=champ.regime.fillna("不明"))
+    tot, acc = 0, 0.0
+    for r_, c in cr.groupby("rg"):
+        x = gr[gr.rg == r_]
+        if r_ == "不明" or len(c) < min_n or len(x) < min_n:
+            continue
+        acc += len(c) * (x.R.mean() - c.R.mean()); tot += len(c)
+    return acc / tot if tot else None
+
+
 def table() -> list[str]:
     if not os.path.exists(LOG):
         return ["組織の競争リーグ: まだ記録なし"]
@@ -116,7 +138,13 @@ def table() -> list[str]:
             diff = g.R.mean() - champ.R.mean()
             se = np.sqrt(g.R.var() / len(g) + champ.R.var() / len(champ))
             t = diff / se if se else 0
-            line += f" / 本隊との差 {diff:+.3f}R (t={t:.1f})" + (" → ★入れ替えの候補 (統括AIが提案)" if t >= 2 else "")
+            adj = _adjusted_diff(g, champ)
+            ok_adj = adj is None or adj > 0
+            line += (f" / 本隊との差 {diff:+.3f}R (t={t:.1f})" + (f"・相場の型をそろえた差 {adj:+.3f}R" if adj is not None else "")
+                     + (" → ★入れ替えの候補 (統括AIが提案)" if t >= 2 and ok_adj else " (差は勝ちやすい相場に偏った分。候補にしない)" if t >= 2 else ""))
+        if "regime" in g.columns and g.regime.notna().any():
+            parts = [f"{r_} {len(x)}回 {x.R.mean():+.2f}R" for r_, x in g.groupby(g.regime.fillna("不明"))]
+            line += "\n    相場の型ごと: " + " / ".join(parts)
         out.append(line)
-    out.append(f"(記録 {len(d)}件・結果あり {len(done)}件。入れ替えは100回以上・本隊との差が t≥2・23年でも両期間プラスの時だけ)")
+    out.append(f"(記録 {len(d)}件・結果あり {len(done)}件。入れ替えは100回以上・本隊との差が t≥2・相場の型をそろえても差がプラス・23年でも両期間プラスの時だけ)")
     return out

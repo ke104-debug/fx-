@@ -12,7 +12,10 @@ EXPECT = {
     "5分監視": (1, True), "保有中の見張り": (1, True), "速報の見張り": (1, True), "組織2以降": (2, True),
     "方向の会議": (3, True), "買い派と売り派の議論": (4, True), "ユーロの見張り": (3, True),
     "見逃しの反省": (80, False), "夜の復習": (80, False),   # 毎晩1回。土日をはさむと最大約72時間あく
+    # 2026-12-09 利用者の案『各部分が動いたら信号を1つだけ出し、それで判断して点検を節約』: 心拍を全部の定期の部品に広げる
+    "毎時の分析": (2, True), "点検部隊": (2, True), "朝の予想": (80, False), "週次の見直し": (200, False),
 }
+ADDED = {"毎時の分析": "2026-12-09 16:00", "点検部隊": "2026-12-09 16:00", "朝の予想": "2026-12-09 16:00", "週次の見直し": "2026-12-09 16:00"}   # 後から足した部品は、足した時から数える
 _DONE: set = set()
 
 
@@ -84,7 +87,8 @@ def stale(now: float | None = None, market_open: bool | None = None) -> list[str
             continue
         r = last_ok.get(name)
         age = None if r is None else (now - pd.Timestamp(r[0], tz="UTC").timestamp()) / 3600
-        if age is None and (now - first) / 3600 < hours:
+        start = pd.Timestamp(ADDED[name], tz="UTC").timestamp() if name in ADDED else first
+        if age is None and (now - start) / 3600 < hours:
             continue
         if age is None or age > hours:
             f = last_fail.get(name)

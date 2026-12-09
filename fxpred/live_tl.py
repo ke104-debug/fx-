@@ -250,6 +250,13 @@ def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, 
     if not flow_key:
         reasons.append("組織A (流れ×タイミング) より1回の期待値は低い (23年 +0.12〜0.13R)。トレンドが弱い時の始まりを取る作戦" if key == "D1"
                        else "組織A (流れ×タイミング) より1回の期待値は低い (23年 +0.07〜0.08R)。回数を増やすための作戦")
+    try:   # 相場の状態とその状態での23年の成績 (2026-12-10 次の段階3。止めない・判断の材料)
+        from . import regime as _rg
+        _n = _rg.signal_note(key, d)
+        if _n:
+            reasons.append(_n)
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("live_tl:regime", _qe)
     try:   # ローソク足の反転の形を、環境の裏付けとして書く (2026-12-03 利用者の方針。止めない)
         from . import candles
         reasons.append(candles.pullback_note(d, s))

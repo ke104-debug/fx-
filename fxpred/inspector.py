@@ -425,4 +425,6 @@ def run(h, deep=False, dry=False) -> list[tuple[str, str, str]]:
         json.dump(st, open(STATE, "w"), ensure_ascii=False)
     for r in rows:
         print(f"(点検) {'OK' if r['ok'] else 'NG'} {r['check']}: {r['detail'][:150]}")
+    if not dry:
+        __import__("fxpred.heartbeat", fromlist=["beat"]).beat("点検部隊")
     return msgs

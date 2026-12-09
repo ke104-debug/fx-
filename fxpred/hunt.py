@@ -456,8 +456,9 @@ def c_reconcile(h=None):
         if os.path.exists(positions.UREG):
             u_ids = {x["id"] for x in csv.DictReader(open(positions.UREG)) if x["event"] == "register"}
         sig_t = [(r.key, r.t.timestamp()) for r in sg[sg.sent.astype(str) == "True"].itertuples()]
+        # 2026-12-09: 組織E (OP) の紙の上の見張りは『記録のみ(組織E 見張り)』で記録される。『記録のみ』で始まるもの全部と突き合わせる (誤った NG だった)
         # 2026-12-04: 同じ向きを見張り中の合図は通知せず、記録だけで紙の上の見張り (silent) をする → その見張りは『記録のみ(保有中)』の合図と突き合わせる
-        sig_hold = [(r.key, r.t.timestamp()) for r in sg[sg.verdict.astype(str) == "記録のみ(保有中)"].itertuples()] if "verdict" in sg.columns else []
+        sig_hold = [(r.key, r.t.timestamp()) for r in sg[sg.verdict.astype(str).str.startswith("記録のみ")].itertuples()] if "verdict" in sg.columns else []
         for p in raw:
             if p["key"] == "U":
                 if p["id"] not in u_ids and p["opened"] > 1796083200:      # 2026-12-01 以降の登録は記録があるはず
@@ -540,10 +541,40 @@ def _tail(f, n=15, since_h=24, maxc=900):
     return "\n".join([head] + keep)
 
 
+AI_GATE = os.getenv("FX_AI_GATE", "state/ai_review_gate.json")
+AI_FORCE_H = 6      # 記録に変化が無くても、これより長く見直していなければ呼ぶ
+
+
+def _events_fp() -> str:
+    """見直しの材料になる出来事の記録 (通知・合図・見張り・決済・登録・速報) の指紋。点検の結果そのもの (inspector.csv) は入れない"""
+    import hashlib
+    hs = hashlib.sha1()
+    for f in ("notify_log.csv", "signals.csv", "closed.csv", "positions_log.csv", "news_alerts.csv", "positions.json"):
+        p = J("journal", f)
+        if os.path.exists(p):
+            with open(p, "rb") as fh:
+                fh.seek(0, 2); n = fh.tell(); fh.seek(max(0, n - 4000))
+                hs.update(f.encode() + str(n).encode() + fh.read())
+    return hs.hexdigest()
+
+
 def c_ai_review(h=None):
-    """AI の全体の見直し (毎時): 決まった項目ではなく、矛盾・抜け・止まり・おかしな数字を探す。根拠の無い指摘は捨てる"""
+    """AI の全体の見直し: 決まった項目ではなく、矛盾・抜け・止まり・おかしな数字を探す。根拠の無い指摘は捨てる。
+    2026-12-09 利用者の案『各部分が動いたら信号を1つ出し、それで判断して点検のリソースを節約』:
+    毎時 AI を2回呼んでいたが、同じ記録を何度も見直していた (Groq の枠を議論・速報と取り合い、議論の約8割が失敗していた)。
+    → 心拍 (heartbeat) がすべて正常で、前回の見直しが成功していて、出来事の記録に変化が無く、6時間以内なら AI を呼ばない。
+    どれか1つでも違えば今までどおり呼ぶ (止まり・失敗・新しい出来事は必ず見直すので、見つける力は減らさない)"""
     from .org import groq
-    from . import positions
+    from . import positions, heartbeat
+    fp = _events_fp()
+    try:
+        g = json.load(open(AI_GATE))
+    except Exception:
+        g = {}
+    stale = heartbeat.stale()
+    age_h = (time.time() - g.get("ok_t", 0)) / 3600
+    if not stale and g.get("fp") == fp and g.get("last_ok") and age_h < AI_FORCE_H:
+        return True, f"心拍はすべて正常・前回の見直し ({age_h:.1f}時間前・成功) から出来事の記録に変化なし。AI を呼ばずに済ませた (6時間ごとには必ず呼ぶ)"
     raw = json.load(open(positions.PATH)) if os.path.exists(positions.PATH) else []
     bundle = "\n\n".join([
         "## 記録の約束 (誤検知を防ぐ)\n- positions_log.csv の time_utc は『書いた時刻』。実際の決済の時刻は closed.csv の closed (と close の closed_utc)。"
@@ -573,8 +604,16 @@ def c_ai_review(h=None):
                       "抜け (あるはずの通知・記録が無い)、止まり (更新されていない)、ありえない数字 (値段・pips・回数)、同じ通知の繰り返し。"
                       "推測は書かず、根拠になるファイル名と行の値を必ず書く。見つからなければ空。JSON だけ: "
                       '{"problems": [{"what": "60字以内", "evidence": "ファイル名と値 80字以内"}]}\n\n' + bundle)
+    def _gate(ok_):
+        try:
+            os.makedirs(os.path.dirname(AI_GATE) or ".", exist_ok=True)
+            json.dump({"fp": fp, "last_ok": ok_, "ok_t": time.time() if ok_ else g.get("ok_t", 0)}, open(AI_GATE, "w"))
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("hunt.ai_gate", _qe)
     if r is None:
+        _gate(False)      # 失敗した時は次の回に必ずやり直す
         return False, "AI の全体の見直しを呼べなかった (Groq・Gemini とも)"
+    _gate(True)
     probs = [p for p in (r.get("problems", []) if isinstance(r, dict) else []) if str(p.get("evidence", "")).strip()]
     # 2026-12-01 ボスの台帳: 『決済済みの TL が見張りに残る』と言いながら、根拠に挙げた見張りの取引は別の TF だった (誤検知)。
     # → ① 根拠に書いた取引の番号・値が記録に実在するか機械で確かめる ② 別の AI の呼び出しで、指摘が根拠と食い違っていないか確かめ直す
