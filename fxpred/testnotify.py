@@ -48,4 +48,10 @@ def run(dry=False):
                       ["🇯🇵 介入警戒中 (段階3): 実弾介入では数十pips 一気に下がり、損切りが滑ることがある。損切り注文は必ず入れる",
                        "手数料の目安 0.2pips (損切り幅 15pips の 1%)", "統括AI: 承認 (検証済みの作戦・点検の問題なし)"],
                       "(見本) から15分以内", None, key="TL", state="good")
+    try:   # 2026-12-09: 張りの自動決定 (org/riskauto.py) の行も見本に入れ、送る直前の置き換えまで確かめる
+        from . import sizing
+        from .org import council
+        b += "\n" + sizing.marker(c, round(c - a15, 3), "TL", None, council.cap_for("TL"))
+    except Exception as e:
+        b += f"\n(通貨数の見本を作れませんでした: {e})"
     notify.send(t, "(テスト: 合図の見本。実際の合図ではありません)\n\n" + b, color=5763719)
