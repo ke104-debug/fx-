@@ -1,4 +1,10 @@
-"""組織F (候補): 五十日の仲値の後に売る。**通知しない見張り (記録だけ)** (2026-12-05 利用者の承認『見張りいいよ』)。
+"""組織F: 五十日の仲値の前後。2026-12-10 から**通知する** (利用者『よいなら実装してみて』。それまでは記録だけ)。
+流れに乗る組織A〜D とは別の理由 (輸入企業のドル買いが 9:55 の仲値で終わる) で動く、通常の相場の作戦。
+2026-12-10 の決まり (23年・1分足・往復0.4pips・損切り15pips):
+  GTB 8:00 に買い → 9:55 に手じまい: +0.129R・勝率52% (作る +0.102 / 確かめ +0.159)。10分遅れても +0.098R
+  GT  9:55 に売り → 12:00 に手じまい: +0.236R・勝率55% (作る +0.235 / 確かめ +0.237)。遅れに弱い (3分遅れ +0.142R・10分遅れ +0.070R)
+  → 売りは 9:40〜9:54 に『9:55 ちょうどに売る準備を』の予告を1回送り、9:55 の後の通知は10分以内だけ送る (それより遅い回は記録だけ)
+以下は 2026-12-05 時点の説明:
 週末の研究所の時刻で決まる取引 (journal/weekend_events.csv) で見つかった:
   五十日 (5・10・15・20・25日と月末。休みなら前の営業日) の 9:55 に売り、11:00 に手じまい。
   23年 (1分足・往復0.4pips): 1回 +2.81pips (作る +2.40 / 確かめ +3.26・t 5.6・2022年以降 +3.97・プラスの年 22/23)、他の平日は +0.70
@@ -16,7 +22,7 @@ import os
 import pandas as pd
 
 KEY = "GT"
-STOP_PIPS = 30
+STOP_PIPS = 15        # 2026-12-10 30 → 15 (23年で R に直して確かめた幅)
 HOL = os.path.join(os.path.dirname(__file__), "..", "config", "jp_holidays.json")
 
 
@@ -50,11 +56,46 @@ LEGS = [   # (作戦, 向き, 入る (時, 分), 見張る終わり (時, 分), 
 ]
 
 
+SEND_WITHIN = {"GTB": 15, KEY: 10}     # 入る時刻から何分以内なら通知するか (それより遅い回は記録だけ)
+
+
 def check(st: dict, now_epoch: int, bars: list, dry: bool = False) -> list:
-    """通知は返さない (記録だけ)"""
+    out = []
+    try:
+        out += _pre_notice(st, now_epoch, dry)
+    except Exception as e:
+        print("(組織F) 予告のエラー:", e)
     for leg in LEGS:
-        _leg(st, now_epoch, bars, dry, *leg)
-    return []
+        r = _leg(st, now_epoch, bars, dry, *leg)
+        if r:
+            out.append(r)
+    return out
+
+
+def _notify_on(key: str) -> bool:
+    try:
+        from . import scan
+        return key in scan.notify_keys()
+    except Exception:
+        return False
+
+
+def _pre_notice(st, now_epoch, dry) -> list:
+    """売りは遅れに弱いので、9:40〜9:54 に予告を1回 (五十日だけ)"""
+    now = pd.Timestamp(now_epoch, unit="s", tz="UTC").tz_convert("Asia/Tokyo")
+    if not (9 * 60 + 40 <= now.hour * 60 + now.minute < 9 * 60 + 55) or not _notify_on(KEY):
+        return []
+    today = f"{now:%Y-%m-%d}"
+    if st.get("gt_pre") == today or not is_gotobi(now.tz_localize(None)):
+        return []
+    st["gt_pre"] = today
+    from .fmt import org_label
+    return [(f"{org_label(KEY)}⏰ 予告: 9:55 ちょうどに売り USD/JPY (五十日の仲値)",
+             "今日は五十日。**9:55 の仲値が決まった直後に売り**、12:00 に手じまう作戦です。\n"
+             f"・損切りは入った値段の {STOP_PIPS}pips 上\n"
+             "・23年: 1回平均 +0.24R・勝率55% (作る +0.24R / 確かめ +0.24R)。輸入企業のドル買いが仲値で終わり、その後に戻りやすい\n"
+             "・**遅れに弱い**: 9:55 から3分遅れると +0.14R、10分遅れると +0.07R まで下がる。9:55 に入れる準備をしてください\n"
+             "・9:55 の後に、通貨数つきの通知をもう1通送ります", 3447003)]
 
 
 def _leg(st, now_epoch, bars, dry, key, side, t0, t1, sk):
@@ -79,8 +120,49 @@ def _leg(st, now_epoch, bars, dry, key, side, t0, t1, sk):
         return
     stop = round(e - side * STOP_PIPS / 100, 3)
     word = "買い" if side == 1 else "売り"
+    cond = "五十日の仲値の前" if side == 1 else "五十日の仲値の後"
+    late = (now_epoch - te) / 60
+    send, why = _notify_on(key), ""
+    if send and late > SEND_WITHIN[key]:
+        send, why = False, f"遅れ {late:.0f}分 (通知は {SEND_WITHIN[key]}分以内だけ)"
+    notes = []
+    if send:
+        from . import signal_audit
+        blk, notes = signal_audit.gate(side, key=key)
+        if blk:
+            send, why = False, "関門: " + " / ".join(notes)[:80]
+    if send:      # どの組織でも、同じ向きの取引を見張り中なら新しい通知は送らない (2026-12-04 利用者の指示)
+        uc = positions._user_closed()
+        held = [p for p in positions.load() if p["side"] == side and not p.get("silent") and p.get("key") != "TF" and p["id"] not in uc]
+        if held:
+            send, why = False, "同じ向きを見張り中 (" + ", ".join(p["key"] for p in held) + ")"
+    if not send:
+        if not dry:
+            scan.log_signal(pd.Timestamp(te, unit="s", tz="UTC"), key, {"side": side, "entry": e, "stop": stop, "target": None}, 0,
+                            "記録のみ(組織F 見張り)" + (f" {why}" if why else ""), sent=False, conditions=cond)
+            positions.add(side, e, stop, e + side * 50.0, key, te, silent=True)
+        print(f"(組織F 五十日の仲値) 紙の上で {word} {e:.3f} ({t0[0]}:{t0[1]:02d}) 損切り {stop:.3f} {why}")
+        return
+    from . import fmt, sizing
+    from .org import council
+    end = "9:55" if key == "GTB" else "12:00"
+    reasons = [("五十日の朝は輸入企業のドル買いが 9:55 の仲値に向けて集まりやすい" if side == 1 else
+                "五十日の仲値 (9:55) が決まると輸入企業のドル買いが終わり、その後は戻りやすい"),
+               "流れに乗る組織A〜D とは別の理由で動く、通常の相場で戦う作戦 (組織F)",
+               f"{end} に手じまい (時刻で決まる作戦。利確の値は置かない)"]
+    cautions = [f"入る値段は {t0[0]}:{t0[1]:02d} の値段 {e:.3f} で数える (この通知は {late:.0f}分後)"] + notes
+    if key == KEY:
+        cautions = ["遅れに弱い: 9:55 から3分遅れると +0.14R・10分遅れると +0.07R。遅れたら見送るのも可"] + cautions
+    title, body = fmt.signal(side, e, stop, None, 0, reasons, cautions, f"{end} まで", None, key=key)
+    import re as _r2   # 時刻で手じまう作戦なので、決まり文句の利確の目安と『5割未満でもプラス』を直す
+    body = _r2.sub(r"\*\*利確 [0-9.]+\*\*（[+-]?\d+pips）", f"利確は置かず **{end} に手じまい**", body)
+    body = body.replace("損切りより利益を大きく取るので5割未満でもプラス", "時刻で手じまう作戦")
+    body += "\n━━━━━━━━━━\n" + sizing.marker(e, stop, key, None, council.cap_for(key))
     if not dry:
-        scan.log_signal(pd.Timestamp(te, unit="s", tz="UTC"), key, {"side": side, "entry": e, "stop": stop, "target": None}, 0,
-                        "記録のみ(組織F 見張り)", sent=False, conditions="五十日の仲値の前" if side == 1 else "五十日の仲値の後")
-        positions.add(side, e, stop, e + side * 50.0, key, te, silent=True)
-    print(f"(組織F 五十日の仲値) 紙の上で {word} {e:.3f} ({t0[0]}:{t0[1]:02d}) 損切り {stop:.3f}")
+        import re as _re
+        _w = _re.search(r"勝率 (\d+)%", title)
+        scan.log_signal(pd.Timestamp(te, unit="s", tz="UTC"), key, {"side": side, "entry": e, "stop": stop, "target": None},
+                        int(_w.group(1)) if _w else 0, word, sent=True, conditions=f"{cond} (組織F)")
+        positions.add(side, e, stop, e + side * 50.0, key, te)
+    print(f"(組織F 五十日の仲値) 通知 {word} {e:.3f} 損切り {stop:.3f}")
+    return (title, body, 5763719 if side == 1 else 15548997)

@@ -221,7 +221,7 @@ def c_live_parts(h):
     import subprocess as _sp, sys as _s
     code = ("import builtins as b; r=b.__import__\n"
             "def f(n,*a,**k):\n  if n.startswith('numba'): raise ImportError(n)\n  return r(n,*a,**k)\n"
-            "b.__import__=f\nfrom fxpred import live_tl, live_sf, live_flow, exit_alert, newswatch, league, explore as ex, flowtiming as ft\n"
+            "b.__import__=f\nfrom fxpred import live_tl, live_sf, live_flow, exit_alert, newswatch, league, gotobi_live, explore as ex, flowtiming as ft\n"
             "d=ex.bars(tf=None, src=live_tl._bars15()); d=d[d.atr>0]; print(int(ft.trendline_signal(d)[-1]), len(d))")
     try:
         p = _sp.run([_s.executable, "-c", code], capture_output=True, text=True, timeout=180, cwd=J())
