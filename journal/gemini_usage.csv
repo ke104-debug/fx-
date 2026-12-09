@@ -1345,3 +1345,15 @@ time_utc,pt_day,job,model,outcome,code,tokens
 2026-12-09 16:51:12,2026-12-09,ニュース,gemini-3.7-flash,fail,TimeoutError,0
 2026-12-09 16:51:39,2026-12-09,ニュース,gemini-3.6-flash,ok,,6911
 2026-12-09 17:20:14,2026-12-09,夜の復習,gemini-3.6-flash,ok,,2960
+2026-12-09 18:21:13,2026-12-09,点検の全体の見直し,gemini-3.8-flash,fail,TimeoutError,0
+2026-12-09 18:21:17,2026-12-09,点検の全体の見直し,gemini-3.7-flash,fail,503,0
+2026-12-09 18:23:23,2026-12-09,点検の補助,gemini-3.8-flash,fail,TimeoutError,0
+2026-12-09 18:24:03,2026-12-09,点検の補助,gemini-3.7-flash,fail,TimeoutError,0
+2026-12-09 18:33:03,2026-12-09,点検の補助,gemini-3.8-flash,fail,TimeoutError,0
+2026-12-09 18:33:09,2026-12-09,点検の補助,gemini-3.7-flash,fail,503,0
+2026-12-09 18:36:01,2026-12-09,点検の補助,gemini-3.8-flash,ok,,1791
+2026-12-09 18:38:27,2026-12-09,点検の補助,gemini-3.8-flash,fail,TimeoutError,0
+2026-12-09 18:38:27,2026-12-09,点検の補助,gemini-3.7-flash,fail,429day,0
+2026-12-09 18:39:07,2026-12-09,点検の補助,gemini-3.6-flash,fail,TimeoutError,0
+2026-12-09 18:40:32,2026-12-09,点検の補助,gemini-3.8-flash,fail,TimeoutError,0
+2026-12-09 18:40:43,2026-12-09,点検の補助,gemini-3.6-flash,ok,,2002
