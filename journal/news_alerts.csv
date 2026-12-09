@@ -256,3 +256,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-09 01:37,2026-12-09 01:35,"Japan chief cabinet secretary Kihara: expect BoJ to implement suitable monetary policy to sustainably, stably achieve 2%",2,-1,日銀が2%目標達成へ適切な政策実施と政府連携を表明,160.892,Groq,速報,今日,木原官房長官・日銀政策発言,False,,FinancialJuice
 2026-12-09 01:37,2026-12-09 01:34,Japan chief cabinet secretary Kihara: BoJ monetary policy not aimed at forex market,2,-1,日銀の金融政策は為替市場を目的としていないと明言,160.892,Groq,速報,今日,木原官房長官・日銀政策発言,False,,FinancialJuice
 2026-12-09 01:43,2026-12-09 01:38,Japan chief cabinet secretary Kihara: up to BoJ to determine monetary policy details,1,1,官房長官が日銀の金融政策決定は独自と述べた,160.886,Groq,速報,今日,官房長官発言,False,,FinancialJuice
+2026-12-09 01:53,2026-12-09 01:39,木原官房長官 金融政策の具体的な手法は日銀に委ねられるべきだ,2,1,木原官房長官が金融政策の手法は日銀に委ねるべきと表明,160.889,Groq,速報,今日,木原官房長官発言,False,,みんかぶ FX/為替
