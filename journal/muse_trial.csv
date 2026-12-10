@@ -1,0 +1,2 @@
+date_jst,signal,side,signal_time_jst,signal_price,fill_time_jst,fill_price,delay_min,slip_pips,units,who,note
+2026-12-10,F部 GT (五十日の仲値),売り,09:55,161.086,約10:00,161.000,約5,-8.6,100,muse (AIの手動発注),人の手動→AIの手動→AIの自動 の試し。発注ボタンをmuseに任せて遅れた
