@@ -385,3 +385,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-10 13:40,2026-12-10 13:37,【速報】11月米CPIはコア前月比＋0.2%で予想通り 前年比はコア＋2.9%,1,0,11月米コアCPI前月比＋0.2%で予想通り,161.232,Groq,速報,今日,米CPI11月,False,,OANDA証券
 2026-12-10 13:50,2026-12-10 13:44,Treasuries Slip as CPI Data Backs the Case for More Fed Hikes,2,1,CPIが予想上回り、利上げ継続期待で米国金利上昇,161.16,Groq,速報,今日,米国CPI,False,,Bloomberg
 2026-12-10 14:40,2026-12-10 14:31,ドル円、１６１円台での推移続く 米ＣＰＩはＦＲＢのインフレ警戒を裏付ける内容＝ＮＹ為替序盤 -,2,1,米CPIが予想通りでFRBのインフレ警戒感を裏付け、ドル円は161円台で推移,161.65,Groq,速報,今日,米CPI発表,False,,みんかぶ FX/為替
+2026-12-10 14:45,2026-12-10 14:40,"Fed Board Adopts Rules Easing Basel Capital, GSIB Surcharge in Rare 4-3 Vote; Jefferson, Cook, Barr Oppose; Largest Bank",2,1,Fed理事会がバーゼル資本規制緩和を採択、GSIBサーチャージ削減,161.585,Groq,速報,今日,Fed Basel規制緩和,False,,FinancialJuice
