@@ -127,6 +127,9 @@ def p_discord_webhook():
 
 def p_discord_bot():
     """Discord で統括AIと話す (利用者のコメントにボスが返信)。ボットの鍵が無いと黙って止まる"""
+    from .org import discord_chat
+    if not discord_chat.enabled():
+        return True, "Discord のボットは使わない (2026-12-10 利用者の方針・config/notify.json discord_bot=false)"
     p = os.path.join(ROOT, "journal", "boss_chat.csv")
     n = 0
     if os.path.exists(p):

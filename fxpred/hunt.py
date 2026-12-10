@@ -598,12 +598,13 @@ def c_ai_review(h=None):
     # 2026-12-02 ボスの台帳: 記録をまとめて渡す量が大きくなりすぎ、Groq に断られていた (413: 1分あたりの量の上限 6〜8千トークン)。
     # → 各記録は新しい方から決まった量だけ、全体は 5000字まで
     bundle = bundle[:3200]      # 2026-12-10 5000 → 3200: Groq の1分あたりの上限 (約6千トークン) を指示と合わせて超え、429 で毎回断られていた
-    r, who = groq.ask("点検の全体の見直し",
-                      "あなたは FX の通知システムの点検係。決まった項目の確認ではなく、次の記録全体から『おかしな所』を探す: "
+    _prompt = ("あなたは FX の通知システムの点検係。決まった項目の確認ではなく、次の記録全体から『おかしな所』を探す: "
                       "記録どうしの矛盾 (合図を送ったのに見張りが無い、決済したのに見張りに残る、時刻の順番がおかしい)、"
                       "抜け (あるはずの通知・記録が無い)、止まり (更新されていない)、ありえない数字 (値段・pips・回数)、同じ通知の繰り返し。"
                       "推測は書かず、根拠になるファイル名と行の値を必ず書く。見つからなければ空。JSON だけ: "
                       '{"problems": [{"what": "60字以内", "evidence": "ファイル名と値 80字以内"}]}\n\n' + bundle)
+    r, who = groq.ask("点検の全体の見直し", _prompt)
+
     def _gate(ok_):
         try:
             os.makedirs(os.path.dirname(AI_GATE) or ".", exist_ok=True)
@@ -611,8 +612,22 @@ def c_ai_review(h=None):
         except Exception as _qe:
             __import__("fxpred.quiet", fromlist=["note"]).note("hunt.ai_gate", _qe)
     if r is None:
+        # 2026-12-10 利用者『AI 全体の見直しは問題が起こらないように』:
+        # ① Groq のモデルが少しの間休んでいるだけなら (5分以内)、明けるのを待って1回やり直す
+        try:
+            rest = [u - time.time() for u in groq._load().get("exhausted", {}).values() if u > time.time()]
+            if rest and min(rest) <= 300:
+                time.sleep(min(rest) + 5)
+                r, who = groq.ask("点検の全体の見直し", _prompt)
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("hunt.ai_review_wait", _qe)
+    if r is None:
         _gate(False)      # 失敗した時は次の回に必ずやり直す
-        return False, "AI の全体の見直しを呼べなかった (Groq・Gemini とも)"
+        # ② 1回呼べなかっただけでは NG にしない。最後の成功から6時間を過ぎても呼べない時だけ NG (見直しが本当に止まっている)
+        last_h = (time.time() - g.get("ok_t", 0)) / 3600
+        if g.get("ok_t") and last_h < AI_FORCE_H:
+            return True, f"今回は AI を呼べなかった (Groq・Gemini とも混んでいる)。最後の見直しの成功は {last_h:.1f}時間前で、6時間までは次の回にやり直す"
+        return False, f"AI の全体の見直しを {'一度も' if not g.get('ok_t') else f'{last_h:.0f}時間'}呼べていない (Groq・Gemini とも)"
     _gate(True)
     probs = [p for p in (r.get("problems", []) if isinstance(r, dict) else []) if str(p.get("evidence", "")).strip()]
     # 2026-12-01 ボスの台帳: 『決済済みの TL が見張りに残る』と言いながら、根拠に挙げた見張りの取引は別の TF だった (誤検知)。

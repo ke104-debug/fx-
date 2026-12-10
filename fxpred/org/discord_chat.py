@@ -32,8 +32,18 @@ def _channel_id() -> str | None:
     return info.get("channel_id")
 
 
+def enabled() -> bool:
+    """config/notify.json の discord_bot (2026-12-10 利用者『動かさなくていい』で false)"""
+    try:
+        return bool(json.load(open(os.path.join(os.path.dirname(__file__), "..", "..", "config", "notify.json"))).get("discord_bot", True))
+    except Exception:
+        return True
+
+
 def check(st: dict, dry: bool = False, max_n: int = 3) -> int:
     """新しいコメントに返信する。返信した件数を返す。状態 st['discord_last'] に最後に読んだコメントの番号を残す"""
+    if not enabled():
+        return 0
     token = (os.getenv("DISCORD_BOT_TOKEN") or "").strip().strip('"').strip("'")
     if token.lower().startswith("bot "):     # 2026-12-10 『Bot xxx』の形で登録されていても使えるように
         token = token[4:].strip()
