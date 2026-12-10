@@ -8,7 +8,7 @@ on:
       action:
         description: "操作"
         type: choice
-        options: [登録, 決済, 取消, 一覧]
+        options: [登録, 決済, 取消, 見送り, 一覧]
         default: 登録
       side:
         description: "売買 (登録のとき)"
@@ -48,7 +48,7 @@ jobs:
         run: |
           git config user.name "ai-fx-bot"
           git config user.email "ai-fx-bot@users.noreply.github.com"
-          case "$ACT" in 登録) CMD=register;; 決済) CMD=close;; 取消) CMD=cancel;; *) CMD=list;; esac
+          case "$ACT" in 登録) CMD=register;; 決済) CMD=close;; 取消) CMD=cancel;; 見送り) CMD=skip;; *) CMD=list;; esac
           if [ "$CMD" = register ] && [ -z "$PRICE" ]; then echo "約定価格を入れてください"; exit 1; fi
           # 通知は最後に1回だけ送るため、やり直しの間は送らない
           for i in 1 2 3 4 5; do
@@ -56,6 +56,7 @@ jobs:
             if [ "$CMD" = register ]; then DISCORD_WEBHOOK_URL= DISCORD_WEBHOOK_URL_OPS= python -m fxpred.mytrade register "$SIDE" "$PRICE" "$STOP" > out.txt
             elif [ "$CMD" = close ]; then DISCORD_WEBHOOK_URL= DISCORD_WEBHOOK_URL_OPS= python -m fxpred.mytrade close "$PRICE" > out.txt
             elif [ "$CMD" = cancel ]; then DISCORD_WEBHOOK_URL= DISCORD_WEBHOOK_URL_OPS= python -m fxpred.mytrade cancel > out.txt
+            elif [ "$CMD" = skip ]; then DISCORD_WEBHOOK_URL= DISCORD_WEBHOOK_URL_OPS= python -m fxpred.mytrade skip > out.txt
             else break; fi
             git add journal
             git diff --cached --quiet && break

@@ -114,6 +114,26 @@ def close(price: str = "") -> str:
     return body
 
 
+def skip(*_) -> str:
+    """直近のシステムの合図 (通知したもの) に入らなかった時。見張り・記録は続け、保有中には入れず『仮』にする (2026-12-10 利用者)"""
+    gone = positions._user_closed()
+    cand = [p for p in positions.load() if not p.get("silent") and p.get("key") not in ("U", "TF") and p["id"] not in gone]
+    if not cand:
+        _out("📝 見送りの登録", "見送りにできる合図 (保有中の通知) はありません", 9807270)
+        return "なし"
+    p = max(cand, key=lambda q: q.get("opened", 0))
+    try:
+        d = json.load(open(positions.SKIPPED))
+    except Exception:
+        d = {"note": "利用者が入らなかった (見送った) システムの合図の id。見張り・記録・採点は続け、保有中には入れず『仮 (入っていない)』と書く (2026-12-10 利用者)", "ids": []}
+    d["ids"] = sorted(set(d.get("ids", [])) | {p["id"]})
+    json.dump(d, open(positions.SKIPPED, "w"), ensure_ascii=False, indent=1)
+    word = "買い" if p["side"] == 1 else "売り"
+    body = f"{word} {p['entry']:.3f} ({p.get('key')}) は入らなかったものとして『仮』にしました。保有中には入れず、『入っていたら』の結果を記録し続けます"
+    _out("📝 見送りを登録 USD/JPY", body, 9807270)
+    return body
+
+
 def show() -> str:
     mine = [p for p in positions.load() if p.get("key") == "U"]
     body = "\n".join(f"・{'買い' if p['side'] == 1 else '売り'} {p['entry']:.3f} 損切り {p['stop']:.3f} 利確目安 {p['target']:.3f}" for p in mine) or "登録中の取引はありません"
@@ -141,4 +161,4 @@ def notify_last(cmd="list", *_):
 
 if __name__ == "__main__":
     cmd, *args = sys.argv[1:] or ["list"]
-    print({"register": register, "close": close, "cancel": cancel, "list": show, "notify_last": notify_last}[cmd](*args))
+    print({"register": register, "close": close, "cancel": cancel, "skip": skip, "list": show, "notify_last": notify_last}[cmd](*args))

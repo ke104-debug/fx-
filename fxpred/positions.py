@@ -156,13 +156,27 @@ def _record(p, px, why, t):
         print("取引の決済の記録に失敗:", e)
 
 
+SKIPPED = os.path.join(os.path.dirname(__file__), "..", "journal", "user_skipped.json")
+
+
+def _user_skipped() -> set:
+    """利用者が入らなかった (見送った) システムの合図の取引 (journal/user_skipped.json)。2026-12-10 利用者『仮定の時は保有中(仮)にするか、保有にしないで』:
+    見張り・記録・採点は続けるが、保有中には入れず『仮 (入っていない)』として扱う"""
+    try:
+        import json as _j
+        return set(_j.load(open(SKIPPED)).get("ids", []))
+    except Exception:
+        return set()
+
+
 def _user_closed() -> set:
     """利用者が自分ではもう決済した、システムの合図の取引 (config/user_closed.json)。見張り・記録は続け、通知に『決済済み・記録用』と書く"""
     try:
         import json as _j
-        return set(_j.load(open(os.path.join(os.path.dirname(__file__), "..", "config", "user_closed.json"))).get("ids", []))
+        ids = set(_j.load(open(os.path.join(os.path.dirname(__file__), "..", "config", "user_closed.json"))).get("ids", []))
     except Exception:
-        return set()
+        ids = set()
+    return ids | _user_skipped()     # 見送った取引も、利用者は持っていない (保有中・同じ向きの判定・損の枠に入れない)
 
 
 def _emit(p, out, msg):
@@ -179,7 +193,10 @@ def _emit(p, out, msg):
             __import__("fxpred.quiet", fromlist=["note"]).note("positions:140", _qe)
             pass
     msg = (t, b, c)
-    if p["id"] in _user_closed():
+    if p["id"] in _user_skipped():
+        t, b, c = msg
+        msg = (f"【仮・あなたは入っていない】{t}", "※あなたはこの合図では入っていません。下は『入っていたら』の記録です。操作は不要です。\n" + b, c)
+    elif p["id"] in _user_closed():
         t, b, c = msg
         msg = (f"【記録用・あなたは決済済み】{t}", "※あなたはこの取引をすでに決済しています。下は『通知どおり持ち続けていたら』の記録です。操作は不要です。\n" + b, c)
     out.append(msg)
@@ -332,9 +349,12 @@ def check(bars: list[tuple], save_state: bool = True) -> list[tuple[str, str, in
 def summary() -> str:
     ps = load()
     gone = _user_closed()
-    rec = [p for p in ps if p.get("id") in gone]
-    ps = [p for p in ps if p.get("id") not in gone]     # 利用者が決済済みの取引は『保有中』に入れない (記録用の見張りは続く)
+    sk = _user_skipped()
+    kari = [p for p in ps if p.get("id") in sk and not p.get("silent")]
+    rec = [p for p in ps if p.get("id") in gone and p.get("id") not in sk]
+    ps = [p for p in ps if p.get("id") not in gone]     # 利用者が決済済み・見送った取引は『保有中』に入れない (記録用の見張りは続く)
+    tail = ("　｜　仮 (入っていない): " + " / ".join(f"{'買' if p['side'] == 1 else '売'} {p['entry']:.2f}(損切 {p['stop']:.2f})" for p in kari)) if kari else ""
     if not ps:
-        return "なし" + (f" (記録用の見張り {len(rec)}件)" if rec else "")
+        return "なし" + (f" (記録用の見張り {len(rec)}件)" if rec else "") + tail
     return " / ".join(f"{'買' if p['side'] == 1 else '売'} {p['entry']:.2f}(損切 {p['stop']:.2f} "
-                      + ("利確なし・伸ばす" if p.get("key") == "TF" else f"利確 {p['target']:.2f}") + ")" for p in ps)
+                      + ("利確なし・伸ばす" if p.get("key") == "TF" else f"利確 {p['target']:.2f}") + ")" for p in ps) + tail
