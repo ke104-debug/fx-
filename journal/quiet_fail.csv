@@ -329,3 +329,4 @@ time_utc,where,count,sample
 2026-12-09 19:49,org.groq:52,3,FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json
 2026-12-10 07:49,specialists:34,1,HTTPError HTTP Error 429: Too Many Requests
 2026-12-10 14:22,specialists:34,1,HTTPError HTTP Error 429: Too Many Requests
+2026-12-10 16:53,specialists:34,1,HTTPError HTTP Error 429: Too Many Requests
