@@ -1442,3 +1442,4 @@ time_utc,pt_day,job,model,outcome,code,tokens
 2026-12-10 06:32:13,2026-12-09,点検の全体の見直し,gemini-3.5-flash-lite,ok,,2616
 2026-12-10 06:32:13,2026-12-09,点検の全体の見直し,gemini-2.5-flash-lite,fail,404,0
 2026-12-10 07:46:12,2026-12-09,合図の最終確認,gemini-3.5-flash-lite,ok,,1166
+2026-12-10 07:50:47,2026-12-09,速報の確認,gemini-3.5-flash-lite,ok,,524
