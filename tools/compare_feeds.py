@@ -15,7 +15,8 @@ from fxpred import twelve
 SRC = os.getenv("FEED", "yahoo")
 y = twelve.bars15() if SRC == "twelve" else live_tl._bars15()
 if y is None or y.empty:
-    sys.exit(f"{SRC} の15分足を取れなかった")
+    print(f"{SRC} の15分足を取れなかった (鍵が無い・止まっている)。比べずに終わる")
+    sys.exit(0)
 m = m1data.load(years=[2025, 2026])
 d = m1data.resample(m, "15min")
 lo = max(d.index[0], y.index[0]) + pd.Timedelta(days=12)    # 流れ (最長5日+1日) の計算がそろうまでの助走を除く

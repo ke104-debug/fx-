@@ -7,6 +7,7 @@
 import json
 import os
 import time
+import urllib.error
 import urllib.request
 
 API = "https://discord.com/api/v10"
@@ -33,7 +34,11 @@ def _channel_id() -> str | None:
 
 def check(st: dict, dry: bool = False, max_n: int = 3) -> int:
     """新しいコメントに返信する。返信した件数を返す。状態 st['discord_last'] に最後に読んだコメントの番号を残す"""
-    token = os.getenv("DISCORD_BOT_TOKEN")
+    token = (os.getenv("DISCORD_BOT_TOKEN") or "").strip().strip('"').strip("'")
+    if token.lower().startswith("bot "):     # 2026-12-10 『Bot xxx』の形で登録されていても使えるように
+        token = token[4:].strip()
+    if time.time() < st.get("discord_401_until", 0):
+        return 0
     if not token:
         if not st.get("discord_no_token_noted"):
             print("Discord の会話: ボットの鍵 (DISCORD_BOT_TOKEN) が無いため止まっています (点検部隊『外からの取得先の全部』が知らせる)")
@@ -44,7 +49,16 @@ def check(st: dict, dry: bool = False, max_n: int = 3) -> int:
         print("Discord の会話: チャンネルが分かりません"); return 0
     st["discord_channel"] = ch
     last = st.get("discord_last")
-    msgs = _req(f"/channels/{ch}/messages?limit=20" + (f"&after={last}" if last else ""), token)
+    try:
+        msgs = _req(f"/channels/{ch}/messages?limit=20" + (f"&after={last}" if last else ""), token)
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403):
+            # 2026-12-10: 鍵が違う (401)・ボットにチャンネルの権限が無い (403) のは利用者の設定待ち。5分ごとに同じエラーを出し続けないよう6時間おく
+            st["discord_401_until"] = time.time() + 6 * 3600
+            st["discord_auth_error"] = e.code
+            print(f"Discord の会話: {'ボットの鍵が正しくない (401)。Developer Portal の Bot → Reset Token で出る鍵を DISCORD_BOT_TOKEN に' if e.code == 401 else 'ボットにチャンネルを読む権限が無い (403)'}。6時間後にもう一度試す")
+            return 0
+        raise
     msgs = sorted(msgs, key=lambda m: int(m["id"]))
     if not msgs:
         return 0

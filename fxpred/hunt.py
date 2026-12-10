@@ -597,7 +597,7 @@ def c_ai_review(h=None):
         "## 速報 (news_alerts.csv)", _tail("news_alerts.csv", 6, 24, 600)])
     # 2026-12-02 ボスの台帳: 記録をまとめて渡す量が大きくなりすぎ、Groq に断られていた (413: 1分あたりの量の上限 6〜8千トークン)。
     # → 各記録は新しい方から決まった量だけ、全体は 5000字まで
-    bundle = bundle[:5000]
+    bundle = bundle[:3200]      # 2026-12-10 5000 → 3200: Groq の1分あたりの上限 (約6千トークン) を指示と合わせて超え、429 で毎回断られていた
     r, who = groq.ask("点検の全体の見直し",
                       "あなたは FX の通知システムの点検係。決まった項目の確認ではなく、次の記録全体から『おかしな所』を探す: "
                       "記録どうしの矛盾 (合図を送ったのに見張りが無い、決済したのに見張りに残る、時刻の順番がおかしい)、"
@@ -627,7 +627,7 @@ def c_ai_review(h=None):
         v, _ = groq.ask("点検の全体の見直し",
                         "次の『指摘』それぞれが、『根拠』と記録から本当に言えるか、厳しく確かめる。根拠の中の取引の番号が指摘と同じ取引を指しているか、"
                         "時刻・値・状態が指摘どおりか、同じ時刻の2行が本当に同じ内容かを見る。少しでも食い違えば false。"
-                        'JSON だけ: {"checks": [{"no": 番号, "ok": true/false, "why": "30字以内"}]}\n\n' + lst + f"\n\n記録:\n{bundle[:3500]}")
+                        'JSON だけ: {"checks": [{"no": 番号, "ok": true/false, "why": "30字以内"}]}\n\n' + lst + f"\n\n記録:\n{bundle[:2500]}")
         oks = {int(c.get("no", -1)) for c in (v.get("checks", []) if isinstance(v, dict) else []) if c.get("ok") is True}
         kept = [p for i, p in enumerate(cand) if i in oks]
     probs = kept

@@ -251,6 +251,16 @@ def call(job: str, prompt: str, as_json=True, prefer: str | None = None) -> dict
                 out, hd = _req("chat/completions", body)
             except urllib.error.HTTPError as e:
                 if e.code == 429:
+                    try:
+                        why429 = e.read().decode("utf-8", "replace")[:300]
+                    except Exception:
+                        why429 = ""
+                    if "too large" in why429.lower() or "reduce your message size" in why429.lower():
+                        # 2026-12-10: 1回の文が1分あたりの上限 (TPM) より長いと 429 になる。これを『使いすぎ』と同じに扱って
+                        # モデルを最長15分休ませていたため、ほかの仕事 (調査・議論・ニュース) まで『モデルなし』で止まっていた。
+                        # → 長すぎる時はモデルを休ませず、次のモデルへ (文を短くするのは呼ぶ側の仕事)
+                        errs.append(f"{m}: 429 (文が長すぎる・休ませない)")
+                        break
                     # 1日の回数を使い切った時だけその日は休む。1分あたりの上限なら、設定 (config/ai.json retry_429.groq) の回数・間隔で
                     # 同じモデルをやり直し、それでもだめなら言われた秒数 (または2分) だけ休む
                     left = e.headers.get("x-ratelimit-remaining-requests")
