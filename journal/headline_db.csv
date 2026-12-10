@@ -1783,3 +1783,9 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-10 00:14,日経平均1000円高、FOMC通過とエヌビディア提出で安堵感,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,市場,日経1000円高とFOMC,2,-1,両方
 2026-12-10 00:01,FRBの金利決定,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,FRB金利決定,3,1,両方
 2026-12-10 00:32,Gold jumps 2.1% to three-week high after Dec 9 Fed rate rise,Fed Powell OR FOMC OR Treasury yields surge,速報,今日,FRB,金価格上昇,1,0,他
+2026-12-10 00:52,米FRB、2会合ぶり利上げ(時事通信),FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,米FRB利上げ,3,1,両方
+2026-12-10 00:17,ドル円理論価格 1ドル＝159.93円（前日比+0.00円）,ドル円 急,速報,今日,市場,ドル円理論価格,2,0,両方
+2026-12-10 01:06,"South Korea's KOSPI Reclaims 5,400 Level Despite Hawkish Fed Rate Hike, Driven by Semiconductors",Fed Powell OR FOMC OR Treasury yields surge,解説,今日,海外,"KOSPI 5,400復帰",1,1,両方
+2026-12-10 01:06,東京外為、ドル円161円台前半へ反発 FOMC後の乱高下を経て下げ渋り,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,市場,ドル円161円台反発,3,1,両方
+2026-12-10 01:16,ドル円見通し｜2027年1月のドル円は「大荒れ」スタートか？過去の急変事例と162円突破・正月フラッシュクラッシュの条件を解説 2026年12月10日,ドル円 急,予定,今日,その他,ドル円2027大荒れ,2,0,両方
+2026-12-10 00:57,ＦＲＢ0.25%利上げ、27年少なくとも2回予想 議長「インフレ高過ぎる」 | ロイター,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,FRB利上げ予想,3,1,両方
