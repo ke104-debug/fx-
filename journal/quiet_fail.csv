@@ -330,3 +330,4 @@ time_utc,where,count,sample
 2026-12-10 07:49,specialists:34,1,HTTPError HTTP Error 429: Too Many Requests
 2026-12-10 14:22,specialists:34,1,HTTPError HTTP Error 429: Too Many Requests
 2026-12-10 16:53,specialists:34,1,HTTPError HTTP Error 429: Too Many Requests
+2026-12-10 18:15,specialists:34,1,HTTPError HTTP Error 429: Too Many Requests
