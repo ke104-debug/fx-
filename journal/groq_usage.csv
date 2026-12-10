@@ -6907,3 +6907,7 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-10 12:47,ニュースの読み取り,1,-,fail,
 2026-12-10 12:49,点検の全体の見直し,2,-,fail,
 2026-12-10 12:50,点検の全体の見直し,2,openai/gpt-oss-20b,ok,999
+2026-12-10 13:00,AIの研究室,3,openai/gpt-oss-120b,ok,999
+2026-12-10 13:00,AIの研究室,3,qwen/qwen3.8-27b,ok,999
+2026-12-10 13:01,AIの研究室,3,openai/gpt-oss-20b,ok,999
+2026-12-10 13:01,AIの研究室,3,allam-2-7b,ok,6999
