@@ -399,3 +399,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-10 19:15,2026-12-10 19:13,"Trump: The Federal Reserve Board just drove down the stock market 1500 points, or $2.3 trillion - Truth Social.",3,0,トランプ氏がFRBを非難し株価下落を指摘,161.491,Groq,速報,今日,トランプ氏のFRB批判発言,False,×解説・分析・FRB・その他 (just drove down stock ma) / ○出来事の速報・FRB・その他 (Trump: The Federal ,FinancialJuice
 2026-12-10 19:50,2026-12-10 19:33,"Treasury yield curve flattens to two-year low, raising concerns over growth and Fed rate hikes",1,-1,米国金利低下でイールドカーブが2年ぶり低水準、成長懸念と利上げ見通しが後退。,161.667,Groq,速報,今日,米国金利低下,False,,The Economic Times
 2026-12-10 19:55,2026-12-10 19:50,トランプ氏、ＦＲＢが株価1500ポイント押し下げ 「正気でない」と批判,3,0,トランプ氏、FRBの株価下落を「正気でない」と批判,161.646,Groq,速報,今日,トランプ氏FRB批判,True,○出来事の速報・米政権・米財務省・その他 (トランプ氏、批判) / ○出来事の速報・米政権・米財務省・その他 (トランプ氏、批判),ニューズウィーク日本版
+2026-12-10 20:05,2026-12-10 20:00,米ＦＲＢ ０．２５％利上げ インフレ抑止へ 来年も２回想定 円安懸念 日銀に圧力か,3,1,FRBが0.25%利上げ、来年も2回想定,161.7,Groq,速報,今日,FRB追加利上げ,False,,琉球新報デジタル
