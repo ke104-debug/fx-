@@ -26,7 +26,7 @@ if hi <= lo:
     out.append("重なる期間が無い (data-m1 の最新の取得を待つ)")
 else:
     j = d.loc[lo:hi].join(y.loc[lo:hi], how="inner", lsuffix="_d", rsuffix="_y")
-    out.append(f"両方にある15分足 {len(j)}本 (Dukascopy {len(d.loc[lo:hi])}本・Yahoo {len(y.loc[lo:hi])}本)")
+    out.append(f"両方にある15分足 {len(j)}本 (Dukascopy {len(d.loc[lo:hi])}本・{NAME} {len(y.loc[lo:hi])}本)")
     for k in ("Open", "High", "Low", "Close"):
         x = (j[k + "_y"] - j[k + "_d"]) * 100
         out.append(f"- {k}: 差 ({NAME} − Dukascopy) 平均 {x.mean():+.2f}pips・絶対値の中央 {x.abs().median():.2f}・95% {x.abs().quantile(.95):.2f}・最大 {x.abs().max():.1f}pips")
