@@ -1778,3 +1778,8 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-10 00:02,韓国株大幅上昇、FOMC通過とエヌビディア提出で安堵感,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,市場,韓国株上昇、FOMC通過で安堵感,1,0,他
 2026-12-10 00:31,"Gold Prices Today, December 10, 2026: Check Antam, UBS, and Galeri24 After The Fed Rate Hike",Fed Powell OR FOMC OR Treasury yields surge,速報,今日,FRB,FRB利上げ後の金価格確認,1,1,他
 2026-12-10 00:38,"Gold prices today, December 10, 2026: World gold prices surge after Fed decision.",Fed Powell OR FOMC OR Treasury yields surge,速報,今日,FRB,FRB決定後、世界金価格急騰,1,1,他
+2026-12-10 00:40,トヨタは一進一退、ＦＯＭＣ利上げ決定もウォーシュ議長会見で円安一服,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,企業,トヨタとFOMCで円安一服,2,1,両方
+2026-12-10 00:39,インフレ退治で団結したFRB ワイルドカードはAI株安,FRB OR パウエル OR FOMC OR 米利下げ,解説,今日,FRB,FRBとAI株安,1,0,他
+2026-12-10 00:14,日経平均1000円高、FOMC通過とエヌビディア提出で安堵感,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,市場,日経1000円高とFOMC,2,-1,両方
+2026-12-10 00:01,FRBの金利決定,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,FRB金利決定,3,1,両方
+2026-12-10 00:32,Gold jumps 2.1% to three-week high after Dec 9 Fed rate rise,Fed Powell OR FOMC OR Treasury yields surge,速報,今日,FRB,金価格上昇,1,0,他
