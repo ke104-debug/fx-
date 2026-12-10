@@ -106,14 +106,17 @@ def _leg(st, now_epoch, bars, dry, key, side, t0, t1, sk):
     today = f"{now:%Y-%m-%d}"
     if st.get(sk) == today:
         return
-    st[sk] = today
     if not is_gotobi(now.tz_localize(None)):
+        st[sk] = today
         return
     te = int(now.replace(hour=t0[0], minute=t0[1], second=0, microsecond=0).timestamp())
     b = [x for x in bars if x[0] == te]
     if not b or b[0][1] is None:
-        print(f"(組織F) {t0[0]}:{t0[1]:02d} の1分足が無いので今日は記録しない ({key})")
+        # 2026-12-10: 見張りは入る時刻の約40秒後に回るので、Yahoo にまだその1分足が無いことがある。
+        # 前は ここで『今日は済み』にして二度と試さず、12/10 は GTB・GT とも記録も通知も出なかった → 済みにせず次の回 (5分後) にもう一度
+        print(f"(組織F) {t0[0]}:{t0[1]:02d} の1分足がまだ無い。次の回にもう一度 ({key})")
         return
+    st[sk] = today
     e = float(b[0][1])
     from . import positions, scan
     if any(p.get("key") == key for p in positions.load()):
