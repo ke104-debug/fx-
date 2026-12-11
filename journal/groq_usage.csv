@@ -7498,3 +7498,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-11 04:20,調査,2,-,fail,
 2026-12-11 04:20,調査,2,-,fail,
 2026-12-11 04:20,見出しの分類,3,openai/gpt-oss-20b,ok,998
+2026-12-11 04:21,点検の全体の見直し,2,-,fail,
