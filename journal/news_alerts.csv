@@ -438,3 +438,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-11 10:25,2026-12-11 10:24,BoJ is said to see conditions for more hikes after December move - Sources,3,-2,日銀、12月利上げ後の追加利上げ条件を認識,161.211,Groq,速報,今日,日銀追加利上げ条件認識,True,○観測報道・日銀・引き締め・利上げの方向 (BoJ is said to see condi),FinancialJuice
 2026-12-11 11:10,2026-12-11 11:04,親密関係に暗雲？ トランプ氏、利上げ巡りFRB議長をけん制,2,-1,トランプ氏が利上げでFRB議長をけん制、ドル下押し,161.26,Groq,速報,今日,トランプFRB議長けん制,False,,毎日新聞
 2026-12-11 14:00,2026-12-11 13:59,Effective Fed Funds Rate 4.14% December 10 vs 3.89% December 9,3,2,Fed effective rate raised to 4.14% from 3.89%,161.179,Groq,速報,今日,Fed Funds Rate hike,True,○出来事の速報・FRB・引き締め・利上げの方向 (Effective Fed Funds Rate),FinancialJuice
+2026-12-11 15:00,2026-12-11 14:56,Fed's Goolsbee: Did not get an email from Trump's aide,1,0,Goolsbee氏、トランプ側近からのメール受信を否定,161.221,Groq,速報,今日,Goolsbee氏トランプ側近メール否定,False,,FinancialJuice
