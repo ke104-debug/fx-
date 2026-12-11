@@ -4,7 +4,6 @@
   python -m fxpred evaluate                        # 過去の診断を答え合わせ
   python -m fxpred backtest                        # 15分足モデルの過去検証
   python -m fxpred snapshot                        # Web ページ用に USD/JPY のテクニカル予想とシステム状況を JSON で出す
-  python -m fxpred strategies [コストpips]           # 売買作戦 (レンジ逆張り等) を1時間足2.8年で検証
   python -m fxpred portfolio                       # 複数作戦で100万円を運用した想定のシミュレーション
   python -m fxpred scan [--dry]                    # 相場状態を判定し、作戦のシグナルが出た時だけ Discord に通知
   python -m fxpred morning [--dry]                 # 毎朝: 昨日の振り返り・自己改善・今日の予想を Discord に送る
@@ -31,9 +30,6 @@ def main(argv):  # noqa: C901
     elif cmd == "snapshot":
         from . import snapshot
         print(json.dumps(snapshot.run(), ensure_ascii=False, indent=1))
-    elif cmd == "strategies":
-        from . import strategy_report
-        strategy_report.run(float(args[0]) if args else 0.5)
     elif cmd == "portfolio":
         from . import portfolio
         portfolio.run()

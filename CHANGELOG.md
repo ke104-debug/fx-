@@ -3,6 +3,17 @@
 成績が変わった時に原因を追えるよう、運用ルール・設定・判定方法を変えたら必ずここに追記する (新しいものが上)。
 日付は日本時間。
 
+## 2026-12-12 使われていないものの整理 (利用者の承認)
+- README を現在の状態に書き直した (前は 11/23 の7通貨・旧作戦のままだった)
+- 消したもの (git の履歴には残る):
+  - 定期の仕組みから呼ばれないプログラム: agents・reflect・risk_study・risk_sweep・styles・user_range・validate20・validate_all・strategy_report・org/score (と `python -m fxpred strategies`)
+  - 終わった20年データの取得・検証の作業: duka-download・fx-validate・research・duka-spread (tools/spread_table.py)
+  - 100万の課題 (作戦の動物園) の作業と集計: million-zoo・million-zoo2・tools/million
+  - 一度も使われていない操作: my-view (相場観の登録)
+  - 一回きりの研究: tools/study_mtf_*.py (4本)
+  - どこからも参照されない古い報告書: audit_2026-11-27・diagnose_specialists・live_2y・million・million_orgs・replay・skipped_2026-11-28・mtf_entry
+- 残したもの: ユーロの検証 (eur-sim・eursim。取引する通貨を増やす可能性があるため)、他の通貨のデータ取得 (duka-pairs)、1分足の取得 (duka-m1)、SF の根拠の研究 (overnight・sysearch)、通知の試験 (testnotify)、短い足の研究 (study_short_*)、CHANGELOG・SYSTEM が参照する研究と報告書 (time_scan・technical・growth・quest・styles など)、点検の道具 (feed-compare・feed-probe・ai-selftest・groq-check)、MT5 の接続 (自動売買の段階②用)
+
 ## 2026-12-12 Mistral AI は使わない
 - 鍵 (MISTRAL_AI) は有効だったが、API は従量課金 (有料) を有効にしないと使えなかった (402)。利用者の判断で使わない。Secrets からも消す
 - 確かめる作業 (mistral-check.yml・tools/mistral_check.py) を消した。AI は今までどおり Groq の無料枠だけ

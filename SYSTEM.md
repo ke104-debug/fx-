@@ -24,9 +24,6 @@ GitHub (リポジトリ `ke104-debug/fx-`、公開) の Actions で自動運用�
 | `fx-quick.yml` | 5分ごと (3,8,13…分) | `python -m fxpred.quick`: 1分足で急変検知 (時間外も)、保有中の決済判定、下値・上値で5分足の反発を確認したら AI の詳しい分析 → 通知 |
 | `fx-auto.yml` | 毎時17・47分、土曜10:17 | `python -m fxpred auto`: 毎時の分析 (相場状態・担当AI・作戦シグナル)、平日10時台に朝の予想・振り返り、土曜に週次 (月初は月次) の見直し |
 | `weekend-lab.yml` | 土日 2時間ごと (日本時間 土曜 10:13〜月曜 02:13)・Claude から起動 | `python -m fxpred.weekend_lab`: 週末の研究所。論文・記事を読む (arXiv・OpenAlex・RSS、config/lab_sources.json。メニューに無い考えは journal/lab_ideas.csv) → 作戦の提案 → 23年で確かめる → 有望なものを深く確かめる (手数料2倍・遅れ・偽物の相場) → 時刻で決まる取引 (仲値・月末のロンドン16時、journal/weekend_events.csv) → テクニカル分析の使い方 (fxpred/ta_usage.py、journal/ta_usage.csv) → 研究の点検 (Gemini の上位モデル・Groq の最大モデルが試し方の漏れを指摘、journal/lab_review.csv) → 学びのまとめ (reports/weekend_lab.md)。Discord は日曜の最後の回だけ。通知・売買の決まりは変えない |
-| `duka-download.yml` | 手動 | Dukascopy の1時間足 (2004〜2024) を `data-duka` ブランチに取得 |
-| `fx-validate.yml` | 取得が終わるたび | データ不足なら取得を再起動。そろえば20年検証 (`validate_all`) → 研究 (`research --apply`) |
-| `research.yml` | 手動 | 研究だけを実行 |
 
 通知先: Discord。AI_FX 用の Webhook は GitHub の Secret `DISCORD_WEBHOOK_URL` (利用者が設定。Claude は値を知らない)。
 Claude のセッション内の進み具合の通知は `discord-notify` コマンド (別チャンネル、`~/.config/discord-notify/webhook_url`)。
@@ -189,7 +186,7 @@ Claude のセッション内の進み具合の通知は `discord-notify` コマ�
 ## 5. 未解決の課題・やること
 
 - (解決済み 2026-12) GitHub の定期実行の間引きは、Cloudflare の時計役 (7章) で補っている
-- 20年データ (Dukascopy) の取得中。そろえば検証・研究が自動で走る
+- (済み 2026-11) 20年データ (Dukascopy) の取得と検証は終わった。研究は23年の1分足 (data-m1 ブランチ) を使う
 - 過去の FOMC の日付は 2024-26 年分しかない (それ以前は雇用統計のみ)
 - Forex Factory のフィードに発表結果 (実績) がない
 - 未着手のデータ: 日本の金利 (国債利回り)、CFTC の建玉、財務省の介入記録、株価指数先物の1分足、OANDA の注文情報 (アカウント必要)
