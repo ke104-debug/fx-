@@ -91,6 +91,35 @@ SMART_JOBS = ("ニュース速報", "速報の確認", "買い派売り派の議
 BULK = ("調査", "5分監視", "仮説のまとめ")    # 回数の多い仕事は速くて枠の大きい小さなモデルを先に
 
 
+def _json_text(txt: str):
+    """返事の文から JSON を読む。前後の説明や ```json の囲みが付いていても、最初の { から最後の } までを読む (読めなければ None)"""
+    try:
+        return json.loads(txt)
+    except Exception:
+        pass
+    t = str(txt or "").strip()
+    if t.startswith("```"):
+        t = t.strip("`")
+        t = t[4:] if t.lower().startswith("json") else t
+    a, z = t.find("{"), t.rfind("}")
+    if 0 <= a < z:
+        try:
+            return json.loads(t[a:z + 1])
+        except Exception:
+            return None
+    return None
+
+
+def _limit_kind(body: str) -> str:
+    """429 の理由の種類 (Groq の返事の文から)。1分あたり・1日あたり、回数・トークン (文の量) のどれに当たったかをログに残す"""
+    b = (body or "").lower()
+    for key, name in (("tokens per day", "1日の文の量"), ("tpd", "1日の文の量"), ("tokens per minute", "1分の文の量"), ("tpm", "1分の文の量"),
+                      ("requests per day", "1日の回数"), ("rpd", "1日の回数"), ("requests per minute", "1分の回数"), ("rpm", "1分の回数")):
+        if key in b:
+            return name
+    return ""
+
+
 def _save(b):
     os.makedirs(os.path.dirname(BUDGET) or ".", exist_ok=True)
     json.dump(b, open(BUDGET, "w"), ensure_ascii=False)
@@ -236,8 +265,12 @@ def call(job: str, prompt: str, as_json=True, prefer: str | None = None) -> dict
         ms = ([b["model"]] if b.get("model") in ms else []) + ms
     if prefer in ms:            # 2026-12-06 速報の確認: 2つの別のモデルに同じことを聞く
         ms.remove(prefer); ms.insert(0, prefer)
+    import time as _t0
+    rest = {m: u - _t0.time() for m, u in b.get("exhausted", {}).items() if u > _t0.time()}
+    skipped = [f"{m.split('/')[-1]} 休み中 残り{rest[m]:.0f}秒" for m in dict.fromkeys(ms) if m in rest]
     ms = [m for m in ms if m not in _resting(b)]
     # 2026-12-02: allam-2-7b は扱える長さが短く (約4千トークン)、長い文は毎回 400 で断られていた → 長い文は送らない
+    skipped += [f"{m.split('/')[-1]} 文が長すぎる" for m in dict.fromkeys(ms) if len(prompt) > MAX_CHARS.get(m, 10 ** 9)]
     ms = [m for m in ms if len(prompt) <= MAX_CHARS.get(m, 10 ** 9)]
     errs = []
     rc = retry_conf("groq")
@@ -250,11 +283,14 @@ def call(job: str, prompt: str, as_json=True, prefer: str | None = None) -> dict
             try:
                 out, hd = _req("chat/completions", body)
             except urllib.error.HTTPError as e:
+                try:
+                    ebody = e.read().decode("utf-8", "replace")
+                except Exception:
+                    ebody = ""
                 if e.code == 429:
-                    try:
-                        why429 = e.read().decode("utf-8", "replace")[:300]
-                    except Exception:
-                        why429 = ""
+                    why429 = ebody[:300]
+                    kind = _limit_kind(ebody)
+                    kind = f"{kind}・" if kind else ""
                     if "too large" in why429.lower() or "reduce your message size" in why429.lower():
                         # 2026-12-10: 1回の文が1分あたりの上限 (TPM) より長いと 429 になる。これを『使いすぎ』と同じに扱って
                         # モデルを最長15分休ませていたため、ほかの仕事 (調査・議論・ニュース) まで『モデルなし』で止まっていた。
@@ -268,19 +304,57 @@ def call(job: str, prompt: str, as_json=True, prefer: str | None = None) -> dict
                     daily = left is not None and str(left).strip() == "0"
                     ra = float(retry) if retry else rc["wait_s"]
                     if not daily and attempt < rc["max_retries"] and ra <= rc["max_wait_s"]:
-                        errs.append(f"{m}: 429 ({ra:.0f}秒待ってやり直し)")
+                        errs.append(f"{m}: 429 ({kind}{ra:.0f}秒待ってやり直し)")
                         _t.sleep(ra)
                         continue
                     wait = 24 * 3600 if daily else min(float(retry) if retry else 120, 900)
                     b = _load()
                     b["exhausted"][m] = _t.time() + wait
                     _save(b)
-                    errs.append(f"{m}: 429 ({'1日の上限' if daily else f'{wait:.0f}秒休む'})")
+                    errs.append(f"{m}: 429 ({kind}{'1日の上限' if daily else f'{wait:.0f}秒休む'})")
                     break
-                try:      # 断られた理由 (400 など) をログに残す。原因を調べられるように (鍵などは含まれない)
-                    why = e.read().decode("utf-8", "replace")[:120].replace("\n", " ")
-                except Exception:
-                    why = ""
+                if e.code == 400 and as_json and ("json_validate_failed" in ebody or "Failed to generate JSON" in ebody
+                                                  or "Failed to validate JSON" in ebody):
+                    # 2026-12-12 点検『実行ログのエラー』: JSON だけを返す指定 (response_format) で、モデルの出した JSON を Groq が受け付けず 400 になっていた
+                    # (調査・議論・見出しの分類で1日 約20回)。① Groq が返す途中の出力 (failed_generation) が読めればそれを使う
+                    # ② 読めなければ同じモデルに JSON の指定なしで1回だけ聞き直し、返事の文から JSON を読む。中身の決まり・使い道は変えない
+                    try:
+                        fg = json.loads(ebody).get("error", {}).get("failed_generation") or ""
+                    except Exception:
+                        fg = ""
+                    got = _json_text(fg) if fg else None
+                    if isinstance(got, (dict, list)):
+                        b = _load()
+                        b["count"] += 1
+                        b["by"][job] = b["by"].get(job, 0) + 1
+                        _save(b)
+                        _log(job, m, "ok")
+                        return got
+                    if "response_format" in body and not body.get("_retried_plain"):
+                        body = {k: v for k, v in body.items() if k != "response_format"}
+                        body["messages"] = [{"role": "user", "content": prompt + "\n\n(JSON だけを返す。前後に説明や ``` を付けない)"}]
+                        errs.append(f"{m}: 400 (JSON の形で断られた・指定なしで聞き直し)")
+                        body["_retried_plain"] = True
+                        try:
+                            out, hd = _req("chat/completions", {k: v for k, v in body.items() if not k.startswith("_")})
+                        except Exception as e2:
+                            errs.append(f"{m}: 聞き直しも失敗 {str(e2)[:60]}")
+                            break
+                        txt = out["choices"][0]["message"]["content"]
+                        got = _json_text(txt)
+                        b = _load()
+                        b["count"] += 1
+                        b["by"][job] = b["by"].get(job, 0) + 1
+                        _save(b)
+                        _log(job, m, "ok" if got is not None else "fail")
+                        if got is not None:
+                            return got
+                        from .ai_review import log as _rv
+                        _rv(job, m, txt)
+                        errs.append(f"{m}: 聞き直しの出力も読めない (REVIEW)")
+                        break
+                # 断られた理由 (400 など) をログに残す。原因を調べられるように (鍵などは含まれない)
+                why = ebody[:120].replace("\n", " ")
                 errs.append(f"{m}: {e.code} {why}".strip())
                 break
             except Exception as e:
@@ -303,18 +377,20 @@ def call(job: str, prompt: str, as_json=True, prefer: str | None = None) -> dict
             _log(job, m, "ok", b.get("limits", {}).get(m, {}).get("remaining", ""))   # Groq が返す、そのモデルの今日の残り
             if not as_json:
                 return txt.strip()
-            try:
-                return json.loads(txt)
-            except Exception:      # 読めない出力は飛ばさず REVIEW に残し、次のモデルへ (2026-12-04 利用者の指示)
-                from .ai_review import log as _rv
-                _rv(job, m, txt)
-                errs.append(f"{m}: 読めない出力 (REVIEW)")
-                break
+            got = _json_text(txt)      # 2026-12-12: 前後に説明や ``` が付いた JSON も読む
+            if got is not None:
+                return got
+            # 読めない出力は飛ばさず REVIEW に残し、次のモデルへ (2026-12-04 利用者の指示)
+            from .ai_review import log as _rv
+            _rv(job, m, txt)
+            errs.append(f"{m}: 読めない出力 (REVIEW)")
+            break
     b = _load()
     b["errors"] = b.get("errors", 0) + 1
     _save(b)
     _log(job, "-", "fail")
-    print(f"Groq ({job}) を呼べませんでした:", " / ".join(errs) or "モデルなし")
+    # 2026-12-12: 『モデルなし』だけでは原因が分からなかった → 使えなかった理由 (休み中の残り秒数・文の長さ) を書く
+    print(f"Groq ({job}) を呼べませんでした:", " / ".join(errs) or ("モデルなし" + (f" ({' / '.join(skipped[:4])})" if skipped else "")))
     return None
 
 

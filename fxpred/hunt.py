@@ -33,6 +33,50 @@ REWRITTEN = {"inspector.csv": "最新5000行だけ残す", "issues.csv": "台帳
 TIME_SHIFT = {"daily_review.csv": pd.Timedelta(hours=24)}
 PAUSED_BY = {"quick_ai.csv": "5分監視の見立て"}     # 統廃合で休止中の仕事の記録 (休止中は止まっていて正しい)
 TIME_COLS = ("time_utc", "time", "slot", "release_utc", "date", "opened")
+# 出来事が起きた時だけ増える記録 (決まった時刻に書く仕事が無い)。『いつも◯時台に増える』のくせは偶然なので見ず、間隔の長さだけで止まりを見る
+# (2026-12-12: notify_log.csv は点検の督促などがたまたま5日続けて01時台に出ていただけで、送る物が無い日に『止まった』と誤報していた)
+EVENT_DRIVEN = {"notify_log.csv": "通知を送った時だけ書く"}
+
+
+def _cron_field(f: str, lo: int, hi: int) -> set:
+    out = set()
+    for part in f.split(","):
+        rng, step = (part.split("/") + ["1"])[:2]
+        if rng == "*":
+            a, b = lo, hi
+        elif "-" in rng:
+            a, b = (int(x) for x in rng.split("-"))
+        else:
+            a = b = int(rng)
+        out |= set(range(a, b + 1, int(step)))
+    return out
+
+
+def _cron_gaps(txt: str) -> list:
+    """ワークフローの定期実行 (cron) の予定どうしの間隔 (2週間分)。読めない書き方なら空"""
+    import re
+    lines = re.findall(r'cron:\s*"([^"]+)"', txt)
+    try:
+        specs = []
+        for ln in lines:
+            mi, ho, dm, mo, dw = ln.split()
+            specs.append((_cron_field(mi, 0, 59), _cron_field(ho, 0, 23), _cron_field(dm, 1, 31), _cron_field(mo, 1, 12),
+                          {d % 7 for d in _cron_field(dw, 0, 7)}, dm == "*", dw == "*"))
+    except Exception:
+        return []
+    if not specs:
+        return []
+    t0 = pd.Timestamp("2026-01-05", tz="UTC")      # 月曜から2週間
+    hits = []
+    for k in range(14 * 24 * 60):
+        t = t0 + pd.Timedelta(minutes=k)
+        dw = (t.weekday() + 1) % 7                     # cron は日曜 = 0
+        for mi, ho, dm, mo, dws, dm_any, dw_any in specs:
+            day_ok = (t.day in dm and dw in dws) if (dm_any or dw_any) else (t.day in dm or dw in dws)
+            if t.minute in mi and t.hour in ho and t.month in mo and day_ok:
+                hits.append(t)
+                break
+    return [b - a for a, b in zip(hits, hits[1:])]
 
 
 def _journal_csvs():
@@ -102,6 +146,8 @@ def c_all_records(h=None):
                 days.append(d)
         days = [x for x in days if x >= t.iat[0]]                     # 記録が始まる前の日は数えない
         hit = sum(((t >= x) & (t < x + pd.Timedelta(hours=1))).any() for x in days)
+        if f in EVENT_DRIVEN:          # 出来事の時だけ増える記録は、時間帯のくせを見ない (間隔の長さは下で見る)
+            hit, days = 0, []
         recent = t[t >= now - pd.Timedelta(days=7)]
         gaps = recent.diff().dropna()
         gaps = gaps[(gaps < pd.Timedelta(hours=40)) & (gaps > pd.Timedelta(0))]   # 週末をまたぐ間隔と、同じ時刻 (日付だけの記録) は除く
@@ -110,7 +156,7 @@ def c_all_records(h=None):
             stopped = not ((t >= prev) & (t < prev + pd.Timedelta(hours=1))).any()
             if stopped:
                 bad.append(f"{f}: いつもは {(prev + pd.Timedelta(hours=9)):%H}時台 (日本時間) に増えるのに今日は増えていない (過去{len(days)}営業日のうち{hit}日は増えた)")
-        usual_now = len(days) >= 3 and hit >= 0.6 * len(days)     # 直前の1時間に、いつも増えている記録か
+        usual_now = (len(days) >= 3 and hit >= 0.6 * len(days)) or f in EVENT_DRIVEN    # 直前の1時間に、いつも増えている記録か
         if len(gaps) >= 20 and usual_now:
             lim = max(gaps.max() * 2, pd.Timedelta(hours=1))
             if now - t.iat[-1] > lim and not stopped:
@@ -155,6 +201,11 @@ def c_workflows(h=None):
         gaps = [b - a for a, b in zip(ts, ts[1:]) if b - a < pd.Timedelta(hours=40)]
         if len(gaps) >= 5:
             lim = max(max(gaps) * 2, pd.Timedelta(minutes=30))
+            # 2026-12-12: 週1回だけの定期の仕事 (eur-sim.yml: 日曜) は、手で続けて起動した時の短い間隔から基準を学んで、
+            # 予定どおり次の日曜を待っているだけなのに『止まり』と誤報していた → 予定 (cron) の間隔がすべて40時間以上なら、その2倍を下限にする
+            cg = _cron_gaps(txt)
+            if cg and min(cg) >= pd.Timedelta(hours=40):
+                lim = max(lim, max(cg) * 2)
             weekend = now.weekday() == 5 or (now.weekday() == 6 and now.hour < 22) or (now.weekday() == 0 and now.hour < 2)
             expected = True
             if now - ts[-1] > lim:      # 先週の同じ時間帯にも動いていたか (週末だけ・平日だけの仕事を『止まり』と見ないため)
