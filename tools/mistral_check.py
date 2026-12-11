@@ -46,3 +46,4 @@ else:
 lim = {k: v for k, v in h.items() if "ratelimit" in k.lower() or "limit" in k.lower()}
 print("上限の情報:", json.dumps(lim, ensure_ascii=False) if lim else "見出しに無し")
 print("OK" if st == 200 else "NG")
+sys.exit(0 if st == 200 else 1)
