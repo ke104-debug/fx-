@@ -58,3 +58,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-11 20:40,見出しの分類,qwen/qwen3.8-27b,167,89,256
 2026-12-11 20:45,見出しの分類,allam-2-7b,692,411,1103
 2026-12-11 20:45,ニュース速報,qwen/qwen3.8-27b,767,116,883
+2026-12-11 20:46,見出しの分類,allam-2-7b,712,2329,3041
