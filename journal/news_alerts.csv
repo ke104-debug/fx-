@@ -456,3 +456,7 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-11 19:45,2026-12-11 19:23,【要人発言】FRB理事「コアインフレ率はほとんど変化しておらず・・・」(トレーダーズ・ウェブ),2,1,コアインフレ率はほとんど変化していないとFRB理事が指摘,161.396,Groq,速報,今日,コアインフレ変化なし,False,,Yahoo!ファイナンス
 2026-12-11 19:50,2026-12-11 19:19,"Fed's Waller: The Fed can 'do a few' rate hikes and see if inflation falls; if it does not, the Fed may have to do more.",2,1,インフレが鈍化しなければ、FRBは追加利上げを行う必要があると発言。,161.409,Gemini,速報,今日,ウォラーFRB理事・利上げ継続示唆,False,,FinancialJuice
 2026-12-11 19:55,2026-12-11 19:51,ウォラーFRB理事、トランプ氏の利下げ要求メール「読んで削除」,2,0,ウォラー理事、トランプ氏の利下げ要求メールを「読んで削除」と発言,161.415,Groq,速報,今日,ウォラー理事トランプメール言及,False,,Bloomberg.com
+2026-12-11 20:05,2026-12-11 19:55,米国債利回り曲線がほぼ逆転、景気後退シグナルが市場に新たな懸念,1,-1,米国債利回り曲線がほぼ逆転し、景気後退懸念が高まった,161.392,Groq,速報,今日,米国債利回り逆転,False,,BigGo ファイナンス
+2026-12-11 20:05,2026-12-11 20:03,Fed to buy $10 billion of bills for reserve management.,2,1,FRBがリザーブ管理のため10億ドルの短期国債を購入することを発表,161.392,Groq,速報,今日,Fedビル購入,False,,FinancialJuice
+2026-12-11 20:05,2026-12-11 20:02,New York Fed: Plans $12.4 bln of reinvestment purchases and $10 bln of reserve management purchases between Dec 14 and J,2,1,NY Fedが12.4億ドルの再投資購入と10億ドルのリザーブ管理購入を計画,161.392,Groq,速報,今日,NY Fed再投資購入,False,,FinancialJuice
+2026-12-11 20:05,2026-12-11 20:02,Fed's Cook: At least two or three more hikes are in order.,2,1,Fedクック総裁が、追加で2〜3回の利上げが必要と発言,161.392,Groq,速報,今日,Cook追加利上げ示唆,False,,FinancialJuice
