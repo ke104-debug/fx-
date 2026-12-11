@@ -443,7 +443,8 @@ def log(h: pd.DataFrame) -> dict:
     __import__("fxpred.heartbeat", fromlist=["beat"]).beat("方向の会議")
     # 裏の検証 (2026-12-07): 毎時1回、記録だけ。2026-12-10: 17分の回は点検の AI と重なって Groq の上限 (429) で 46回中42回失敗していた
     # → 17分の回で失敗したら47分の回でもう一度 (同じ時間に記録済みなら debate.run が飛ばす)
-    if not _mode.paused("買い派売り派の議論"):
+    # 2026-12-12 (利用者『スペックに影響がないなら、いいよ』): 17分の回は点検の見直しなどと重なるので、議論は47分の回だけで行う
+    if not _mode.paused("買い派売り派の議論") and _now.minute >= 30:
         try:
             from . import debate
             debate.run(res, row["price"], _now)
