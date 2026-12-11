@@ -83,6 +83,7 @@ def _resting(b) -> set:
     return {m for m, until in b.get("exhausted", {}).items() if until > _t.time()}
 
 
+SMALL_MODELS = ("allam-2-7b",)     # 2026-12-12 実験の仕事 (AIの研究室) が使ってよいモデル
 MAX_CHARS = {"allam-2-7b": 2500}      # モデルごとに送れる文の長さの目安 (日本語の文字数)
 # 2026-12-06 速報は正確さが命 (利用者): 速報の仕事は賢い順に固定し、小さいモデル (allam-2-7b) は使わない
 # (それまでは直前に使ったモデルを先にしていたため、速報の約3割を 7B のモデルが読み、インドの金の記事なども通知していた)
@@ -222,6 +223,27 @@ def status() -> str:
             + f"・自由に使える上限 {_caps(b)[0]}回 / 本当の上限 {_caps(b)[1]}回)")
 
 
+TOKENS = os.path.join(os.path.dirname(__file__), "..", "..", "journal", "groq_tokens.csv")
+
+
+def _log_tokens(job: str, model: str, out) -> None:
+    """2026-12-12 (利用者『スペックに影響がないなら、いいよ』): 1回ごとに使った文の量 (トークン) を残す。
+    Groq の無料枠で先に尽きるのは回数ではなく1日の文の量だった。次に配分を決める時、推定ではなく実際の数字で決めるため"""
+    try:
+        u = (out or {}).get("usage") or {}
+        if not u:
+            return
+        new = not os.path.exists(TOKENS)
+        os.makedirs(os.path.dirname(TOKENS), exist_ok=True)
+        with open(TOKENS, "a") as f:
+            if new:
+                f.write("time_utc,job,model,prompt_tokens,completion_tokens,total_tokens\n")
+            f.write(f"{pd.Timestamp.now(tz='UTC'):%Y-%m-%d %H:%M},{job},{model.replace(',', ' ')},"
+                    f"{u.get('prompt_tokens', '')},{u.get('completion_tokens', '')},{u.get('total_tokens', '')}\n")
+    except Exception as e:
+        print("Groq の文の量の記録に失敗:", e)
+
+
 def _log(job: str, model: str, outcome: str, remaining=""):
     """仕事ごとの使用の記録 (週次の見直しで800回の使い道を報告する)"""
     try:
@@ -255,7 +277,11 @@ def call(job: str, prompt: str, as_json=True, prefer: str | None = None) -> dict
     lim, used = _limits(b), _model_used(b)
     share = 0.98 if tier(job) == 1 else FREE_SHARE
     ms = [m for m in ms if used.get(m, 0) < lim.get(m, 1000) * share]
-    if tier(job) == 3 or job in BULK:
+    if job in EXPERIMENT:
+        # 2026-12-12 (利用者『スペックに影響がないなら、いいよ』): 実験の仕事は小さいモデル (allam-2-7b) だけ。
+        # 大きい3つのモデルは1日の文の量 (トークン) の上限で本業 (調査・議論・ニュース・点検) が断られていた。小さいモデルが使えなくても大きいモデルへは回さない
+        ms = [m for m in ms if m in SMALL_MODELS]
+    elif tier(job) == 3 or job in BULK:
         ms.sort(key=lambda m: -(lim.get(m, 1000) - used.get(m, 0)))
         if os.getenv("GROQ_MODEL") in ms:          # モデルを指定した呼び出し (AI の研究室のモデル比べ) はそれを先に
             ms.remove(os.environ["GROQ_MODEL"]); ms.insert(0, os.environ["GROQ_MODEL"])
@@ -341,6 +367,7 @@ def call(job: str, prompt: str, as_json=True, prefer: str | None = None) -> dict
                             errs.append(f"{m}: 聞き直しも失敗 {str(e2)[:60]}")
                             break
                         txt = out["choices"][0]["message"]["content"]
+                        _log_tokens(job, m, out)
                         got = _json_text(txt)
                         b = _load()
                         b["count"] += 1
@@ -361,6 +388,7 @@ def call(job: str, prompt: str, as_json=True, prefer: str | None = None) -> dict
                 errs.append(f"{m}: {str(e)[:60]}")
                 break
             txt = out["choices"][0]["message"]["content"]
+            _log_tokens(job, m, out)
             b = _load()
             b["count"] += 1
             b["by"][job] = b["by"].get(job, 0) + 1
@@ -423,6 +451,19 @@ def usage_report(days: int = 7) -> list[str]:
     out.append("・モデル別 (1日平均): " + " / ".join(f"{m.split('/')[-1]} {n / nday:.0f}回" for m, n in ok.model.value_counts().items()))
     if "remaining" in d and pd.to_numeric(d.remaining, errors="coerce").notna().any():
         out.append(f"・Groq が返した今日の残り (最後の記録): {int(pd.to_numeric(d.remaining, errors='coerce').dropna().iat[-1])}回")
+    try:   # 2026-12-12 仕事ごとの文の量 (トークン)。無料枠で先に尽きるのは1日の文の量
+        if os.path.exists(TOKENS):
+            k = pd.read_csv(TOKENS)
+            k["t"] = pd.to_datetime(k.time_utc, utc=True)
+            k = k[k.t >= pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=days)]
+            k["total_tokens"] = pd.to_numeric(k.total_tokens, errors="coerce")
+            if not k.empty:
+                kd = max(k.t.dt.strftime("%Y-%m-%d").nunique(), 1)
+                big = k[~k.model.isin(SMALL_MODELS)]
+                out.append("・大きいモデルの文の量 (1日平均・トークン): " + " / ".join(
+                    f"{j} {n / kd / 1000:.0f}千" for j, n in big.groupby("job").total_tokens.sum().sort_values(ascending=False).head(8).items()))
+    except Exception as e:
+        print("Groq の文の量の集計のエラー:", e)
     names = {1: "急ぎ", 2: "定期", 3: "量の多い新しい仕事"}
     for job, n in per.items():
         cap = JOBS.get(job)

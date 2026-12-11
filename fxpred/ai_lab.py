@@ -19,7 +19,9 @@ LOG = os.path.join(ROOT, "journal", "ai_lab.csv")
 BARS = os.path.join(ROOT, "state", "shared", "bars15.pkl")
 # 2026-12-03 (利用者: 研究室は続ける・むだを減らす): allam は答えの見本をそのまま写すことが多く (流れ 57回中37回)、流れの見立てから外す。
 # 流れの見立ては30分ごと・大きい3つ。30分の見立ては15分ごと・枠の大きい allam だけ (大きいモデルの量は本業に残す)
-MODELS_15 = ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"]
+# 2026-12-12 (利用者『スペックに影響がないなら、いいよ』): 大きい3つのモデルは1日の文の量 (トークン) の上限で本業が断られていた
+# → 流れの見立て (大きい3つ・1日約36回) はやめ、研究室は小さいモデル (allam) の30分の見立てだけにする。記録・採点はそのまま
+MODELS_15: list[str] = []   # 以前: ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"]
 MODELS_5 = ["allam-2-7b"]
 HORIZON = {"1時間": 4, "4時間": 16, "1日": 96, "30分": 2}       # 15分足の本数
 
