@@ -2243,3 +2243,22 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-11 14:01,"US Sentiment: More Hawkish Fed, Inline CPI Gives Rise to 'Risk Off' - Sentiment",速い入手先,速報|解説,今日,日銀|FRB|財務省|日本政府|米政府,"US Sentiment: More Hawkish Fed, Inline CPI Gives Rise to 'Risk Off'",1,-2,ドル
 2026-12-11 14:15,MUFG on Fed and USD - FJElite,速い入手先,速報|解説|予定|不明,,MUFG|FRB,Fed and USD,0,-2,ドル
 2026-12-11 14:12,RBC's Review of FOMC - FJElite,速い入手先,解説|予定,,RBC,FOMC,0,-2,ドル
+2026-12-11 14:48,Fed's Goolsbee: Earlier favorable inflation readings were a blip.,速い入手先,解説,不明,FRB,インフレは一過性,3,-1,両方
+2026-12-11 14:48,Fed's Goolsbee: It's definitely possible that the Fed is late.,速い入手先,解説,不明,FRB,Fed遅延可能,3,-1,両方
+2026-12-11 14:47,"Fed's Goolsbee: Inflation at best has stalled out, maybe going the wrong way.",速い入手先,解説,不明,FRB,インフレ停滞,3,-1,両方
+2026-12-11 14:46,Fed's Goolsbee: The problem area has been inflation.,速い入手先,解説,不明,FRB,インフレが問題,3,1,両方
+2026-12-11 14:46,Fed's Goolsbee: Job market stable.,速い入手先,解説,不明,FRB,雇用市場安定,3,0,両方
+2026-12-11 14:46,Fed's Goolsbee: Economic growth has been solid.,速い入手先,解説,不明,FRB,経済成長堅調,3,1,両方
+2026-12-11 14:08,ゴールドマン・サックスのミッチェル氏：米連邦準備制度（FRB）の利上げは終了、5年債が有望な取引に,FRB OR パウエル OR FOMC OR 米利下げ,解説,不明,企業,FRB金利終了,2,-1,両方
+2026-12-11 14:08,ダニー・モーゼス氏「FRBは利上げを停止済み、AIにはTALF型救済が必要になる」,FRB OR パウエル OR FOMC OR 米利下げ,解説,今日,FRB,FRB利上げ停止とAI救済提案,2,-1,ドル
+2026-12-11 14:56,Fed's Goolsbee: Did not get an email from Trump's aide,速い入手先,速報,今日,FRB,Goolsbee氏、トランプ側メール否定,1,0,ドル
+2026-12-11 15:04,Third consecutive weekly gain in sight for Japanese Yen against USD,Bank of Japan OR Ueda OR yen intervention,速報,今日,市場,円が3週連続上昇見込み,2,-1,円
+2026-12-11 14:54,Gold and silver rate outlook: US dollar surges as AI trade cracks and technical support breaks; are bullio,Fed Powell OR FOMC OR Treasury yields surge,解説,今日,市場,AI崩壊観でドル高・金銀下落,2,1,ドル
+2026-12-11 15:01,"Fed's Goolsbee: The more hype there is about the future, the more you could be overheating the economy now.",速い入手先,解説,今日,FRB,未来への過熱は経済過熱招く,1,0,ドル
+2026-12-11 15:00,"Fed's Goolsbee: For all of the talk of AI data centers and Nvidia driving the economy, the main thing driving the economy has been consumer spending.",速い入手先,解説,今日,FRB,経済牽引はAIより消費支出,1,0,ドル
+2026-12-11 15:09,"Fed's Goolsbee: CPI services inflation still very high, not improving.",速い入手先,解説,今日,FRB,サービスCPIインフレ依然高水準,2,1,ドル
+2026-12-11 15:09,Fed's Goolsbee: Not in a situation where there is a tradeoff with the employment mandate.,速い入手先,解説,今日,FRB,雇用とのトレードオフ状況ではない,1,0,ドル
+2026-12-11 15:09,Fed's Goolsbee: How steep the path of rate hikes will be depends on inflation.,速い入手先,解説,今日,FRB,利上げ経路はインフレ次第,2,1,ドル
+2026-12-11 15:08,Fed's Goolsbee: We've seen over the year that inflation is not going away; it may warrant more aggressiveness as we go forward.,速い入手先,解説,今日,FRB,インフレ継続で積極対応必要,2,1,ドル
+2026-12-11 15:06,"Fed's Goolsbee: If we had known 6 months ago that inflation wasn't starting to come down and would be persistent, we would have acted differently.",速い入手先,解説,今日,FRB,インフレ持続知っていれば対応変えた,1,1,ドル
+2026-12-11 15:05,Fed's Goolsbee: The Fed has to act and reestablish credibility.,速い入手先,解説,今日,FRB,FRBは行動して信頼回復必要,2,1,ドル
