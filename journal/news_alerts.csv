@@ -446,3 +446,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-11 15:25,2026-12-11 15:20,Fed’s Goolsbee Says Inflation Is ‘At Best Stalled Out’,1,-1,Goolsbee氏がインフレは停滞と指摘、利上げ期待低下,161.24,Groq,速報,今日,Goolsbeeインフレ見通し,False,,Bloomberg
 2026-12-11 15:30,2026-12-11 15:27,"Fed's Barkin: As long as the job market stays healthy, it is hard to see what would make people pull back",2,1,雇用市場健全なら利上げ継続と発言,161.207,Groq,速報,今日,FRBバーキン総裁発言,False,,FinancialJuice
 2026-12-11 16:15,2026-12-11 15:51,米シカゴ連銀総裁、利上げ加速の可能性示唆 「後手に回る恐れ」,2,1,シカゴ連銀総裁が利上げ加速の可能性を示唆し、後手に回る恐れと警告,161.246,Groq,速報,今日,シカゴ連銀総裁利上げ示唆,False,,Reuters
+2026-12-11 16:40,2026-12-11 16:25,米シカゴ連銀総裁、利上げ加速に含み サービス価格の再加速を警戒,1,1,シカゴ連銀総裁が利上げ加速とサービス価格再加速警戒を表明,161.29,Groq,速報,今日,シカゴ連銀総裁発言,False,,BigGo ファイナンス
