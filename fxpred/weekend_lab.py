@@ -1036,6 +1036,17 @@ def main():
         except Exception as e:
             print("(研究の点検) エラー:", e)
     write_report(now, res, papers, learn, len(allt), int(allt.candidate.fillna(False).astype(bool).sum()), events=events)
+    # お題 (2026-12-11 利用者の指示。config/lab_topics.json): 23年の分は版が変わった時だけ。記録の答え合わせは週末の最初の回・日曜の最後の回・Claude が起動した回
+    topics_md = ""
+    try:
+        from . import lab_topics
+        tp = pd.read_csv(lab_topics.CSV) if os.path.exists(lab_topics.CSV) else pd.DataFrame(columns=["time_utc", "topic"])
+        tp_done = ((tp.topic == 2) & (pd.to_datetime(tp.time_utc, utc=True) >= now - pd.Timedelta(hours=36))).any() if len(tp) else False
+        if a.notify or not tp_done or (now.weekday() == 6 and now.hour >= 17):
+            topics_md = lab_topics.run(cache, m1, miss)
+    except Exception as e:
+        import traceback; traceback.print_exc()
+        print("(お題) エラー:", e)
     nr = {"time_utc": f"{now:%Y-%m-%d %H:%M}", "trials": len(res), "candidates": int(res.candidate.fillna(False).astype(bool).sum()),
           "papers": len(papers), "deep": len(deep_rows), "strong": sum(bool(r.get("strong")) for r in deep_rows),
           "learn": json.dumps(learn, ensure_ascii=False)[:3000]}
@@ -1063,6 +1074,8 @@ def main():
             body.append(f"🔎 点検 {o['who']}: {o['総評']}")
     if events is not None and len(events) and events["有望"].astype(bool).any():
         body.append("⏰ 時刻で決まる取引の有望なもの: " + "・".join(f"{r['作戦']} [{r['日']}] {r['平均pips']:+.2f}pips" for _, r in events[events["有望"].astype(bool)].iterrows()))
+    if topics_md or os.path.exists(J("reports", "lab_topics.md")):
+        body.append("📚 9つのお題 (相場ごとのテクニカル・AIの精度・ニュースの影響・環境分析・ニュース/通知の速さ・新テクニカル・勝ち方・取れた相場) の結果: reports/lab_topics.md")
     body.append("候補は本番の見張りで確かめるまで通知に使わない。詳細: reports/weekend_lab.md")
     notify.send("🧪 週末の研究所のまとめ" if last_run else "🧪 週末の研究所 (途中経過)", "\n".join(body), color=3447003)
 

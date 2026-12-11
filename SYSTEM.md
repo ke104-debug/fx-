@@ -23,7 +23,7 @@ GitHub (リポジトリ `ke104-debug/fx-`、公開) の Actions で自動運用�
 |---|---|---|
 | `fx-quick.yml` | 5分ごと (3,8,13…分) | `python -m fxpred.quick`: 1分足で急変検知 (時間外も)、保有中の決済判定、下値・上値で5分足の反発を確認したら AI の詳しい分析 → 通知 |
 | `fx-auto.yml` | 毎時17・47分、土曜10:17 | `python -m fxpred auto`: 毎時の分析 (相場状態・担当AI・作戦シグナル)、平日10時台に朝の予想・振り返り、土曜に週次 (月初は月次) の見直し |
-| `weekend-lab.yml` | 土日 2時間ごと (日本時間 土曜 10:13〜月曜 02:13)・Claude から起動 | `python -m fxpred.weekend_lab`: 週末の研究所。論文・記事を読む (arXiv・OpenAlex・RSS、config/lab_sources.json。メニューに無い考えは journal/lab_ideas.csv) → 作戦の提案 → 23年で確かめる → 有望なものを深く確かめる (手数料2倍・遅れ・偽物の相場) → 時刻で決まる取引 (仲値・月末のロンドン16時、journal/weekend_events.csv) → テクニカル分析の使い方 (fxpred/ta_usage.py、journal/ta_usage.csv) → 研究の点検 (Gemini の上位モデル・Groq の最大モデルが試し方の漏れを指摘、journal/lab_review.csv) → 学びのまとめ (reports/weekend_lab.md)。Discord は日曜の最後の回だけ。通知・売買の決まりは変えない |
+| `weekend-lab.yml` | 土日 2時間ごと (日本時間 土曜 10:13〜月曜 02:13)・Claude から起動 | `python -m fxpred.weekend_lab`: 週末の研究所。論文・記事を読む (arXiv・OpenAlex・RSS、config/lab_sources.json。メニューに無い考えは journal/lab_ideas.csv) → 作戦の提案 → 23年で確かめる → 有望なものを深く確かめる (手数料2倍・遅れ・偽物の相場) → 時刻で決まる取引 (仲値・月末のロンドン16時、journal/weekend_events.csv) → テクニカル分析の使い方 (fxpred/ta_usage.py、journal/ta_usage.csv) → 研究の点検 (Gemini の上位モデル・Groq の最大モデルが試し方の漏れを指摘、journal/lab_review.csv) → 学びのまとめ (reports/weekend_lab.md) → **9つのお題** (fxpred/lab_topics.py・config/lab_topics.json・reports/lab_topics.md・journal/lab_topics.csv。2026-12-11 利用者の指示。新テクニカルは見つかっても journal/new_ta.csv で記録だけ) 。Discord は日曜の最後の回だけ。通知・売買の決まりは変えない |
 
 通知先: Discord。AI_FX 用の Webhook は GitHub の Secret `DISCORD_WEBHOOK_URL` (利用者が設定。Claude は値を知らない)。
 Claude のセッション内の進み具合の通知は `discord-notify` コマンド (別チャンネル、`~/.config/discord-notify/webhook_url`)。
