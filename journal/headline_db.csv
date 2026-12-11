@@ -2331,3 +2331,27 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-11 19:27,"Fed's Waller: On communications, don't see the need to throw out what is a useful tool.",速い入手先,速報,今日,米政府,Waller、コミュニケーション有用,1,0,ドル
 2026-12-11 19:26,Fed's Waller: Biggest concern is how regulated banks are exposed to the AI boom and financing,速い入手先,速報,今日,米政府,Waller、規制銀行AI暴露,2,0,ドル
 2026-12-11 19:25,"Fed's Waller: If there is a correction in AI through equities or corporate bonds that is fine, and involves losses that are part of capitalism",速い入手先,速報,今日,米政府,Waller、AI株式社債修正容認,1,0,ドル
+2026-12-11 19:21,Gold Braves Hawkish Fed,Fed Powell OR FOMC OR Treasury yields surge,解説,今日,FRB,金利引き上げ期待,2,1,両方
+2026-12-11 19:39,"Fed's Waller: Monthly job growth of zero to 50k may be the ""new normal""",速い入手先,解説,今日,FRB,雇用成長新常態,2,-1,両方
+2026-12-11 19:39,"Fed's Waller: Concerned there is not enough churn in the labor market, but that is not a problem monetary policy can address.",速い入手先,解説,今日,FRB,雇用市場の変動不足,2,0,両方
+2026-12-11 19:39,Fed's Waller: Q4 growth may be around 2.5% range,速い入手先,解説,今日,FRB,第4四半期成長予測,2,0,両方
+2026-12-11 19:31,【発言】ウォラーFRB理事「利下げは住宅取得の負担軽減につながらない」(フィスコ),FRB OR パウエル OR FOMC OR 米利下げ,解説,今日,FRB,金利引き下げ不適切,2,1,両方
+2026-12-11 19:28,【発言】ウォラーFRB理事「利下げ前にインフレ鈍化が持続することを確認する必要」(フィスコ),FRB OR パウエル OR FOMC OR 米利下げ,解説,今日,FRB,インフレ鈍化確認要,2,1,両方
+2026-12-11 19:23,【要人発言】FRB理事「コアインフレ率はほとんど変化しておらず・・・」(トレーダーズ・ウェブ),FRB OR パウエル OR FOMC OR 米利下げ,解説,今日,FRB,コアインフレ安定,2,1,両方
+2026-12-11 19:43,Fed's Cook: It seems as if the labor market is 'fairly stable'.,速い入手先,解説,今日,FRB,雇用市場安定感,2,0,両方
+2026-12-11 19:43,"Fed's Cook: Payroll signal has been hard to read, mainly watching the jobless rate right now.",速い入手先,解説,今日,FRB,雇用データ不明瞭,2,0,両方
+2026-12-11 19:41,"Fed's Cook: Fed's main focus is on inflation, that drove decision on rates",速い入手先,解説,今日,FRB,インフレ重視政策,2,1,両方
+2026-12-11 19:41,Fed's Cook: Job market is broadly balanced,速い入手先,解説,今日,FRB,雇用市場均衡,2,0,両方
+2026-12-11 19:41,Fed's Cook: Inflation has become more broad-based,速い入手先,解説,今日,FRB,インフレ広がり増,2,1,両方
+2026-12-11 19:41,Fed's Waller: US must rely on productivity gains for growth,速い入手先,速報,不明,FRB,生産性で成長必要,2,0,両方
+2026-12-11 19:40,Fed's Cook: Fed has to get inflation under control.,速い入手先,速報,不明,FRB,インフレ抑制必要,2,1,両方
+2026-12-11 19:35,"Fed’s Waller Says He Read Trump’s Email, Deleted It",速い入手先,速報,不明,FRB,トランプメール削除,0,0,他
+2026-12-11 19:42,【発言】ウォラーFRB理事「労働市場は安定しているが、活力の面で懸念がある」(フィスコ),FRB OR パウエル OR FOMC OR 米利下げ,速報,不明,FRB,労働市場は安定も懸念,2,-1,両方
+2026-12-11 19:42,【発言】ウォラーFRB理事「10-12月期の経済成長率は2.5％前後となる可能性」(フィスコ),FRB OR パウエル OR FOMC OR 米利下げ,速報,不明,FRB,10-12月成長率2.5%,2,1,両方
+2026-12-11 19:49,"To Stop a Global Sovereign-Debt Crisis, the U.S. Needs Fiscal Reforms",Fed Powell OR FOMC OR Treasury yields surge,解説,不明,米政府,米財政改革必要,1,0,ドル
+2026-12-11 19:46,Fed's Cook: Markets are functioning based on a broad range of indicators,速い入手先,速報,不明,FRB,市場は指標で機能,1,0,両方
+2026-12-11 19:39,Fed's Waller: Q4 growth may be around 2.5% range,速い入手先,速報,不明,FRB,Q4成長率2.5%予測,2,1,両方
+2026-12-11 19:19,"Fed's Waller: The Fed can 'do a few' rate hikes and see if inflation falls; if it does not, the Fed may have to do more.",速い入手先,速報,不明,FRB,利上げ数回で様子見,3,2,両方
+2026-12-11 19:51,ウォラーFRB理事、トランプ氏の利下げ要求メール「読んで削除」,FRB OR パウエル OR FOMC OR 米利下げ,速報,不明,FRB,トランプ利下げメール削除,0,0,他
+2026-12-11 19:54,Fed's Cook: Does not see inflation expectations becoming unanchored in the US so far.,速い入手先,速報,不明,FRB,インフレ期待は安定,2,-1,両方
+2026-12-11 19:54,Fed's Cook: My biggest fear is inflation expectations becoming unanchored,速い入手先,速報,不明,FRB,インフレ期待の不安,2,0,両方
