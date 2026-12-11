@@ -2355,3 +2355,15 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-11 19:51,ウォラーFRB理事、トランプ氏の利下げ要求メール「読んで削除」,FRB OR パウエル OR FOMC OR 米利下げ,速報,不明,FRB,トランプ利下げメール削除,0,0,他
 2026-12-11 19:54,Fed's Cook: Does not see inflation expectations becoming unanchored in the US so far.,速い入手先,速報,不明,FRB,インフレ期待は安定,2,-1,両方
 2026-12-11 19:54,Fed's Cook: My biggest fear is inflation expectations becoming unanchored,速い入手先,速報,不明,FRB,インフレ期待の不安,2,0,両方
+2026-12-11 19:27,"Wall Street rebounds Friday as falling oil offsets AI-selloff fears, Fed jitters",Fed Powell OR FOMC OR Treasury yields surge,速報,今日,FRB,株高・AI懸念・FRB緊張,3,1,ドル
+2026-12-11 19:59,Fed's Cook: Having regular conversations about AI-related cyber risk.,速い入手先,速報,今日,FRB,AIサイバーリスク対話,1,0,ドル
+2026-12-11 20:00,日銀の利上げ加速、残高が急増する定期預金は●●●●預金？,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,解説,今日,日銀,利上げ加速と定期預金,2,1,円
+2026-12-11 20:00,住宅ローン金利 動向に注意…日銀利上げ 返済額・残高影響も,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,解説,今日,日銀,住宅ローン金利と利上げ,2,1,円
+2026-12-11 20:00,ＦＲＢ 銀行自己資本規制 緩和 ２８年１月から 危機対応力に懸念も,FRB OR パウエル OR FOMC OR 米利下げ,予定,それ以前,FRB,銀行自己資本規制緩和,2,-1,ドル
+2026-12-11 19:55,米国債利回り曲線がほぼ逆転、景気後退シグナルが市場に新たな懸念,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,市場,米国債利回り逆転懸念,3,-1,ドル
+2026-12-11 20:03,Fed to buy $10 billion of bills for reserve management.,速い入手先,速報,今日,FRB,100億ドルの国債購入,2,-1,ドル
+2026-12-11 20:02,New York Fed: Plans $12.4 bln of reinvestment purchases and $10 bln of reserve management purchases between Dec 14 and Jan 14.,速い入手先,予定,今日,FRB,再投資・準備管理購入計画,2,-1,ドル
+2026-12-11 20:02,Fed's Cook: At least two or three more hikes are in order.,速い入手先,速報,今日,FRB,あと2-3回利上げ必要,3,1,ドル
+2026-12-11 20:01,Fed's Cook: Fed rate hikes so far have not been 'enough'.,速い入手先,速報,今日,FRB,これまでの利上げ不十分,3,1,ドル
+2026-12-11 20:03,【要人発言】FRB理事「少なくともあと2-3回の利上げが必要」(トレーダーズ・ウェブ),FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,FRB理事の利上げ発言,3,1,ドル
+2026-12-11 20:03,ＦＲＢウォラー理事、トランプ氏の利下げ要求メール「読んで削除」,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,ウォラー理事のメール対応,1,0,ドル
