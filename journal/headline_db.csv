@@ -2284,3 +2284,12 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-11 15:41,情報BOX：世界の大手銀、27年に少なくとも2回の米利上げ予想,FRB OR パウエル OR FOMC OR 米利下げ,速報,不明,海外,米利上げ予想2回,2,2,ドル
 2026-12-11 16:00,Fed's Barkin: Businesses are experiencing broad-based price pressures and are determined to pass them along.,速い入手先,解説,不明,FRB,企業の価格上昇圧力,1,1,ドル
 2026-12-11 16:00,"Federal Reserve Board issues enforcement actions with former employee of BancFirst, former employee of Bank of Hawaii, and former employee of Frost Ba",速い入手先,速報,不明,FRB,FRBの執行措置,0,0,他
+2026-12-11 16:02,"Fed's Barkin: Fed must take a big picture view of market conditions, not focus on day-to-day changes.",速い入手先,解説,今日,FRB,市場全体を見て政策決定,2,1,両方
+2026-12-11 16:01,Fed's Barkin: Key question about any equity decline is how it effects real variables like consumer spending and investment.,速い入手先,解説,今日,FRB,株価下落が実体経済へ,2,1,両方
+2026-12-11 16:01,Fed's Barkin: I did not get an email from Trump aide about monetary policy.,速い入手先,解説,今日,FRB,トランプ側からのメールなし,2,1,両方
+2026-12-11 16:01,"Fed's Barkin: Fed has to be attentive to broad-based financial conditions, but nothing yet in stock or other market action to argue against Wednesday'",速い入手先,解説,今日,FRB,金融状況注視、株市場は安定,2,1,両方
+2026-12-11 16:01,"Fed's Barkin: I do not see broad overheating in the economy right now, but demand and consumption are strong on a broad basis.",速い入手先,解説,今日,FRB,経済過熱は見られず需要強,2,1,両方
+2026-12-11 16:00,"Fed's Barkin: The degree of further tightening remains a judgment call as officials assess sources of inflation, impact of demand.",速い入手先,解説,今日,FRB,追加引き締めは判断次第,2,1,両方
+2026-12-11 16:00,Fed's Barkin: I expect that trend to have a significant impact on prices in the first quarter of the year.,速い入手先,解説,今日,FRB,先行きが価格に影響,2,1,両方
+2026-12-11 16:00,"Fed's Barkin: I do not feel inflation expectations have been moving higher, and hopefully Fed actions will prevent that from happening.",速い入手先,解説,今日,FRB,インフ期待上昇は見えず,2,1,両方
+2026-12-11 15:25,シカゴ連銀総裁「利上げ支持…FRBの対応はすでに遅れた可能性も」,FRB OR パウエル OR FOMC OR 米利下げ,解説,今日,FRB,利上げ支持、対応遅れ,2,1,両方
