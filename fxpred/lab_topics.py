@@ -95,7 +95,7 @@ def _move(s, t0, minutes):
 
 
 # ------------------------------------------------------------------ 相場の分け方 (その時点までの値だけ)
-def regimes(d: pd.DataFrame) -> pd.DataFrame:
+def regimes(d: pd.DataFrame, er_hi: float | None = None) -> pd.DataFrame:
     """5分足 d の各足に、閉じた1時間足で決めた相場 (上昇/下降トレンド・レンジ) と荒さ (高/低) を付ける。
     流れの強さ = 3日 (72本) の効率 (動いた幅 / 道のり)。境目は作る期間 (〜2015) の3等分の値"""
     h = d[["Close"]].resample("1h", label="left", closed="left").last().dropna()
@@ -105,7 +105,7 @@ def regimes(d: pd.DataFrame) -> pd.DataFrame:
     tr = d.atr.resample("1h", label="left", closed="left").last().reindex(h.index)
     vol = tr / tr.rolling(24 * 60, min_periods=24 * 20).median()        # 直近60日の中ほどと比べた荒さ
     b = h.index.year <= 2015
-    hi = float(er[b].quantile(2 / 3))
+    hi = float(er_hi) if er_hi is not None else float(er[b].quantile(2 / 3))     # 直近だけの足では、23年で決めた境目を渡す
     lab = np.where(er >= hi, np.where(dirn > 0, "上昇トレンド", "下降トレンド"), "レンジ")
     lab = np.where(er.isna(), "", lab)
     v = np.where(vol.isna(), "", np.where(vol >= 1.0, "荒い", "静か"))
@@ -312,9 +312,17 @@ def paper_new_ta(miss) -> list[dict]:
     new = new_indicators(d, fams)
     out = []
     for r in lst.itertuples():
-        if r.item not in new:
-            continue
-        s = wl._apply(d, new[r.item], "運用時間 (日本時間10時〜翌1時)", r.filter)
+        if r.item in new:
+            sg = new[r.item]
+        else:
+            try:     # お題10 で見つけた課題 (相場で絞る・重なり)
+                eh = getattr(r, "er_hi", None)
+                sg = task_signal(r.key, d, fams, None if eh is None or not np.isfinite(eh) else float(eh))
+            except Exception as e:
+                print("(紙の上) 作れない:", r.key, e); sg = None
+            if sg is None:
+                continue
+        s = wl._apply(d, sg, "運用時間 (日本時間10時〜翌1時)", r.filter)
         t = zoo.trades(d, s, wl.EXITS[r.exit])
         t = t[t.entry > pd.Timestamp(r.found_utc, tz="UTC")]
         out.append({"time_utc": f"{_now():%Y-%m-%d %H:%M}", "key": r.key, "n": len(t), "R": _rd(t.R.sum(), 3) if len(t) else 0.0,
@@ -632,6 +640,151 @@ def topic9(cache, m1, miss) -> tuple[list[dict], list[str]]:
     return rows, L + [""]
 
 
+
+# ------------------------------------------------------------------ お題10: システムが次の課題を考えて、その場で確かめる
+# 2026-12-12 利用者『これ終わったら、課題システムに考えさせてやらせといて』。AI (Gemini → Groq、無料枠) がお題の結果を読み、
+# 次に調べることを『計算できる形』で出す → その場で23年で確かめる。計算できない考えは journal/lab_ideas.csv へ (Claude が頼まれた時に形にする)。
+# 見つかったものは通知しない (新テクニカルと同じく journal/new_ta.csv で記録だけ)
+TASKS = J("journal", "lab_ai_tasks.csv")
+MAX_TASKS = 8
+ASK = """FX (ドル円) の週末の研究所。下は今週のお題の結果。これを読んで、次に確かめると利益につながりそうな課題を最大{k}個出す。
+決まり: 23年の5分足で、作る期間 (〜2015) と確かめる期間 (2016〜) の両方で手数料込みプラス、適当に入るより良いものだけ採用。後知恵 (結果を見てから合わせる) は避ける。
+すでに試したもの (同じものは出さない):
+{tried}
+
+出せる形 (この3つだけ。名前は下の一覧からそのまま写す):
+1. {{"形": "相場で絞る", "種類": テクニカル, "相場": {regimes} のどれか, "荒さ": "荒い"/"静か"/"どちらも", "絞り込み": {flt} のどれか, "決済": {exits} のどれか, "理由": "40字"}}
+2. {{"形": "重なり", "A": テクニカル, "B": テクニカル, "本数": 3〜24 (A の直前この本数以内に B が同じ向き), "絞り込み": 同上, "決済": 同上, "理由": "40字"}}
+3. {{"形": "考え", "名前": "30字", "計算の仕方": "150字 (上の2つで表せない新しい計算)", "理由": "40字"}}
+テクニカルの一覧: {fams}
+
+今週の結果:
+{report}
+
+JSON だけ: {{"課題": [ ... ]}}"""
+
+
+def _ai_tasks(report: str, fams: list, tried: set, k=MAX_TASKS):
+    from . import weekend_lab as wl
+    from .org import gem, groq
+    prompt = ASK.format(k=k, tried="\n".join(f"- {x}" for x in sorted(tried)[-40:]) or "まだ無い", regimes=REGIMES, flt=wl.FLT,
+                        exits=list(wl.EXITS), fams="、".join(fams), report=report[:9000])
+    r = gem.call("次の課題", prompt, quiet=True) or groq.call("次の課題", prompt)
+    if not isinstance(r, dict) or not isinstance(r.get("課題"), list):
+        if r is not None:
+            from .org.ai_review import log as _rv
+            _rv("次の課題", "gemini/groq", r, kind="形が違う出力")
+        return []
+    return [x for x in r["課題"] if isinstance(x, dict)][:k]
+
+
+def _task_key(t):
+    if t.get("形") == "相場で絞る":
+        return f"相場|{t.get('種類')}|{t.get('相場')}|{t.get('荒さ')}|{t.get('絞り込み')}|{t.get('決済')}"
+    if t.get("形") == "重なり":
+        return f"重なり|{t.get('A')}|{t.get('B')}|{t.get('本数')}|{t.get('絞り込み')}|{t.get('決済')}"
+    return f"考え|{str(t.get('名前'))[:40]}"
+
+
+def task_signal(key: str, d: pd.DataFrame, base: dict, er_hi: float | None = None):
+    """お題10の課題の鍵 (相場|… / 重なり|…) から合図を作る。見つけた後の紙の上の記録でも使う"""
+    p = key.split("|")
+    if p[0] == "相場":
+        _, fam, reg, vol, _f, _e = p
+        rg = regimes(d, er_hi)
+        m = rg.regime.values == reg
+        if vol in ("荒い", "静か"):
+            m &= rg.vol.values == vol
+        return np.where(m, np.asarray(base[fam]), 0).astype(int)
+    if p[0] == "重なり":
+        _, a, b, n, _f, _e = p
+        bs = pd.Series(np.sign(np.asarray(base[b], float)), index=d.index)
+        up = (bs.shift(1) > 0).rolling(int(n)).max().fillna(0).values > 0
+        dn = (bs.shift(1) < 0).rolling(int(n)).max().fillna(0).values > 0
+        sa = np.sign(np.asarray(base[a], float))
+        return np.where((sa > 0) & up, 1, np.where((sa < 0) & dn, -1, 0)).astype(int)
+    return None
+
+
+def topic10(cache, m1, miss, report: str) -> list[str]:
+    from . import weekend_lab as wl, zoo, jlog
+    d, fams = cache["5min"]
+    base = {k: v for k, v in fams.items() if not k.startswith("新:") and not k.startswith("課題:")}
+    old = pd.read_csv(TASKS) if os.path.exists(TASKS) else pd.DataFrame(columns=["key"])
+    tried = set(old.key) if len(old) else set()
+    tasks = _ai_tasks(report, sorted(base), tried)
+    L = ["## お題10: システムが考えた次の課題 (その場で確かめた)", "",
+         "AI (Gemini → Groq の無料枠) が上の結果を読んで出した課題。計算できる形はその場で23年で確かめ、合格 (研究所と同じ物差し) しても通知せず記録だけ", ""]
+    if not tasks:
+        return L + ["(AI の答えが無かった。次の回にもう一度)", ""]
+    er_hi = None
+    now = f"{_now():%Y-%m-%d %H:%M}"
+    rows, found = [], []
+    for t in tasks:
+        key = _task_key(t)
+        if key in tried:
+            continue
+        tried.add(key)
+        row = {"time_utc": now, "key": key, "kind": t.get("形"), "reason": str(t.get("理由", ""))[:80]}
+        try:
+            flt, exn = t.get("絞り込み", "なし"), t.get("決済", EXIT_MAIN)
+            if flt not in wl.FLT or exn not in wl.EXITS:
+                raise ValueError("絞り込み・決済が一覧に無い")
+            if t.get("形") == "相場で絞る":
+                if t.get("種類") not in base or t.get("相場") not in REGIMES:
+                    raise ValueError("テクニカル・相場が一覧に無い")
+                if er_hi is None:
+                    er_hi = regimes(d).attrs["er_hi"]
+                sig = task_signal(key, d, base, er_hi)
+            elif t.get("形") == "重なり":
+                if t.get("A") not in base or t.get("B") not in base or not 1 <= int(t.get("本数", 6)) <= 48:
+                    raise ValueError("テクニカル・本数が一覧に無い")
+                sig = task_signal(key, d, base)
+            else:
+                from . import jlog as _j
+                _j.append(J("journal", "lab_ideas.csv"), [{"time_utc": now, "name": str(t.get("名前", ""))[:80], "how": str(t.get("計算の仕方", ""))[:400],
+                                                          "from": "お題10 (システムが考えた課題)", "url": "", "by": "AI", "status": "未実装"}])
+                row["note"] = "計算できない考え → journal/lab_ideas.csv"
+                rows.append(row); L.append(f"- 💭 {t.get('名前')}: {str(t.get('計算の仕方', ''))[:100]} (考えとして記録)")
+                continue
+            nm = "課題: " + key
+            fams[nm] = np.asarray(sig, int)
+            st = wl.evaluate({"種類": nm, "時間足": "5min", "時間帯": "運用時間 (日本時間10時〜翌1時)", "絞り込み": flt, "決済": exn}, cache, m1, miss) or {}
+            fams.pop(nm, None)
+            row.update({k: st.get(k) for k in ("R", "build", "check", "win_build", "win_check", "random_R", "t_check", "n_year", "candidate", "note")})
+            rows.append(row)
+            if "R" in st:
+                ok = bool(st.get("candidate"))
+                L.append(f"- {'★合格' if ok else '・'} {key.replace('|', ' / ')}: 作る {st['build']:+.3f} / 確かめ {st['check']:+.3f}R 勝率 {st['win_build']:.0%}/{st['win_check']:.0%}"
+                         f" 適当 {st['random_R']:+.3f} 年{st['n_year']:.0f}回 — {row['reason']}")
+                if ok:
+                    found.append({"found_utc": now, "key": key, "item": key, "exit": exn, "filter": flt, "check_R": st["check"],
+                                  "win_check": st["win_check"], "random_R": st["random_R"], "er_hi": er_hi, "status": "記録だけ (通知しない・お題10)"})
+            else:
+                L.append(f"- ・ {key.replace('|', ' / ')}: {st.get('note', '作れない')}")
+        except Exception as e:
+            row["note"] = f"作れない ({str(e)[:60]})"; rows.append(row)
+            L.append(f"- × {key.replace('|', ' / ')}: {row['note']}")
+    if rows:
+        jlog.append(TASKS, rows) if os.path.exists(TASKS) else pd.DataFrame(rows).to_csv(TASKS, index=False)
+    if found:
+        nt = pd.read_csv(NEW_TA) if os.path.exists(NEW_TA) else pd.DataFrame()
+        pd.concat([nt, pd.DataFrame(found)]).to_csv(NEW_TA, index=False)
+    return L + ["", f"これまでにシステムが考えた課題: {len(tried)}個 (journal/lab_ai_tasks.csv)", ""]
+
+
+def more_tasks(cache, m1, miss) -> str:
+    """お題を計算しない回も、前回のお題の結果を読んで次の課題を考えて確かめる (AI の無料枠がある間だけ)。結果はレポートのお題10に足す"""
+    rep = open(REPORT).read() if os.path.exists(REPORT) else ""
+    if not rep:
+        return ""
+    sec = topic10(cache, m1, miss, rep)
+    head = f"### {_now() + pd.Timedelta(hours=9):%m/%d %H:%M} の回"
+    sec = [head] + sec[3:] if len(sec) > 3 else sec
+    open(REPORT, "w").write(rep.rstrip("\n") + "\n\n" + "\n".join(sec) + "\n")
+    return "\n".join(sec)
+
+
 # ------------------------------------------------------------------ まとめ
 def run(cache, m1, miss) -> str:
     try:
@@ -668,6 +821,14 @@ def run(cache, m1, miss) -> str:
         print(f"(お題{k}) {time.time() - s:.0f}秒", flush=True)
     for k in sorted(body, key=order.get):
         L += body[k]
+    if not on or 10 in on:        # 9つのお題が終わったら、システムが次の課題を考えて確かめる
+        s = time.time()
+        try:
+            L += topic10(cache, m1, miss, "\n".join(L))
+        except Exception as e:
+            import traceback; traceback.print_exc()
+            L += [f"## お題10: エラー ({type(e).__name__}: {str(e)[:120]})", ""]
+        print(f"(お題10) {time.time() - s:.0f}秒", flush=True)
     L.append(f"_計算 {time.time() - t0:.0f}秒_")
     os.makedirs(os.path.dirname(REPORT), exist_ok=True)
     open(REPORT, "w").write("\n".join(L) + "\n")

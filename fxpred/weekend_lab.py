@@ -1044,6 +1044,8 @@ def main():
         tp_done = ((tp.topic == 2) & (pd.to_datetime(tp.time_utc, utc=True) >= now - pd.Timedelta(hours=36))).any() if len(tp) else False
         if a.notify or not tp_done or (now.weekday() == 6 and now.hour >= 17):
             topics_md = lab_topics.run(cache, m1, miss)
+        else:   # お題を計算しない回も、システムが次の課題を考えて確かめる (2026-12-12 利用者『課題システムにかんがえさせてやらせといて』)
+            lab_topics.more_tasks(cache, m1, miss)
     except Exception as e:
         import traceback; traceback.print_exc()
         print("(お題) エラー:", e)
