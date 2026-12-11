@@ -460,3 +460,5 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-11 20:05,2026-12-11 20:03,Fed to buy $10 billion of bills for reserve management.,2,1,FRBがリザーブ管理のため10億ドルの短期国債を購入することを発表,161.392,Groq,速報,今日,Fedビル購入,False,,FinancialJuice
 2026-12-11 20:05,2026-12-11 20:02,New York Fed: Plans $12.4 bln of reinvestment purchases and $10 bln of reserve management purchases between Dec 14 and J,2,1,NY Fedが12.4億ドルの再投資購入と10億ドルのリザーブ管理購入を計画,161.392,Groq,速報,今日,NY Fed再投資購入,False,,FinancialJuice
 2026-12-11 20:05,2026-12-11 20:02,Fed's Cook: At least two or three more hikes are in order.,2,1,Fedクック総裁が、追加で2〜3回の利上げが必要と発言,161.392,Groq,速報,今日,Cook追加利上げ示唆,False,,FinancialJuice
+2026-12-11 20:10,2026-12-11 20:03,【要人発言】FRB理事「少なくともあと2-3回の利上げが必要」(トレーダーズ・ウェブ),3,2,FRB理事があと2-3回の利上げが必要と発言,161.398,Groq,速報,今日,FRB理事追加利上げ発言,True,○出来事の速報・FRB・引き締め・利上げの方向 (【要人発言】FRB理事「少なくともあと2-3回の),Yahoo!ファイナンス
+2026-12-11 20:10,2026-12-11 19:47,【要人発言】FRB理事「インフレはより広範囲に及んでいる」(トレーダーズ・ウェブ),2,1,FRB理事がインフレはより広範囲に及ぶと発言,161.398,Groq,速報,今日,FRB理事インフレ拡大発言,False,,Yahoo!ファイナンス
