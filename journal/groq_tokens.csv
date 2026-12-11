@@ -22,3 +22,5 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-11 19:20,点検の全体の見直し,qwen/qwen3.8-27b,2011,99,2110
 2026-12-11 19:20,調査,openai/gpt-oss-20b,904,1266,2170
 2026-12-11 19:20,調査,openai/gpt-oss-20b,998,926,1924
+2026-12-11 19:25,見出しの分類,openai/gpt-oss-120b,561,1743,2304
+2026-12-11 19:25,見出しの分類,qwen/qwen3.8-27b,230,241,471
