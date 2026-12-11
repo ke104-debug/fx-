@@ -435,3 +435,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-11 09:30,2026-12-11 09:24,Yen rebounds from four-month low as Japan intensifies intervention warnings,3,0,円が4か月安値から反発、介入警告が強まった,161.056,Groq,速報,今日,介入警告強化,False,×相場の説明・日銀・介入のけん制・警告 (Yen rebounds from four-m) / ×相場の説明・日銀・介入のけん制・警告 (Yen reboun,Economies.com
 2026-12-11 09:35,2026-12-11 09:25,米FRBが利上げ、政策金利4.25%に クレイマー氏「一般市民がツケを払う」と警告,3,2,米FRBが4.25%へ利上げ、クレイマー氏が一般市民に負担を警告,161.076,Groq,速報,今日,米FRB利上げ・クレイマー警告,True,○出来事の速報・FRB・引き締め・利上げの方向 (米FRBが利上げ、政策金利4.25%に),BigGo ファイナンス
 2026-12-11 10:15,2026-12-11 10:05,日銀、12月の金融政策会合での利上げも金融環境「緩和的」との判断維持へ―関係者,2,1,BOJは利上げ後も金融環境は緩和的と判断、円安期待,161.187,Groq,速報,今日,BOJ金融環境緩和判断,False,,Bloomberg.com
+2026-12-11 10:25,2026-12-11 10:24,BoJ is said to see conditions for more hikes after December move - Sources,3,-2,日銀、12月利上げ後の追加利上げ条件を認識,161.211,Groq,速報,今日,日銀追加利上げ条件認識,True,○観測報道・日銀・引き締め・利上げの方向 (BoJ is said to see condi),FinancialJuice
