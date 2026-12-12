@@ -1,0 +1,30 @@
+name: AI_FX AIの向きの予想が外れる理由
+# 2026-12-13 利用者『groqとgeminiに予想の向きが50%と外れる理由を考えさせといて』。手動だけ (決まった時刻には動かない)。
+# 予想の記録と答え合わせの数字を Gemini (2回まで) と Groq の小さいモデル (1回) に渡し、理由・確かめ方・直し方を出させる (fxpred/ai_why.py)。
+# 研究だけで、通知・売買の決まり・本番の設定は変えない。費用: 公開リポジトリの Actions と AI の無料枠だけ
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: ai-why
+  cancel-in-progress: false
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: AI に外れる理由を考えさせる
+        run: python -m fxpred.ai_why
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - name: 記録を保存
+        if: always()
+        run: |
+          git config user.name "ai-fx-bot"; git config user.email "ai-fx-bot@users.noreply.github.com"
+          bash tools/save.sh "AIの向きの予想が外れる理由 $(date -u +%Y-%m-%dT%H:%MZ)" journal/ai_why.csv reports/ai_why.md journal/groq_usage.csv journal/groq_tokens.csv journal/gemini_usage.csv journal/ai_review.csv
