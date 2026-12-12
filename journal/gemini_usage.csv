@@ -1758,3 +1758,4 @@ time_utc,pt_day,job,model,outcome,code,tokens
 2026-12-12 22:28:16,2026-12-12,次の課題,gemini-3.8-flash,fail,429day,0
 2026-12-12 22:28:16,2026-12-12,次の課題,gemini-3.7-flash,fail,429day,0
 2026-12-12 22:28:32,2026-12-12,次の課題,gemini-3.6-flash,ok,,13068
+2026-12-12 22:41:38,2026-12-12,30分の見立ての試し,gemini-3.8-flash,ok,,800
