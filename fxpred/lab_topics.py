@@ -336,7 +336,7 @@ def paper_new_ta(miss) -> list[dict]:
 def report7() -> list[str]:
     L = ["## お題7: 新しいテクニカルを作って確かめる (見つかっても記録だけ・通知しない)", "",
          "既存の合図の重なり (A が出た時、直前6本に B も同じ向き) と、5つの新しい形を23年の5分足で確かめた。"
-         "合格 = 作る・確かめるの両方プラス・確かめる期間の t≥3・適当に入るより +0.05R 以上・年50回以上", ""]
+         "合格 = 研究所の候補と同じ物差し (fxpred/weekend_lab.py の evaluate。2026-12-13 から偶然の当たりの見分けつき: 同じ期間の適当に入る200回より良く、多重検定 FDR 10% の合格線を越える)", ""]
     if os.path.exists(CSV):
         d = pd.read_csv(CSV)
         d = d[(d.topic == 7) & (pd.to_numeric(d.ver, errors="coerce") == VER)]
