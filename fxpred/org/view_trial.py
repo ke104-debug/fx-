@@ -69,9 +69,10 @@ def run(dry=False, test=False) -> dict | None:
         return None
     now = bars[-1][0]
     if time.time() - now > 20 * 60:
-        print(f"最新の1分足が {(time.time() - now) / 60:.0f}分前 (市場が閉まっている)。聞かずに終わる")
         if not (dry or test):
+            print(f"最新の1分足が {(time.time() - now) / 60:.0f}分前 (市場が閉まっている)。聞かずに終わる")
             return None
+        print(f"最新の1分足が {(time.time() - now) / 60:.0f}分前 (市場が閉まっている)。確かめの実行なので続ける")
     p = prompt_for(bars, _levels())
     if dry:
         print(p)
