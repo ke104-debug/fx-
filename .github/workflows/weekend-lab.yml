@@ -46,7 +46,7 @@ jobs:
         if: always()
         run: |
           git config user.name "ai-fx-bot"; git config user.email "ai-fx-bot@users.noreply.github.com"
-          bash tools/save.sh "週末の研究所 $(date -u +%Y-%m-%dT%H:%MZ)" journal/lab_papers.csv journal/weekend_trials.csv journal/weekend_notes.csv journal/weekend_deep.csv journal/weekend_events.csv journal/lab_review.csv journal/ta_usage.csv journal/ta_exit.csv journal/lab_ideas.csv journal/lab_topics.csv journal/new_ta.csv journal/new_ta_paper.csv journal/lab_ai_tasks.csv reports/lab_topics.md journal/ai_review.csv journal/groq_usage.csv journal/gemini_usage.csv reports/weekend_lab.md
+          bash tools/save.sh "週末の研究所 $(date -u +%Y-%m-%dT%H:%MZ)" journal/lab_papers.csv journal/weekend_trials.csv journal/weekend_notes.csv journal/weekend_deep.csv journal/weekend_events.csv journal/lab_review.csv journal/ta_usage.csv journal/ta_exit.csv journal/lab_ideas.csv journal/lab_topics.csv journal/new_ta.csv journal/new_ta_paper.csv journal/lab_ai_tasks.csv config/news_importance_suggest.json reports/lab_topics.md journal/ai_review.csv journal/groq_usage.csv journal/gemini_usage.csv reports/weekend_lab.md
       - name: 失敗したら Discord に知らせる
         if: failure()
         run: |

@@ -1,0 +1,459 @@
+"""週末の研究所のお題 11〜16 (2026-12-12 利用者の指示)。lab_topics.run から呼ばれる。通知・売買の決まりは変えない。
+利用者:『レンジの時になぜ利益が出せないかと、どうしたら出せるか』『重要度の見直しと遅延の対策』『支持線は83%、有効活用を考えよう』
+『相場の状態の分析の正確さを上げられるか』『組織を止めるのは利益のチャンスをつぶす可能性がある。どうしたら利益を上げられたか』
+『成果を上げられていないテクニカルは運用方法が間違っていないか。何を足せば、何をしなければ成果を上げられるか』
+決まり: 23年は 作る (〜2015) / 確かめる (2016〜) に分け、勝率を両方出す。手数料込み。その時点までの値だけを使う。
+採用の目安: 両方の期間でプラス。決まり (通知) を変えるかは利用者に相談する
+"""
+import os
+
+import numpy as np
+import pandas as pd
+
+from .lab_topics import CSV, EXIT_MAIN, REGIMES, VER, J, _grp_stats, _now, _rd, _save_rows, legs, regimes
+
+ORGS = {"組織A (転換ライン3日+半日)": ("転換ライン3日+0.5日", "なし"), "組織B (転換ライン5日+1日)": ("転換ライン5日+1日", "なし"),
+        "組織C (MACDの0越え・流れ)": ("MACDの0越え", "流れ3日+半日")}
+OPS = "運用時間 (日本時間10時〜翌1時)"
+
+
+def _done(topic) -> pd.DataFrame:
+    if not os.path.exists(CSV):
+        return pd.DataFrame()
+    d = pd.read_csv(CSV)
+    d = d[(d.topic == topic) & (pd.to_numeric(d.get("ver"), errors="coerce") == VER)]
+    return d[d.time_utc == d.time_utc.max()] if len(d) else d
+
+
+def _mfe(d, t):
+    """取引ごとの、入ってから出るまでに一番伸びた幅 (R)。R = 損切り幅 (1ATR) で割る"""
+    H, L, O, A = d.High.values, d.Low.values, d.Open.values, d.atr.values
+    # zoo.trades は合図の足の次の足の始値で入り、損切り幅は合図の足の ATR
+    i0 = d.index.get_indexer(t.entry); i1 = d.index.get_indexer(t.exit - (d.index[1] - d.index[0]))
+    out = np.full(len(t), np.nan)
+    for k, (a, b, sd) in enumerate(zip(i0, i1, t.side.values)):
+        if a < 0 or b < a:
+            continue
+        e = O[a]
+        mx = (H[a:b + 1].max() - e) if sd > 0 else (e - L[a:b + 1].min())
+        out[k] = mx / A[a - 1] if a > 0 and A[a - 1] > 0 else np.nan
+    return out
+
+
+def _trades_side(d, s, ex, miss):
+    from . import zoo
+    t = zoo.trades(d, s, ex, miss=miss)
+    if len(t):
+        t["side"] = np.sign(np.asarray(s)[d.index.get_indexer(t.entry) - 1])     # 入るのは合図の次の足
+    return t
+
+
+def _attrs(d, t, rg):
+    ix = d.index.get_indexer(t.entry) - 1          # 合図の足 (その時点で分かっていること)
+    t["regime"], t["vol"] = rg.regime.values[ix], rg.vol.values[ix]
+    fl = d.flow.values[ix]
+    t["flow_dir"] = np.where(t.side.values == fl, "流れに付く", np.where(fl == 0, "流れ無し", "流れに逆らう"))
+    jh = d.jst_h.values[ix]
+    t["session"] = np.select([(jh >= 9) & (jh < 15), (jh >= 15) & (jh < 21), (jh >= 21) | (jh < 2)], ["東京", "ロンドン", "NY"], "早朝")
+    return t
+
+
+# ------------------------------------------------------------------ お題11: レンジでなぜ勝てないか・どうすれば勝てるか
+def topic11(cache, miss) -> list[str]:
+    from . import weekend_lab as wl
+    d, fams = cache["5min"]
+    L = ["## お題11: レンジの時になぜ利益が出ないか・どうすれば出せるか (組織を止めずに)", "",
+         "組織A〜C と同じ形の合図 (5分足・運用時間) を23年で。レンジ = 3日の流れの効率が下位2/3。『伸び』= 入ってから一番伸びた幅 (損切り幅=1R で割る)。", ""]
+    rows = _done(11)
+    if not len(rows):
+        rg = regimes(d)
+        now = f"{_now():%Y-%m-%d %H:%M}"
+        out = []
+        for org, (fam, flt) in ORGS.items():
+            s = wl._apply(d, np.asarray(fams[fam]), OPS, flt)
+            for exn, ex in wl.EXITS.items():
+                t = _trades_side(d, s, ex, miss)
+                if len(t) < 30:
+                    continue
+                t = _attrs(d, t, rg)
+                if exn == EXIT_MAIN:
+                    t["mfe"] = _mfe(d, t)
+                for r in ["トレンド", "レンジ"]:
+                    g = t[(t.regime == "レンジ") if r == "レンジ" else t.regime.isin(["上昇トレンド", "下降トレンド"])]
+                    if len(g) < 30:
+                        continue
+                    row = {"time_utc": now, "topic": 11, "ver": VER, "item": org, "exit": exn, "regime": r, **_grp_stats(g)}
+                    if exn == EXIT_MAIN:
+                        m = g.mfe.dropna()
+                        row.update({"stop_rate": _rd((g.R < -0.5).mean()), "mfe_med": _rd(m.median(), 2), "mfe_05": _rd((m >= 0.5).mean()),
+                                    "mfe_1": _rd((m >= 1).mean()), "mfe_2": _rd((m >= 2).mean())})
+                        # レンジの中で、何をしなければ良いか (時間帯・荒さ・流れの向き)
+                        for col in ("session", "vol", "flow_dir"):
+                            for v, gg in g.groupby(col):
+                                if len(gg) >= 30:
+                                    out.append({"time_utc": now, "topic": 11, "ver": VER, "item": org, "exit": exn, "regime": r + "|" + col + "=" + str(v), **_grp_stats(gg)})
+                    out.append(row)
+        _save_rows(out)
+        rows = pd.DataFrame(out)
+    if not len(rows):
+        return L + ["(計算できない)", ""]
+    for org in ORGS:
+        x = rows[rows.item == org]
+        m = x[(x.exit == EXIT_MAIN) & x.regime.isin(["トレンド", "レンジ"])].set_index("regime")
+        if not {"トレンド", "レンジ"} <= set(m.index):
+            continue
+        tr, rn = m.loc["トレンド"], m.loc["レンジ"]
+        L.append(f"**{org}**")
+        L.append(f"- 本番の決済: トレンド 確かめ {tr.check:+.3f}R 勝率 {tr.win_check:.0%} / レンジ 確かめ {rn.check:+.3f}R 勝率 {rn.win_check:.0%}")
+        L.append(f"- なぜ負けるか (レンジ): 損切りまで行く割合 {rn.stop_rate:.0%}。伸びの中ほど {rn.mfe_med:.2f}R、"
+                 f"+0.5R まで伸びた {rn.mfe_05:.0%}・+1R {rn.mfe_1:.0%}・+2R (建値に上げる所) {rn.mfe_2:.0%}"
+                 f" (トレンドでは +2R {tr.mfe_2:.0%})。"
+                 + ("→ レンジでは伸びが2Rに届く前に戻り、利益を残せない" if rn.mfe_2 < tr.mfe_2 - 0.05 else
+                    f"→ 伸び方はトレンドとほぼ同じ。差は平均 {tr.check - rn.check:+.3f}R で、建値に上げた後に伸び続けるかどうか (レンジでは追いかけの途中で戻される)"))
+        ex = x[(x.regime == "レンジ")].sort_values("check", ascending=False)
+        best = ex[(ex.build > 0) & (ex.check > 0)].head(2)
+        if len(best):
+            L.append("- どうすれば (決済を変える): " + "、".join(f"{r.exit} 作る {r.build:+.3f} / 確かめ {r.check:+.3f}R 勝率 {r.win_build:.0%}/{r.win_check:.0%}" for r in best.itertuples()))
+        else:
+            b = ex.head(1)
+            if len(b):
+                L.append(f"- 決済を変えるだけでは両方プラスにならない (一番ましなのは {b.exit.iat[0]} 確かめ {b.check.iat[0]:+.3f}R)")
+        sub = rows[(rows.item == org) & rows.regime.str.startswith("レンジ|")]
+        bad = sub[(sub.build < 0) & (sub.check < 0)].sort_values("check").head(3)
+        good = sub[(sub.build > 0) & (sub.check > 0)].sort_values("check", ascending=False).head(3)
+        if len(good):
+            L.append("- レンジでもプラスの場面 (ここだけ出す): " + "、".join(f"{r.regime.split('|')[1]} 確かめ {r.check:+.3f}R ({r.n}回)" for r in good.itertuples()))
+        if len(bad):
+            L.append("- レンジで負けている場面 (ここは出さない候補): " + "、".join(f"{r.regime.split('|')[1]} 確かめ {r.check:+.3f}R ({r.n}回)" for r in bad.itertuples()))
+    return L + ["", "組織は止めず、レンジの時だけ決済の形や出す場面を変える案。採用は、止めた取引・変えた取引の23年の成績を見て利用者に相談する", ""]
+
+
+# ------------------------------------------------------------------ お題12: ニュースの重要度の見直しと遅れの対策
+def topic12(px) -> list[str]:
+    from .lab_topics import _move
+    L = ["## お題12: ニュースの重要度の見直しと遅れの対策", "",
+         "見出しの記録 (journal/headline_db.csv) から、話し手 (主体)・種類・今の重要度ごとに、記録の時刻から15分の動きが『ふだん』の何倍かを測った。"
+         "ふだんの2倍以上なら重要度を上げる、1倍未満なら下げる候補。※記録の時刻は見出しより遅れている (お題5) ので、本当の影響はこれより大きい", ""]
+    try:
+        h = pd.read_csv(J("journal", "headline_db.csv"))
+    except Exception as e:
+        return L + [f"(読めない {e})", ""]
+    h["t"] = pd.to_datetime(h.time_utc, utc=True, errors="coerce")
+    h = h.dropna(subset=["t"]).drop_duplicates("title")
+    h["m15"] = [_move(px, t, 15) for t in h.t]
+    h = h.dropna(subset=["m15"])
+    base = px.resample("15min").last().diff().abs().mul(100)
+    bh = base.groupby(base.index.hour).mean()
+    h["ratio"] = h.m15.abs() / h.t.dt.hour.map(bh)
+    if not len(h):
+        return L + ["(答え合わせできる見出しが無い)", ""]
+    rows, now = [], f"{_now():%Y-%m-%d %H:%M}"
+    sug = {}
+    for col in ("主体", "種類", "重要度"):
+        L.append(f"**{col}ごと**")
+        g = h.groupby(h[col].astype(str).str.split("|").str[0]).ratio.agg(["count", "mean", "median"])
+        for k, r in g[g["count"] >= 8].sort_values("mean", ascending=False).iterrows():
+            tag = " → 上げる候補" if r["mean"] >= 2 else " → 下げる候補" if r["mean"] < 1 else ""
+            L.append(f"- {k}: {int(r['count'])}本 ふだんの {r['mean']:.1f}倍 (中ほど {r['median']:.1f}倍){tag if col != '重要度' else ''}")
+            rows.append({"time_utc": now, "topic": 12, "item": f"{col}={k}", "n": int(r["count"]), "R": _rd(r["mean"], 2)})
+            if col == "主体" and tag:
+                sug[k] = "上げる" if r["mean"] >= 2 else "下げる"
+    hi = h[pd.to_numeric(h.重要度, errors="coerce") >= 3]
+    lo = h[pd.to_numeric(h.重要度, errors="coerce") <= 1]
+    if len(hi) and len(lo):
+        L.append(f"- 今の重要度3 は ふだんの {hi.ratio.mean():.1f}倍、重要度1以下 は {lo.ratio.mean():.1f}倍。"
+                 + ("差がほとんど無い → 今の重要度は動きの大きさを表せていない" if hi.ratio.mean() < 1.3 * lo.ratio.mean() else "重要度は動きの大きさをある程度表せている"))
+    _save_rows(rows)
+    import json
+    os.makedirs(J("config"), exist_ok=True)
+    json.dump({"updated": now, "主体ごとの見直し案": sug, "note": "案だけ。通知の重要度にはまだ使っていない (利用者に相談してから)"},
+              open(J("config", "news_importance_suggest.json"), "w"), ensure_ascii=False, indent=1)
+    # 遅れの対策: 同じ話題を一番早く出した出どころ
+    try:
+        n = pd.read_csv(J("journal", "news_alerts.csv"))
+        n["lag"] = (pd.to_datetime(n.time_utc, utc=True, errors="coerce") - pd.to_datetime(n.headline_utc, utc=True, errors="coerce")).dt.total_seconds() / 60
+        n = n[n.lag.between(-5, 24 * 60)]
+        n["imp"] = pd.to_numeric(n.importance, errors="coerce")
+        big = n[n.imp >= 3]
+        L += ["", "**遅れの対策**",
+              f"- 重要度3の速報 {len(big)}本: 遅れの中ほど {big.lag.median():.0f}分。うち10分より遅いもの {float((big.lag > 10).mean()):.0%}"]
+        fast = n.groupby("source").lag.median().sort_values()
+        fast = fast[n.groupby("source").size().reindex(fast.index) >= 5]
+        if len(fast):
+            save = (big.lag - fast.iat[0]).clip(lower=0)
+            L.append(f"- 一番速い {fast.index[0]} (中ほど {fast.iat[0]:.0f}分) と同じ速さで取れていれば、重要度3の速報は平均 {save.mean():.0f}分早く知らせられた")
+        by_src = big.groupby("source").lag.agg(["count", "median"]).sort_values("count", ascending=False).head(5)
+        L.append("- 重要度3を多く出している出どころ: " + "、".join(f"{s} {int(r['count'])}本 中ほど {r['median']:.0f}分" for s, r in by_src.iterrows()))
+        L += ["- 対策案 (費用なし・利用者に相談してから): ① 速い出どころを毎回いちばん先に読む ② 速報だけを見る見張りを1〜2分ごとに分ける (今は監視の回ごと) "
+              "③ 遅い出どころは速報の判定に使わず、内容の確認だけに使う"]
+    except Exception as e:
+        L.append(f"(遅れは計算できない {e})")
+    return L + [""]
+
+
+# ------------------------------------------------------------------ お題13: 支持線の使い方 (23年で確かめる)
+def sr_levels(h: pd.DataFrame, w=5, bars=120, tol=0.15) -> pd.DataFrame:
+    """毎日 21:00 日本時間 (朝の予想と同じ 12:00 UTC) の支持線・抵抗線を、レンジ担当 (specialists.range_view) と同じ作り方で。
+    山と谷は w 本後に確定したものだけ (未来を見ない)"""
+    lo_piv = (h.Low == h.Low.rolling(2 * w + 1).min().shift(-w))        # 中心の足が前後 w 本で一番安い (w 本後に分かる)
+    hi_piv = (h.High == h.High.rolling(2 * w + 1).max().shift(-w))
+    out = []
+    times = h.index[(h.index.hour == 12)]
+    pos = h.index.get_indexer(times)
+    Lw, Hw, C = h.Low.values, h.High.values, h.Close.values
+    lp, hp = lo_piv.values, hi_piv.values
+    for t, i in zip(times, pos):
+        a = max(0, i - bars + 1)
+        k_end = i - w             # ここまでの山・谷は確定している
+        if k_end <= a:
+            continue
+        c = C[i]
+
+        def clus(vals):
+            res = []
+            for v in sorted(vals):
+                if res and abs(v - res[-1][0]) <= tol:
+                    p, k = res[-1]; res[-1] = ((p * k + v) / (k + 1), k + 1)
+                else:
+                    res.append((v, 1))
+            return res
+        lows = Lw[a:k_end + 1][lp[a:k_end + 1]]
+        highs = Hw[a:k_end + 1][hp[a:k_end + 1]]
+        sup = [x for x in clus(lows) if x[0] < c - 0.05]
+        res = [x for x in clus(highs) if x[0] > c + 0.05]
+        if not sup or not res:
+            continue
+        s = max([x for x in sup if x[1] >= 2] or sup, key=lambda x: x[0])
+        r = min([x for x in res if x[1] >= 2] or res, key=lambda x: x[0])
+        out.append((t + pd.Timedelta(hours=1), c, s[0], s[1], r[0], r[1]))
+    return pd.DataFrame(out, columns=["t", "price", "sup", "sup_n", "res", "res_n"]).set_index("t")
+
+
+def topic13(cache, m1, miss) -> list[str]:
+    L = ["## お題13: 支持線 (83%守られた) の使い方を23年で確かめる", "",
+         "朝の予想と同じ作り方の支持線・抵抗線を23年の毎日で作り、(1) 24時間のうちに支持線まで来た時に守られる割合 (来なかった日は数えない)、"
+         "(2) 支持線で買う (指値は支持線の2銭上、損切りは20銭下、利確は抵抗線の10銭手前 / 損切り幅の1倍) を確かめた。手数料込み。流れ = 20日平均の向き", ""]
+    rows = _done(13)
+    if not len(rows):
+        h = m1.resample("1h", label="left", closed="left").agg({"Open": "first", "High": "max", "Low": "min", "Close": "last"}).dropna()
+        lv = sr_levels(h)
+        m5 = cache["5min"][0]
+        up20 = m5.up.reindex(lv.index, method="ffill").values
+        H, Lo, C = m5.High.values, m5.Low.values, m5.Close.values
+        from . import costs
+        out, now = [], f"{_now():%Y-%m-%d %H:%M}"
+        rec = []
+        for (t, r), u in zip(lv.iterrows(), up20):
+            i0 = m5.index.searchsorted(t)
+            i1 = m5.index.searchsorted(t + pd.Timedelta(hours=24))
+            if i1 - i0 < 100:
+                continue
+            for side, lvl, other in ((1, r.sup, r.res), (-1, r.res, r.sup)):
+                ent = lvl + side * 0.02
+                hit = np.where((Lo[i0:i1] <= ent) if side == 1 else (H[i0:i1] >= ent))[0]
+                if not len(hit):
+                    continue
+                k = i0 + hit[0]
+                # 守られたか: 来た後24時間で 10銭より外で閉じなかった
+                held = not ((C[k:i1] < lvl - 0.10).any() if side == 1 else (C[k:i1] > lvl + 0.10).any())
+                stop = lvl - side * 0.20
+                risk = abs(ent - stop)
+                for tpn, tp in (("抵抗線の手前", other - side * 0.10), ("1R", ent + side * risk)):
+                    if (tp - ent) * side <= 0.03:
+                        continue
+                    R = np.nan
+                    for j in range(k, i1):
+                        if (Lo[j] <= stop) if side == 1 else (H[j] >= stop):
+                            R = -1.0; break
+                        if (H[j] >= tp) if side == 1 else (Lo[j] <= tp):
+                            R = abs(tp - ent) / risk; break
+                    if np.isnan(R):
+                        R = (C[i1 - 1] - ent) * side / risk
+                    cost = (0.2 * costs.DEFAULT.get(int((m5.index[k] + pd.Timedelta(hours=9)).hour), 1.0) + 0.1) / 100
+                    rec.append({"entry": m5.index[k], "side": side, "tp": tpn, "R": R - cost / risk, "held": held, "with": (side == 1) == bool(u),
+                                "touches": r.sup_n if side == 1 else r.res_n})
+        t = pd.DataFrame(rec)
+        if len(t):
+            for side in (1, -1):
+                for flt in ("全部", "流れと同じ向き"):
+                    for tpn in ("抵抗線の手前", "1R"):
+                        g = t[(t.side == side) & (t.tp == tpn)]
+                        if flt != "全部":
+                            g = g[g["with"]]
+                        if len(g) >= 30:
+                            out.append({"time_utc": now, "topic": 13, "ver": VER, "item": ("支持線で買う" if side == 1 else "抵抗線で売る") + f"|{flt}|{tpn}",
+                                        "held": _rd(g.held.mean()), **_grp_stats(g)})
+                g = t[(t.side == side) & (t.tp == "1R")]
+                for n2, gg in g.groupby(g.touches >= 2):
+                    if len(gg) >= 30:
+                        out.append({"time_utc": now, "topic": 13, "ver": VER, "item": ("支持線" if side == 1 else "抵抗線") + ("|2回以上反発" if n2 else "|1回だけ"),
+                                    "held": _rd(gg.held.mean()), **_grp_stats(gg)})
+        _save_rows(out)
+        rows = pd.DataFrame(out)
+    if not len(rows):
+        return L + ["(計算できない)", ""]
+    for r in rows.itertuples():
+        L.append(f"- {r.item.replace('|', '・')}: {r.n}回 守られた {r.held:.0%} / 作る {r.build:+.3f} / 確かめ {r.check:+.3f}R 勝率 {r.win_build:.0%}/{r.win_check:.0%}"
+                 + (" ← 両方プラス" if r.build > 0 and r.check > 0 else ""))
+    return L + ["", "※83% は『支持線まで来なかった日』も含んだ数字。来た時に守られる割合はこの表の『守られた』", ""]
+
+
+# ------------------------------------------------------------------ お題14: 相場の状態の見分けの正確さ
+def topic14(cache) -> list[str]:
+    L = ["## お題14: 相場の状態 (トレンド/レンジ) の見分けの正確さ", "",
+         "1時間足で、今の見分け方が『この先24時間がトレンドになるか』をどれだけ当てるか (先の24時間の効率が作る期間の上位1/3 = トレンド)。"
+         "AUC: 0.5 = 当てずっぽう、1 = 完全。向き = トレンドと見分けた時、その向きに24時間後動いていた割合", ""]
+    rows = _done(14)
+    if not len(rows):
+        d = cache["5min"][0]
+        h = d[["Open", "High", "Low", "Close"]].resample("1h", label="left", closed="left").agg({"Open": "first", "High": "max", "Low": "min", "Close": "last"}).dropna()
+        c = h.Close
+        tr = pd.concat([h.High - h.Low, (h.High - c.shift()).abs(), (h.Low - c.shift()).abs()], axis=1).max(axis=1)
+        atr = tr.rolling(14).mean()
+        fut = (c.shift(-24) - c).abs() / c.diff().abs().rolling(24).sum().shift(-24)      # 答え (先の24時間)
+        fdir = np.sign(c.shift(-24) - c)
+        b = h.index.year <= 2015
+        y = (fut >= fut[b].quantile(2 / 3)).astype(float).where(fut.notna())
+        feats = {}
+        for n in (12, 24, 72, 120):
+            feats[f"効率 {n}時間"] = ((c - c.shift(n)).abs() / c.diff().abs().rolling(n).sum(), np.sign(c - c.shift(n)))
+        # ADX (14)
+        up, dn = h.High.diff(), -h.Low.diff()
+        pdm = pd.Series(np.where((up > dn) & (up > 0), up, 0), index=h.index).rolling(14).mean()
+        mdm = pd.Series(np.where((dn > up) & (dn > 0), dn, 0), index=h.index).rolling(14).mean()
+        pdi, mdi = 100 * pdm / atr, 100 * mdm / atr
+        adx = (100 * (pdi - mdi).abs() / (pdi + mdi)).rolling(14).mean()
+        feats["ADX 14"] = (adx, np.sign(pdi - mdi))
+        e20 = c.ewm(span=20 * 24).mean()
+        feats["20日平均の傾き/ATR"] = ((e20 - e20.shift(24)).abs() / atr, np.sign(e20 - e20.shift(24)))
+        e = c.ewm(span=48).mean()
+        feats["2日平均の傾き/ATR"] = ((e - e.shift(6)).abs() / atr, np.sign(e - e.shift(6)))
+        feats["荒さ (ATR/60日)"] = (atr / atr.rolling(24 * 60).median(), np.sign(c - c.shift(24)))
+        from . import regime as rgm
+        try:
+            hh = h.copy(); hh["atr"] = atr
+            lab = rgm.label(hh)
+            feats["今のシステム (regime.py のトレンド)"] = ((lab == "trend").astype(float), np.sign(e20 - e20.shift(24)))
+        except Exception as ex:
+            print("(お題14) regime.py:", ex)
+        dd = d.flow.resample("1h", label="left", closed="left").last().reindex(h.index)
+        feats["流れ3日+半日 (そろっている)"] = ((dd != 0).astype(float), dd)
+
+        def auc(x, yy):
+            m = x.notna() & yy.notna()
+            x, yy = x[m].values, yy[m].values
+            if len(np.unique(yy)) < 2:
+                return np.nan
+            r = pd.Series(x).rank().values
+            n1 = yy.sum(); n0 = len(yy) - n1
+            return (r[yy == 1].sum() - n1 * (n1 + 1) / 2) / (n1 * n0)
+        out, now = [], f"{_now():%Y-%m-%d %H:%M}"
+        for nm, (x, sg) in feats.items():
+            x = x.shift(0)
+            thr = x[b].quantile(2 / 3) if x[b].nunique() > 2 else 0.5
+            pick = x >= thr
+            dir_ok = (np.sign(sg) == fdir)[pick & fdir.notna() & (fdir != 0)]
+            yrs = h.index.year
+            row = {"time_utc": now, "topic": 14, "ver": VER, "item": nm, "n": int(pick.sum()),
+                   "build": _rd(auc(x[b], y[b]), 3), "check": _rd(auc(x[~b], y[~b]), 3),
+                   "win_build": _rd(dir_ok[yrs[pick & fdir.notna() & (fdir != 0)] <= 2015].mean()),
+                   "win_check": _rd(dir_ok[yrs[pick & fdir.notna() & (fdir != 0)] >= 2016].mean()),
+                   "R": _rd(float(y[pick].mean()), 3)}
+            out.append(row)
+        # 今トレンドなら次もトレンドか (続きやすさ)
+        _save_rows(out)
+        rows = pd.DataFrame(out)
+    for r in rows.sort_values("check", ascending=False).itertuples():
+        L.append(f"- {r.item}: AUC 作る {r.build:.2f} / 確かめ {r.check:.2f}・上位1/3 と見た時に本当にトレンドだった割合 {r.R:.0%} (当てずっぽう 33%)・向き {r.win_build:.0%}/{r.win_check:.0%}")
+    best = rows.sort_values("check", ascending=False).iloc[0]
+    L.append("")
+    L.append(f"→ 一番当たるのは『{best['item']}』(AUC {best['check']:.2f})。0.6 未満なら、先の相場の状態はほとんど予想できていない。"
+             "その場合は『状態を当てる』より『状態が変わった時にすぐ合わせる』(決済を状態で変える・お題11) の方が効く")
+    return L + [""]
+
+
+# ------------------------------------------------------------------ お題15: テクニカルの診断 (何を足せば・何をしなければ) と、取れたはずの相場の再分析 (23年)
+def topic15(cache, miss) -> list[str]:
+    from . import weekend_lab as wl
+    d, fams = cache["5min"]
+    L = ["## お題15: テクニカルの診断 — 何を足せば・何をしなければ成果が上がるか (23年)", "",
+         "各テクニカルを運用時間・本番の決済で動かし、(a) 足す: 絞り込み (相場・荒さ・流れの向き・時間帯) で1つに絞ると両方の期間でプラスになるもの、"
+         "(b) しない: 外すと良くなる場面 (両方の期間でマイナス)、(c) 決済を変えると良くなるか、(d) 大きな波 (1時間足ATRの3倍) の始まり2時間に出た割合 (捕まえる力) と、"
+         "出した合図のうち波の始まりだった割合 (正確さ)。", ""]
+    rows = _done(15)
+    if not len(rows):
+        rg = regimes(d)
+        lg = legs(d[["Open", "High", "Low", "Close"]])
+        starts = lg.start.values.astype("datetime64[ns]")
+        sides = lg.side.values
+        out, now = [], f"{_now():%Y-%m-%d %H:%M}"
+        for fam in fams:
+            if fam.startswith(("新:", "課題:")):
+                continue
+            s = wl._apply(d, np.asarray(fams[fam]), OPS, "なし")
+            t = _trades_side(d, s, wl.EXITS[EXIT_MAIN], miss)
+            if len(t) < 100:
+                continue
+            t = _attrs(d, t, rg)
+            base = _grp_stats(t)
+            out.append({"time_utc": now, "topic": 15, "ver": VER, "item": fam, "regime": "全体", "exit": EXIT_MAIN, **base})
+            for col in ("regime", "vol", "flow_dir", "session"):
+                for v, g in t.groupby(col):
+                    if len(g) >= 100 and v != "":
+                        out.append({"time_utc": now, "topic": 15, "ver": VER, "item": fam, "regime": f"{col}={v}", "exit": EXIT_MAIN, **_grp_stats(g)})
+            for exn, ex in wl.EXITS.items():
+                if exn == EXIT_MAIN:
+                    continue
+                tt = _trades_side(d, s, ex, miss)
+                if len(tt) >= 100:
+                    out.append({"time_utc": now, "topic": 15, "ver": VER, "item": fam, "regime": "決済", "exit": exn, **_grp_stats(tt)})
+            # 捕まえる力・正確さ
+            et = d.index[np.nonzero(s)[0]].values.astype("datetime64[ns]")
+            es = np.asarray(s)[np.nonzero(s)[0]]
+            k = np.searchsorted(starts, et, side="right") - 1
+            ok = (k >= 0) & (et - starts[np.clip(k, 0, None)] <= np.timedelta64(2, "h")) & (es == sides[np.clip(k, 0, None)])
+            caught = len(np.unique(k[ok]))
+            out.append({"time_utc": now, "topic": 15, "ver": VER, "item": fam, "regime": "波", "exit": "", "n": int(len(es)),
+                        "R": _rd(caught / max(len(lg), 1)), "win": _rd(ok.mean() if len(ok) else np.nan)})
+        _save_rows(out)
+        rows = pd.DataFrame(out)
+    if not len(rows):
+        return L + ["(計算できない)", ""]
+    for fam, x in rows.groupby("item"):
+        b = x[x.regime == "全体"]
+        if not len(b):
+            continue
+        b = b.iloc[0]
+        wv = x[x.regime == "波"]
+        line = f"**{fam}**: 全体 作る {b.build:+.3f} / 確かめ {b.check:+.3f}R 勝率 {b.win_build:.0%}/{b.win_check:.0%} ({b.n}回)"
+        if len(wv):
+            line += f"・波を捕まえた {wv.R.iat[0]:.0%}・合図の正確さ {wv.win.iat[0]:.0%}"
+        sub = x[x.regime.str.contains("=", na=False)]
+        add = sub[(sub.build > 0) & (sub.check > 0)].sort_values("check", ascending=False).head(2)
+        drop = sub[(sub.build < b.build) & (sub.check < b.check) & (sub.check < 0)].sort_values("check").head(2)
+        ex = x[(x.regime == "決済") & (x.build > 0) & (x.check > 0)].sort_values("check", ascending=False).head(1)
+        parts = []
+        if len(add):
+            parts.append("足す: " + "・".join(f"{r.regime.split('=')[1]}だけ {r.check:+.3f}R" for r in add.itertuples()))
+        if len(drop):
+            parts.append("しない: " + "・".join(f"{r.regime.split('=')[1]} ({r.check:+.3f}R)" for r in drop.itertuples()))
+        if len(ex):
+            parts.append(f"決済: {ex.exit.iat[0]} にすると 作る {ex.build.iat[0]:+.3f} / 確かめ {ex.check.iat[0]:+.3f}R 勝率 {ex.win_check.iat[0]:.0%}")
+        L.append(line + ("\n  - " + "\n  - ".join(parts) if parts else "\n  - 絞り込み・決済のどれでも両方プラスにならない (このテクニカル単独では成果が出にくい)"))
+    return L + ["", "※1つの条件で絞った結果。組み合わせは お題10 (システムが考える課題) と Claude の課題で確かめる", ""]
+
+
+# ------------------------------------------------------------------ お題16: Claude が考えた課題 (システムがその場で確かめる。お題10と同じ物差し)
+CLAUDE_TASKS = [
+    # 組織A・B をレンジで止めずに、レンジの時の入り方を変える
+    {"形": "相場で絞る", "種類": "転換ライン3日+0.5日", "相場": "上昇トレンド", "荒さ": "どちらも", "絞り込み": "なし", "決済": "損1・2Rで建値・追4", "理由": "組織A をトレンドの時だけ (上)"},
+    {"形": "相場で絞る", "種類": "転換ライン3日+0.5日", "相場": "下降トレンド", "荒さ": "どちらも", "絞り込み": "なし", "決済": "損1・2Rで建値・追4", "理由": "組織A をトレンドの時だけ (下)"},
+    {"形": "相場で絞る", "種類": "転換ライン3日+0.5日", "相場": "レンジ", "荒さ": "どちらも", "絞り込み": "なし", "決済": "損1・利1", "理由": "組織A のレンジの時は利確を近く"},
+    {"形": "相場で絞る", "種類": "転換ライン5日+1日", "相場": "レンジ", "荒さ": "どちらも", "絞り込み": "なし", "決済": "損1.5・利1", "理由": "組織B のレンジの時は利確を近く"},
+    {"形": "相場で絞る", "種類": "2σ逆張り", "相場": "レンジ", "荒さ": "静か", "絞り込み": "流れ20日", "決済": "損1・利1", "理由": "静かなレンジで端から戻す"},
+    {"形": "相場で絞る", "種類": "大台00・50で跳ね返る", "相場": "レンジ", "荒さ": "静か", "絞り込み": "流れ20日", "決済": "損1・利1", "理由": "大台で跳ね返るのはレンジで効くか"},
+    {"形": "重なり", "A": "転換ライン3日+0.5日", "B": "スクイーズ抜け", "本数": 12, "絞り込み": "なし", "決済": "損1・2Rで建値・追4", "理由": "組織A に縮みからの抜けの確認を足す"},
+    {"形": "重なり", "A": "転換ライン3日+0.5日", "B": "大台00・50を抜ける", "本数": 6, "絞り込み": "なし", "決済": "損1・2Rで建値・追4", "理由": "組織A に大台抜けの確認を足す"},
+    {"形": "重なり", "A": "MACDの0越え", "B": "始まりの30分の勢い", "本数": 12, "絞り込み": "流れ3日+半日", "決済": "損1・2Rで建値・追4", "理由": "組織C に市場の始まりの勢いを足す"},
+    {"形": "重なり", "A": "RSI押し目", "B": "転換ライン3日+0.5日", "本数": 24, "絞り込み": "流れ3日+半日", "決済": "損1・2Rで建値・追4", "理由": "組織A の後の押し目で入り直す"},
+]

@@ -22,7 +22,7 @@ CSV = J("journal", "lab_topics.csv")
 NEW_TA = J("journal", "new_ta.csv")
 NEW_TA_LIVE = J("journal", "new_ta_paper.csv")
 REPORT = J("reports", "lab_topics.md")
-VER = 1                 # 23年の計算 (お題1・7・8) の中身を変えたら上げる。同じ版は計算し直さない
+VER = 2                 # 23年の計算 (お題1・7・8) の中身を変えたら上げる。同じ版は計算し直さない
 EXIT_MAIN = "損1・2Rで建値・追4"      # 本番 (組織A〜D) と同じ決済
 EXIT_WIN = "損1・利1"                 # 勝率を見る形 (利確を近く)
 REGIMES = ["上昇トレンド", "下降トレンド", "レンジ"]
@@ -139,7 +139,7 @@ def topic1(cache, m1, miss, budget_s=1500) -> list[dict]:
             t = zoo.trades(d, s, wl.EXITS[exn], miss=miss)
             if len(t) < 30:
                 continue
-            ix = d.index.get_indexer(t.entry)
+            ix = d.index.get_indexer(t.entry) - 1      # zoo.trades は合図の次の足で入る。合図の足の状態を使う (2026-12-12 修正: 前は入った足で、向きがずれていた)
             t["regime"] = rg.regime.values[ix]; t["vol"] = rg.vol.values[ix]
             # 流れ (3日+半日) と同じ向きか (流れに付く / 逆らう)
             t["with"] = np.where(s[ix] == flow[ix], "流れに付く", np.where(flow[ix] == 0, "流れ無し", "流れに逆らう"))
@@ -720,11 +720,13 @@ def topic10(cache, m1, miss, report: str) -> list[str]:
             m = re.match(r"新: (.+) \(直前に (.+)\)$", str(r.item))
             if m:
                 tried.add(f"重なり|{m.group(1)}|{m.group(2)}|6|{r.flow_dir}|{r.exit}")
-    tasks = _ai_tasks(report, sorted(base), tried)
+    from .lab_topics2 import CLAUDE_TASKS          # お題16: Claude が考えた課題を先に (2026-12-12 利用者『君の考えた課題をシステムに進めさせておこう』)
+    mine = [dict(t, 理由="Claude: " + t.get("理由", "")) for t in CLAUDE_TASKS if _task_key(t) not in tried]
+    tasks = mine + _ai_tasks(report, sorted(base), tried | {_task_key(t) for t in mine})
     L = ["## お題10: システムが考えた次の課題 (その場で確かめた)", "",
          "AI (Gemini → Groq の無料枠) が上の結果を読んで出した課題。計算できる形はその場で23年で確かめ、合格 (研究所と同じ物差し) しても通知せず記録だけ", ""]
     if not tasks:
-        return L + ["(AI の答えが無かった。次の回にもう一度)", ""]
+        return L + ["(AI の答えが無く、Claude の課題も済んでいる。次の回にもう一度)", ""]
     er_hi = None
     now = f"{_now():%Y-%m-%d %H:%M}"
     rows, found = [], []
@@ -814,8 +816,13 @@ def run(cache, m1, miss) -> str:
         (5, lambda: topic5()[1]),
         (6, lambda: topic6()[1]),
         (9, lambda: topic9(cache, m1, miss)[1]),
+        (11, lambda: __import__("fxpred.lab_topics2", fromlist=["x"]).topic11(cache, miss)),
+        (12, lambda: __import__("fxpred.lab_topics2", fromlist=["x"]).topic12(px)),
+        (13, lambda: __import__("fxpred.lab_topics2", fromlist=["x"]).topic13(cache, m1, miss)),
+        (14, lambda: __import__("fxpred.lab_topics2", fromlist=["x"]).topic14(cache)),
+        (15, lambda: __import__("fxpred.lab_topics2", fromlist=["x"]).topic15(cache, miss)),
     ]
-    order = {k: i for i, k in enumerate((1, 2, 3, 4, 5, 6, 7, 8, 9))}
+    order = {k: i for i, k in enumerate((1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15))}
     body = {}
     for k, f in steps:
         if on and k not in on:
