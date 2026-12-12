@@ -120,3 +120,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-12 01:19,仮説のまとめ,qwen/qwen3.8-27b,3357,65,3422
 2026-12-12 01:20,検証の補助,openai/gpt-oss-20b,536,752,1288
 2026-12-12 01:20,監査の補助,openai/gpt-oss-20b,1280,778,2058
+2026-12-12 01:24,見出しの分類,allam-2-7b,479,338,817
