@@ -11,3 +11,4 @@ http://arxiv.org/abs/2008.00470v1,A central bank strategy for defending a curren
 http://arxiv.org/abs/2002.00948v3,Can one hear the shape of a target zone?,2026-12-05,
 http://arxiv.org/abs/1712.02164v1,On the Singular Control of Exchange Rates,2026-12-05,
 http://arxiv.org/abs/2102.01499v1,Event-Driven LSTM For Forex Price Prediction,2026-12-05,
+http://arxiv.org/abs/2008.09471v1,GA-MSSR: Genetic Algorithm Maximizing Sharpe and Sterling Ratio Method for RoboTrading,2026-12-12,"5分足EMAクロス（短期20,長期50）でGA最適化した戦略は、USD/JPYでシャープ比>1.0を達成する。"

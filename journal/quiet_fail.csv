@@ -371,3 +371,4 @@ time_utc,where,count,sample
 2026-12-12 00:39,org.groq:52,5,FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json
 2026-12-12 00:54,org.groq:52,5,FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json
 2026-12-12 01:09,org.groq:52,5,FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json
+2026-12-12 01:20,org.postmortem:37,1,ValueError cannot reindex on an axis with duplicate labels
