@@ -712,6 +712,14 @@ def topic10(cache, m1, miss, report: str) -> list[str]:
     base = {k: v for k, v in fams.items() if not k.startswith("新:") and not k.startswith("課題:")}
     old = pd.read_csv(TASKS) if os.path.exists(TASKS) else pd.DataFrame(columns=["key"])
     tried = set(old.key) if len(old) else set()
+    # お題7で確かめ済みの重なり (直前6本) も『試したもの』に入れる (2026-12-12 最初の回は8個中6個がお題7のやり直しだった)
+    if os.path.exists(CSV):
+        import re
+        t7 = pd.read_csv(CSV)
+        for r in t7[t7.topic == 7].itertuples():
+            m = re.match(r"新: (.+) \(直前に (.+)\)$", str(r.item))
+            if m:
+                tried.add(f"重なり|{m.group(1)}|{m.group(2)}|6|{r.flow_dir}|{r.exit}")
     tasks = _ai_tasks(report, sorted(base), tried)
     L = ["## お題10: システムが考えた次の課題 (その場で確かめた)", "",
          "AI (Gemini → Groq の無料枠) が上の結果を読んで出した課題。計算できる形はその場で23年で確かめ、合格 (研究所と同じ物差し) しても通知せず記録だけ", ""]
