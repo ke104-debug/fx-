@@ -3,7 +3,12 @@ name: AI_FX AIの向きの予想が外れる理由
 # 予想の記録と答え合わせの数字を Gemini (2回まで) と Groq の小さいモデル (1回) に渡し、理由・確かめ方・直し方を出させる (fxpred/ai_why.py)。
 # 研究だけで、通知・売買の決まり・本番の設定は変えない。費用: 公開リポジトリの Actions と AI の無料枠だけ
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      groq_only:
+        description: "Groq だけに聞き直す (Gemini の答えは前の回のものを残す)"
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -19,7 +24,7 @@ jobs:
         with: { python-version: "3.13", cache: pip }
       - run: pip install -r requirements.txt
       - name: AI に外れる理由を考えさせる
-        run: python -m fxpred.ai_why
+        run: python -m fxpred.ai_why ${{ inputs.groq_only && '--groq-only' || '' }}
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

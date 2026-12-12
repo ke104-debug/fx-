@@ -176,7 +176,7 @@ def _rows(now, who, r):
     return out
 
 
-def main(dry=False):
+def main(dry=False, groq_only=False):
     now = f"{pd.Timestamp.now(tz='UTC'):%Y-%m-%d %H:%M}"
     L, cases = facts()
     p_full, p_short = _prompt(L, cases), _prompt(_short(L), [], True)
@@ -185,10 +185,21 @@ def main(dry=False):
         return
     rows, raw = [], {}
     from .org import gem, groq
-    g = gem.call(GEM_JOB, p_full)
-    raw["Gemini"] = g
-    rows += _rows(now, "Gemini", g)
+    if not groq_only:
+        g = gem.call(GEM_JOB, p_full)
+        raw["Gemini"] = g
+        rows += _rows(now, "Gemini", g)
     q = groq.call(GROQ_JOB, p_short)       # 実験の仕事 → 小さいモデル (allam-2-7b) だけ
+    if not isinstance(q, dict):
+        # 2026-12-13 初回: allam-2-7b は JSON の指定で 400 を返した。小さいモデルには文章で3行だけ答えさせる
+        import time as _t
+        _t.sleep(65)                       # 1分あたりの上限が戻るのを待つ
+        t = groq.call(GROQ_JOB, ASK + "答え合わせの数字:\n" + "\n".join("- " + x for x in _short(L, 1900))
+                      + "\n\n外れる理由を大きい順に3つ、1行ずつ『理由: ○○ / 直し方: ○○』の形で日本語で書く。ほかは書かない", as_json=False)
+        if isinstance(t, str) and t.strip():
+            q = {"理由": [{"理由": ln.split("直し方")[0].replace("理由:", "").strip(" /:：-・0123456789.")[:80],
+                           "直し方": ln.split("直し方", 1)[1].strip(" /:：")[:100] if "直し方" in ln else ""}
+                          for ln in t.splitlines() if ln.strip()][:3], "一番大きい理由": "", "向きの予想をやめるべきか": "", "文章": t[:800]}
     raw["Groq (allam-2-7b)"] = q
     rows += _rows(now, "Groq (allam-2-7b)", q)
     if rows:
@@ -196,12 +207,15 @@ def main(dry=False):
         if os.path.exists(CSV):
             new = pd.concat([pd.read_csv(CSV), new], ignore_index=True)
         new.to_csv(CSV, index=False)
-    M = [f"# AI の向きの予想が外れる理由 ({pd.Timestamp.now(tz='UTC') + pd.Timedelta(hours=9):%Y-%m-%d %H:%M} 日本時間)", "",
-         "2026-12-13 利用者の依頼で、システムの AI 自身に理由を考えさせた (fxpred/ai_why.py)。研究だけで、通知・売買の決まりは変えない", "",
-         "## AI に渡した答え合わせの数字 (記録に残った値段で答え合わせ)", ""] + ["- " + x for x in L] + [""]
-    if cases:
-        M += ["## AI に渡した例 (Groq・向きの強さ0.5以上)", ""] + [
-            f"- {c['kind']} {c['time']} UTC 向き {c['view']:+.1f} 直前30分 {c['past30']:+.1f} → 実際 {c['actual30']:+.1f} pips 会議 {c['meeting']}『{c['state']}』" for c in cases] + [""]
+    if groq_only and os.path.exists(MD):     # Gemini の答えは前の回のものを残し、Groq の答えだけ書き足す
+        M = [x for x in open(MD, encoding="utf-8").read().split("\n## Groq")[0].rstrip().split("\n")] + [""]
+    else:
+        M = [f"# AI の向きの予想が外れる理由 ({pd.Timestamp.now(tz='UTC') + pd.Timedelta(hours=9):%Y-%m-%d %H:%M} 日本時間)", "",
+             "2026-12-13 利用者の依頼で、システムの AI 自身に理由を考えさせた (fxpred/ai_why.py)。研究だけで、通知・売買の決まりは変えない", "",
+             "## AI に渡した答え合わせの数字 (記録に残った値段で答え合わせ)", ""] + ["- " + x for x in L] + [""]
+        if cases:
+            M += ["## AI に渡した例 (Groq・向きの強さ0.5以上)", ""] + [
+                f"- {c['kind']} {c['time']} UTC 向き {c['view']:+.1f} 直前30分 {c['past30']:+.1f} → 実際 {c['actual30']:+.1f} pips 会議 {c['meeting']}『{c['state']}』" for c in cases] + [""]
     for who, r in raw.items():
         M += [f"## {who} の答え", ""]
         if not isinstance(r, dict):
@@ -211,6 +225,8 @@ def main(dry=False):
             if isinstance(x, dict):
                 M.append(f"- **{x.get('理由', '')}** 根拠: {x.get('根拠', '')} / 確かめ方: {x.get('確かめ方', '')} / 直し方: {x.get('直し方', '')}")
         M += ["", f"一番大きい理由: {r.get('一番大きい理由', '')}", f"向きの予想は: {r.get('向きの予想をやめるべきか', '')}", ""]
+        if r.get("文章"):
+            M += ["答えの文章 (そのまま):", "", "```", r["文章"], "```", ""]
     os.makedirs(os.path.dirname(MD), exist_ok=True)
     open(MD, "w", encoding="utf-8").write("\n".join(M) + "\n")
     print("\n".join(M))
@@ -220,4 +236,6 @@ def main(dry=False):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry", action="store_true", help="AI に聞かずに、渡す文だけ表示する")
-    main(ap.parse_args().dry)
+    ap.add_argument("--groq-only", action="store_true", help="Groq だけに聞き直す (Gemini の答えは前の回のものを残す)")
+    a = ap.parse_args()
+    main(a.dry, a.groq_only)
