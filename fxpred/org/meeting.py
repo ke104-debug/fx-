@@ -188,9 +188,13 @@ def decide(ops: list[dict], w: dict | None = None) -> dict:
     src = lambda n: "米国の金利" if any(w in n for w in ("2年金利", "利上げ織り込み", "金利差", "10年金利")) else gi.get(n, n)   # 同じ米金利から作った材料は1つ
     indep = {src(o["name"]) for g in dept.values() for o in g["voters"]}
     single = len(indep) < 2
+    raw_verdict = verdict
     if single and verdict != "中立":
         verdict = "中立"
-    return {"overall": round(overall, 3), "verdict": verdict, "depts": dept, "caution": caution, "single_basis": single}
+    # 2026-12-13 記録だけ (reports/meeting_bias.md): 張り付きを後からやり直せるよう、根拠の数と、根拠1つで中立にする前の向きも返す
+    return {"overall": round(overall, 3), "verdict": verdict, "depts": dept, "caution": caution, "single_basis": single,
+            "raw_verdict": raw_verdict, "basis": sorted(str(x) for x in indep),
+            "used_w": {o["name"]: round(w.get(o["name"], 0.0), 4) for g in dept.values() for o in g["voters"]}}
 
 
 def plans(hours=3) -> list[dict]:
@@ -431,6 +435,12 @@ def log(h: pd.DataFrame) -> dict:
            **(consult_gemini(res) if (not _mode.paused("相談役") and _now.hour % 2 == 1 and _now.minute < 30) else {}),
            "監査": "; ".join(__import__("fxpred.org.auditor", fromlist=["x"]).meeting_check(res))[:200],
            "介入けん制の段階": max([int(o.get("stage", 0)) for o in ops if "stage" in o] or [0]),
+           # 2026-12-13 記録だけ (reports/meeting_bias.md、利用者『結論が寄りすぎ問題は解決しないとな』): 会議の張り付きを後からやり直せるようにする。
+           # 根拠1つで中立にしたか・その前の向き・独立した根拠の数・実際に使った重み (グループで割った後)・古くて外した担当
+           "根拠1つで中立": bool(res.get("single_basis", False)), "中立にする前の向き": res.get("raw_verdict", res["verdict"]),
+           "独立した根拠の数": len(res.get("basis", [])),
+           "使った重み": json.dumps(res.get("used_w", {}), ensure_ascii=False, sort_keys=True),
+           "古くて外した担当": " / ".join(str(o.get("name", o) if isinstance(o, dict) else o) for o in (res.get("stale") or []))[:200],
            **{o["name"]: round(o["bias"], 3) for o in ops}}
     os.makedirs(os.path.dirname(LOG), exist_ok=True)
     if os.path.exists(LOG):

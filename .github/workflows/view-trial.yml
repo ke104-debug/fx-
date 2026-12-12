@@ -1,0 +1,47 @@
+name: AI_FX 会議の向きを渡さない見立ての試し
+# 2026-12-13 利用者『結論が寄りすぎ問題は解決しないとな』。記録だけ (journal/view_trial.csv)。通知・売買・本番の設定には使わない。
+# 前の30分の見立ては会議の向きを渡していて、AI が会議と同じ向きに寄っていた。会議の向きを渡さないと寄りが消えるかを Gemini だけで確かめる (fxpred/org/view_trial.py)。
+# 平日の日本時間 9時〜24時台に1時間に1回 (1日16回まで)。Groq は使わない。費用: 公開リポジトリの Actions と Gemini の無料枠だけ
+on:
+  schedule:
+    - cron: "41 0-15 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      how:
+        description: "dry = AI を呼ばず材料だけ表示 / test = AI を呼ぶが記録しない / run = ふつうに記録"
+        default: "dry"
+permissions:
+  contents: write
+concurrency:
+  group: view-trial
+  cancel-in-progress: false
+jobs:
+  view:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: 市場が開いているか (定期実行だけ。閉まっていれば何もしない)
+        id: mk
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ] || python3 fxpred/market.py; then echo "open=true" >> "$GITHUB_OUTPUT"; else echo "open=false" >> "$GITHUB_OUTPUT"; fi
+      - name: 毎時分析の下値・上値を読む (読むだけ。保存しない)
+        if: steps.mk.outputs.open == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: state
+          key: fx-auto-${{ github.run_id }}
+          restore-keys: fx-auto-
+      - name: 会議の向きを渡さずに Gemini に30分の見立てを聞く
+        if: steps.mk.outputs.open == 'true'
+        run: python -m fxpred.org.view_trial ${{ (github.event_name == 'workflow_dispatch' && inputs.how == 'dry') && '--dry' || '' }} ${{ (github.event_name == 'workflow_dispatch' && inputs.how == 'test') && '--test' || '' }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - name: 記録を保存
+        if: always() && steps.mk.outputs.open == 'true'
+        run: |
+          git config user.name "ai-fx-bot"; git config user.email "ai-fx-bot@users.noreply.github.com"
+          bash tools/save.sh "会議の向きを渡さない見立ての試し $(date -u +%Y-%m-%dT%H:%MZ)" journal/view_trial.csv journal/gemini_usage.csv

@@ -1,4 +1,4 @@
-"""5分監視の補佐 (Groq 無料枠): 5分ごとに、直近1時間の1分足・下値/上値・最新の会議の結論・調査班の報告・2時間以内の指標を読ませ、
+"""5分監視の補佐 (Groq 無料枠): 5分ごとに、直近1時間の1分足・下値/上値・リスクの段階 (会議の向きは渡さない、2026-12-13)・調査班の報告・2時間以内の指標を読ませ、
 「今の状況・30分後の向きの見立て・注意・チャンス候補」を出させる。
 - 急変の通知には、この状況判断を1行添える (原因と、続くか戻るかの手がかり)
 - 見立ては journal/quick_ai.csv に記録し、週次で30分後・60分後の当たりを採点する。判断の重みは0 (ルールは変えない)
@@ -38,8 +38,11 @@ def read(bars, levels: dict, st: dict) -> dict | None:
     ch = {k: (c - bars[-1 - k][4]) * 100 for k in (5, 15, 30, 60) if len(bars) > k}
     hi60, lo60 = max(b[2] for b in bars[-60:]), min(b[3] for b in bars[-60:])
     try:
+        # 2026-12-13 (利用者『結論が寄りすぎ問題は解決しないとな』、reports/meeting_bias.md): 方向の会議は5日・20日の材料で決まる日単位の見方で、
+        # 向きが何日も張り付く。それを30分の見立てに渡すと AI が会議の向きに引っぱられていた (会議と同じ向き Groq 78%・Gemini 97%)。
+        # → 会議の向きと結論は渡さず、リスクの段階だけ渡す
         og = pd.read_csv(os.path.join(ROOT, "journal", "org.csv")).iloc[-1]
-        org = f"{og.get('conclusion', '')} / 方向 {og.get('verdict', '')} {og.get('overall', 0):+.2f} / リスク {og.get('risk', '')}"
+        org = f"リスク {og.get('risk', '')}"
     except Exception as _qe:
         __import__("fxpred.quiet", fromlist=["note"]).note("org.quick_ai:43", _qe)
         org = "記録なし"
@@ -61,7 +64,7 @@ def read(bars, levels: dict, st: dict) -> dict | None:
               f"今 {c:.3f}。動き: 5分 {ch.get(5, 0):+.1f} / 15分 {ch.get(15, 0):+.1f} / 30分 {ch.get(30, 0):+.1f} / 60分 {ch.get(60, 0):+.1f} pips。"
               f"直近60分の高値 {hi60:.3f} 安値 {lo60:.3f}\n"
               f"下値 {levels.get('support', '-')} / 上値 {levels.get('resistance', '-')} / 相場の状態 {levels.get('regime', '-')}\n"
-              f"会議の結論: {org}\n2時間以内の指標: {ev or 'なし'}\n調査班 (直近3時間): " + (" / ".join(rr) if rr else "なし"))
+              f"リスク管理: {org}\n2時間以内の指標: {ev or 'なし'}\n調査班 (直近3時間): " + (" / ".join(rr) if rr else "なし"))
     r = groq.call("5分監視", prompt)
     cnt["n"] += 1
     g = None
