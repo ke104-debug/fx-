@@ -1,0 +1,175 @@
+<title>AI_FX 利益カレンダー</title>
+<meta name="claude:search" content="ドル円の取引の決済を日ごとにまとめた利益カレンダー。あなたの取引・システムの合図・記録だけの合図を切り替えて、日ごとの R と pips を色の濃さで見られる。日付を押すとその日の取引の一覧が出る。月の合計・勝率・累計の線グラフつきの損益カレンダー。">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE work
+   IDEA a trading desk's month P&L calendar, the kind printed on a broker statement
+   PICTURE the month grid itself, each day a cell filled green/red by its result, big figure in the cell
+   COLOUR white ground, near-black ink, profit green, loss red, orange pointer for the chosen day
+   TYPE Zen Kaku Gothic New 900 for figures and title, 500 for text
+   LAYOUT laptop: calendar left (2/3), month figures + day list right; phone: title, calendar, figures, list */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121416);--ink:light-dark(#121416,#eef0f2);--mute:light-dark(#5d646c,#9aa3ab);--line:light-dark(#e3e6e9,#2a2e33);--cell:light-dark(#f5f6f7,#1b1e21);--up:light-dark(#0a8f4e,#3fcf86);--dn:light-dark(#d2352b,#ff6a5c);--pt:#ff4f00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px;font-weight:900}
+.sub{color:var(--mute);margin:0 0 18px;font-size:14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{font:inherit;font-size:14px;border:0;background:transparent;color:var(--ink);padding:9px 14px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.nav{display:inline-flex;align-items:center;gap:6px;margin-left:auto}
+.nav button{font:inherit;width:40px;height:40px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);cursor:pointer}
+.nav b{font-size:18px;min-width:7.5em;text-align:center}
+.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:28px;align-items:start}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dow{font-size:13px;color:var(--mute);text-align:center;padding-bottom:2px}
+.day{position:relative;border-radius:10px;background:var(--cell);min-height:clamp(62px,8.5vw,96px);padding:6px 8px;border:2px solid transparent;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;text-align:left;font:inherit;color:var(--ink)}
+.day.empty{background:transparent;cursor:default}
+.day .d{font-size:13px;color:var(--mute)}
+.day .v{font-weight:900;font-size:clamp(14px,1.9vw,22px);line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.day .n{font-size:12px;opacity:.8}
+.day.sel{border-color:var(--pt)}
+.day.today .d{color:var(--pt);font-weight:700}
+.day.wk{opacity:.55}
+.sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.k{border-top:1px solid var(--line);padding-top:8px}
+.k span{display:block;font-size:13px;color:var(--mute)}
+.k b{font-size:clamp(22px,2.6vw,30px);font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fig{position:relative;height:150px;margin:6px 0 18px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+h2{font-size:18px;margin:0 0 8px}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.list .t{color:var(--mute);font-variant-numeric:tabular-nums}
+.list .r{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}.nav{margin-left:0}}
+@media(max-width:520px){.cal{gap:3px}.day{padding:4px 4px;border-radius:7px;overflow:hidden}.day .n{display:none}.day .v{font-size:14px}.dow{font-size:12px}}
+</style>
+<div class="band">
+  <h1 id="ttl">利益カレンダー</h1>
+  <p class="sub" id="upd"></p>
+  <div class="bar">
+    <div class="seg" id="who" role="group" aria-label="だれの取引">
+      <button data-v="you" aria-pressed="true">あなた</button><button data-v="system" aria-pressed="false">システムの合図</button><button data-v="paper" aria-pressed="false">記録だけ</button>
+    </div>
+    <div class="seg" id="unit" role="group" aria-label="単位">
+      <button data-v="R" aria-pressed="true">R</button><button data-v="pips" aria-pressed="false">pips</button>
+    </div>
+    <div class="nav"><button id="prev" aria-label="前の月">‹</button><b id="mon"></b><button id="next" aria-label="次の月">›</button></div>
+  </div>
+  <div class="grid">
+    <div>
+      <div class="cal" id="cal"></div>
+      <p class="note">日本時間の決済日でまとめた。R = 損切り幅を1とした損益 (損切り幅が記録に無い取引は pips だけ)。システムの合図は同じ合図を複数の組織が出すと重なって数える。金額は載せない。</p>
+    </div>
+    <div>
+      <div class="sum" id="sum"></div>
+      <h2>月の累計</h2>
+      <div class="fig" id="fig"></div>
+      <h2 id="dh">日を押すと取引の一覧</h2>
+      <ul class="list" id="list"></ul>
+    </div>
+  </div>
+</div>
+<script>
+{
+const DATA = __DATA__;
+const st = {who: "you", unit: "R", ym: null, sel: null};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const val = t => st.unit === "R" ? (t.R ?? 0) : t.pips;
+const fmt = (x, u) => (x > 0 ? "+" : x < 0 ? "−" : "±") + Math.abs(x).toFixed(u === "R" ? 2 : 1) + (u === "R" ? "R" : "");
+const narrow = () => window.innerWidth < 520;
+const fmtS = x => (x > 0 ? "+" : x < 0 ? "−" : "±") + Math.abs(x).toFixed(st.unit === "R" ? 1 : 0);
+const pad = n => String(n).padStart(2, "0");
+const now = new Date();
+const todayS = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+const trades = () => DATA.trades.filter(t => t.group === st.who);
+function months() {
+  const s = new Set(DATA.trades.map(t => t.day.slice(0, 7))); s.add(todayS.slice(0, 7));
+  return [...s].sort();
+}
+function byDay(ym) {
+  const m = {};
+  for (const t of trades()) if (t.day.startsWith(ym)) (m[t.day] ||= []).push(t);
+  return m;
+}
+function render() {
+  const ms = months();
+  if (!st.ym || !ms.includes(st.ym)) st.ym = ms[ms.length - 1];
+  const [y, mo] = st.ym.split("-").map(Number);
+  $("mon").textContent = `${y}年${mo}月`;
+  $("prev").disabled = st.ym === ms[0]; $("next").disabled = st.ym === ms[ms.length - 1];
+  const bd = byDay(st.ym);
+  const tot = Object.values(bd).map(a => a.reduce((s, t) => s + val(t), 0));
+  const mx = Math.max(0.01, ...tot.map(Math.abs));
+  const first = new Date(y, mo - 1, 1).getDay(), days = new Date(y, mo, 0).getDate();
+  let h = ["日","月","火","水","木","金","土"].map(d => `<div class="dow">${d}</div>`).join("");
+  for (let i = 0; i < first; i++) h += `<div class="day empty"></div>`;
+  for (let d = 1; d <= days; d++) {
+    const ds = `${st.ym}-${pad(d)}`, a = bd[ds] || [], wd = (first + d - 1) % 7;
+    const v = a.reduce((s, t) => s + val(t), 0);
+    const k = a.length ? Math.min(1, Math.abs(v) / mx) : 0;
+    const col = v > 0 ? "var(--up)" : "var(--dn)";
+    const bg = a.length && v !== 0 ? `background:color-mix(in srgb, ${col} ${Math.round(12 + 58 * k)}%, var(--cell))` : "";
+    const strong = k > .55;
+    h += `<button class="day${ds === st.sel ? " sel" : ""}${ds === todayS ? " today" : ""}${(wd === 0 || wd === 6) && !a.length ? " wk" : ""}" data-d="${ds}" style="${bg}${strong ? ";color:#fff" : ""}">
+      <span class="d"${strong ? ' style="color:#fff"' : ""}>${d}</span>${a.length ? `<span class="v">${narrow() ? fmtS(v) : fmt(v, st.unit)}</span><span class="n">${a.length}回</span>` : ""}</button>`;
+  }
+  $("cal").innerHTML = h;
+  const all = Object.values(bd).flat();
+  const sum = all.reduce((s, t) => s + val(t), 0), pips = all.reduce((s, t) => s + t.pips, 0);
+  const win = all.length ? all.filter(t => t.pips > 0).length / all.length : 0;
+  const dv = Object.values(bd).map(a => a.reduce((s, t) => s + val(t), 0));
+  const who = {you: "あなた", system: "システムの合図", paper: "記録だけの合図"}[st.who];
+  $("ttl").textContent = all.length ? `${mo}月の${who}: ${fmt(sum, st.unit)}` : `${mo}月の${who}: 取引なし`;
+  $("sum").innerHTML = [["月の合計", fmt(sum, st.unit), sum], ["pips", fmt(pips, "pips"), pips], ["勝率", all.length ? Math.round(win * 100) + "%" : "—", 0],
+    ["取引の数", all.length + "回", 0], ["プラスの日", `${dv.filter(x => x > 0).length} / ${dv.length}日`, 0], ["一番良い日", dv.length ? fmt(Math.max(...dv), st.unit) : "—", dv.length ? Math.max(...dv) : 0]]
+    .map(([a, b, c]) => `<div class="k"><span>${a}</span><b class="${c > 0 ? "up" : c < 0 ? "dn" : ""}">${esc(b)}</b></div>`).join("");
+  draw(bd);
+  list(bd);
+}
+function draw(bd) {
+  const s = $("fig"), W = s.clientWidth, H = s.clientHeight, m = {l: 8, r: 64, t: 14, b: 22};
+  const ds = Object.keys(bd).sort(); let c = 0;
+  const pts = ds.map(d => (c += bd[d].reduce((s, t) => s + val(t), 0), [d, c]));
+  if (!pts.length) { s.innerHTML = `<svg><text x="8" y="${H / 2}" fill="var(--mute)" font-size="14">この月の取引はまだ無い</text></svg>`; return; }
+  const ys = [0, ...pts.map(p => p[1])], lo = Math.min(...ys), hi = Math.max(...ys), sp = hi - lo || 1;
+  const days = new Date(+st.ym.slice(0, 4), +st.ym.slice(5), 0).getDate();
+  const X = d => m.l + (W - m.l - m.r) * (+d.slice(8) - 1) / (days - 1), Y = v => m.t + (H - m.t - m.b) * (hi - v) / sp;
+  let p = `M${X(st.ym + "-01")},${Y(0)}`;
+  for (const [d, v] of pts) p += `H${X(d)}V${Y(v)}`;
+  const last = pts[pts.length - 1], col = last[1] >= 0 ? "var(--up)" : "var(--dn)";
+  s.innerHTML = `<svg><line x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)"/>
+    <path d="${p}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="${X(last[0])}" cy="${Y(last[1])}" r="4.5" fill="${col}"/>
+    <text x="${X(last[0]) + 8}" y="${Y(last[1]) + 5}" fill="${col}" font-size="14" font-weight="700">${fmt(last[1], st.unit)}</text>
+    <text x="${m.l}" y="${H - 4}" fill="var(--mute)" font-size="13">1日</text><text x="${W - m.r}" y="${H - 4}" fill="var(--mute)" font-size="13" text-anchor="end">${days}日</text></svg>`;
+}
+function list(bd) {
+  const ds = st.sel && st.sel.startsWith(st.ym) ? st.sel : Object.keys(bd).sort().pop();
+  const a = (bd[ds] || []).slice().sort((x, y) => x.time.localeCompare(y.time));
+  $("dh").textContent = ds ? `${+ds.slice(5, 7)}月${+ds.slice(8)}日の取引` : "この月の取引はまだ無い";
+  $("list").innerHTML = a.map(t => `<li><span class="t">${esc(t.time)}</span><span>${esc(t.name)} ${t.side > 0 ? "買い" : "売り"} ${t.entry.toFixed(3)}→${t.exit.toFixed(3)}<br><small style="color:var(--mute)">${esc(t.result)}</small></span>
+    <span class="r ${t.pips > 0 ? "up" : t.pips < 0 ? "dn" : ""}">${fmt(t.pips, "pips")} pips${t.R != null ? `<br>${fmt(t.R, "R")}` : ""}</span></li>`).join("");
+}
+$("upd").textContent = `ドル円の決済の記録 (journal/closed.csv) から ${DATA.updated} 日本時間に作成`;
+for (const g of ["who", "unit"]) $(g).addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  st[g] = b.dataset.v; for (const x of $(g).children) x.setAttribute("aria-pressed", x === b);
+  render();
+});
+$("cal").addEventListener("click", e => { const b = e.target.closest("button.day"); if (b && b.dataset.d) { st.sel = b.dataset.d; render(); } });
+$("prev").onclick = () => { const ms = months(), i = ms.indexOf(st.ym); if (i > 0) { st.ym = ms[i - 1]; render(); } };
+$("next").onclick = () => { const ms = months(), i = ms.indexOf(st.ym); if (i < ms.length - 1) { st.ym = ms[i + 1]; render(); } };
+const ro = new ResizeObserver(() => draw(byDay(st.ym))); ro.observe($("fig"));
+let lastN = narrow(); window.addEventListener("resize", () => { if (narrow() !== lastN) { lastN = narrow(); render(); } });
+render();
+}
+</script>
