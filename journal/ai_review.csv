@@ -393,3 +393,4 @@ time_utc,job,model,kind,snippet
 2026-12-12 03:09,見出しの分類,groq,番号が読めない,"{'no': 27, 'type': '速報', 'title': 'Gold prices today, December 12, 2026: World gold prices surge, will USDJPY cross 161?', 'content': 'Gold prices today, December 12, 2026, as USDJPY crosses 161 level"
 2026-12-12 03:09,見出しの分類,groq,番号が読めない,"{'no': 28, 'type': '速報', 'title': ""FRB Governor's view on Trump email deletion, no impact on rate cut proposal"", 'content': ""FRB Governor's view on Trump email deletion, no impact on rate cut proposal"
 2026-12-12 08:56,論文の読み取り,openai/gpt-oss-20b,読めない出力,"{""要点"":""本論文は、米国株式・債券指数を用いて日次ストップ"
+2026-12-12 09:54,見出しの分類,allam-2-7b,読めない出力,"[{""items"": [   {""no"": 1, ""種類"": ""速報"", ""時期"": ""今日"", ""主題"": ""日銀利上げ"", ""影響"": ""+2"", ""通貨"": ""ドル"", ""書誌"": ""Fisco - Investing.com""},   {""no"": 2, ""種類"": ""速報"", ""時期"": ""昨日"", ""主題"": ""日銀利上げ"", ""影響"": ""+2"", ""通貨"": ""ドル"", ""書誌"":"
