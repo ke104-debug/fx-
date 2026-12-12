@@ -8440,3 +8440,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-12 22:09,外れる理由の研究 (1回),3,openai/gpt-oss-20b,ok,
 2026-12-12 22:13,見出しの分類,3,allam-2-7b,ok,6999
 2026-12-12 22:24,見出しの分類,3,allam-2-7b,ok,6999
+2026-12-12 22:24,作戦の提案,2,qwen/qwen3.8-27b,ok,999
