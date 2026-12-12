@@ -176,7 +176,7 @@ def _rows(now, who, r):
     return out
 
 
-def main(dry=False, groq_only=False):
+def main(dry=False, groq_only=False, groq_model=""):
     now = f"{pd.Timestamp.now(tz='UTC'):%Y-%m-%d %H:%M}"
     L, cases = facts()
     p_full, p_short = _prompt(L, cases), _prompt(_short(L), [], True)
@@ -189,8 +189,17 @@ def main(dry=False, groq_only=False):
         g = gem.call(GEM_JOB, p_full)
         raw["Gemini"] = g
         rows += _rows(now, "Gemini", g)
-    q = groq.call(GROQ_JOB, p_short)       # 実験の仕事 → 小さいモデル (allam-2-7b) だけ
-    if not isinstance(q, dict):
+    if groq_model:
+        # 2026-12-13: allam-2-7b は日本語のこの問いに意味のある文を返せなかった (同じ文字の繰り返し)。大きいモデルに1回だけ聞く
+        q = groq.call(GROQ_JOB + " (1回)", p_full, prefer=groq_model)
+        raw[f"Groq ({groq_model.split('/')[-1]})"] = q
+        rows += _rows(now, f"Groq ({groq_model.split('/')[-1]})", q)
+        q = "skip"
+    else:
+        q = groq.call(GROQ_JOB, p_short)       # 実験の仕事 → 小さいモデル (allam-2-7b) だけ
+    if q == "skip":
+        pass
+    elif not isinstance(q, dict):
         # 2026-12-13 初回: allam-2-7b は JSON の指定で 400 を返した。小さいモデルには文章で3行だけ答えさせる
         import time as _t
         _t.sleep(65)                       # 1分あたりの上限が戻るのを待つ
@@ -200,8 +209,9 @@ def main(dry=False, groq_only=False):
             q = {"理由": [{"理由": ln.split("直し方")[0].replace("理由:", "").strip(" /:：-・0123456789.")[:80],
                            "直し方": ln.split("直し方", 1)[1].strip(" /:：")[:100] if "直し方" in ln else ""}
                           for ln in t.splitlines() if ln.strip()][:3], "一番大きい理由": "", "向きの予想をやめるべきか": "", "文章": t[:800]}
-    raw["Groq (allam-2-7b)"] = q
-    rows += _rows(now, "Groq (allam-2-7b)", q)
+    if q != "skip":
+        raw["Groq (allam-2-7b)"] = q
+        rows += _rows(now, "Groq (allam-2-7b)", q)
     if rows:
         new = pd.DataFrame(rows)
         if os.path.exists(CSV):
@@ -237,5 +247,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry", action="store_true", help="AI に聞かずに、渡す文だけ表示する")
     ap.add_argument("--groq-only", action="store_true", help="Groq だけに聞き直す (Gemini の答えは前の回のものを残す)")
+    ap.add_argument("--groq-model", default="", help="Groq の小さいモデルではなく、このモデルに1回だけ聞く")
     a = ap.parse_args()
-    main(a.dry, a.groq_only)
+    main(a.dry, a.groq_only, a.groq_model)
