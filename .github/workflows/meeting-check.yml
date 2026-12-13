@@ -1,0 +1,30 @@
+name: AI_FX 方向の会議の決まりを23年で確かめる
+# 2026-12-13 利用者『aifxにおいて、制度向上につながると判断されたなら許可する』。手動だけ。研究だけで本番は変えない (tools/meeting_b_check.py)。
+# 費用: 公開リポジトリの Actions だけ (AI は使わない)
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: meeting-check
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: 23年分の1分足 (data-m1 ブランチ)
+        run: |
+          git fetch -q --depth 1 origin data-m1
+          mkdir -p data && git archive FETCH_HEAD m1 | tar -x -C data
+      - name: 逆に動いたら中立に戻す案を23年で確かめる
+        run: python tools/meeting_b_check.py
+      - name: 結果を保存
+        if: always()
+        run: |
+          git config user.name "ai-fx-bot"; git config user.email "ai-fx-bot@users.noreply.github.com"
+          bash tools/save.sh "方向の会議の決まりを23年で確かめた $(date -u +%Y-%m-%dT%H:%MZ)" reports/meeting_b_check.md reports/meeting_b_check.csv
