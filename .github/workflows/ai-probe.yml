@@ -1,0 +1,18 @@
+name: 新しい無料AIの下見 (手動)
+# 2026-12-13 利用者『ほかにもAI詰めないか』。今の Gemini のキーで、まだ使っていない Gemma が呼べるか1回ずつ確かめる (tools/ai_probe.py)。
+# 記録は保存しない・通知しない。費用: 公開リポジトリの Actions と Gemini の無料枠 (支払い方法なし) だけ
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: PYTHONPATH=. python tools/ai_probe.py
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
