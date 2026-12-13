@@ -338,3 +338,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-13 08:39,見出しの分類,allam-2-7b,1389,2153,3542
 2026-12-13 08:54,見出しの分類,allam-2-7b,1389,2708,4097
 2026-12-13 08:54,ニュース速報,openai/gpt-oss-120b,857,500,1357
+2026-12-13 09:09,見出しの分類,allam-2-7b,1389,2708,4097
