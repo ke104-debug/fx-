@@ -91,17 +91,22 @@ def main():
     s, ov = verdicts(b)
     print("総合点の分布:", pd.Series(ov).describe().round(3).to_dict())
     s = s.values
+    ov = np.asarray(ov, dtype=float)
+    # 総合点だけの向き (根拠1つで中立にする前)。保有中の見張り (fxpred/positions.py) は総合点 ±0.25 で「会議が逆向き」と知らせる
+    s_raw = np.where(ov >= 0.25, 1.0, np.where(ov <= -0.25, -1.0, 0.0))
     p = uj.values
     f1 = np.r_[p[1:], [np.nan]]
     f5 = np.r_[p[5:], [np.nan] * 5]
     idx = uj.index
     rows = []
-    for nm, xp, nd in RULES:
-        sig = apply_rule(s, p, xp, nd)
-        for pn, a, z in PERIODS:
-            m = (idx >= a) & (idx <= z)
-            rows.append({"決まり": nm, "期間": pn, **stats(sig, p, f1, f5, np.asarray(m))})
-    r = pd.DataFrame(rows)
+    for which, ss in (("会議の向き", s), ("総合点だけの向き", s_raw)):
+        for nm, xp, nd in RULES:
+            sig = apply_rule(ss, p, xp, nd)
+            for pn, a, z in PERIODS:
+                m = (idx >= a) & (idx <= z)
+                rows.append({"向きの元": which, "決まり": nm, "期間": pn, **stats(sig, p, f1, f5, np.asarray(m))})
+    allr = pd.DataFrame(rows)
+    r = allr[allr.向きの元 == ("会議の向き" if (s != 0).sum() else "総合点だけの向き")].drop(columns="向きの元")
     base = r[r.決まり == "今のまま"].set_index("期間")
     good = []
     for nm in r.決まり.unique():
@@ -118,6 +123,12 @@ def main():
          f"- 今のままの会議が向きを出した日 {int((s != 0).sum())}日 (買い {int((s > 0).sum())}・売り {int((s < 0).sum())})",
          "- 当たり = 向きを出した日の1日後・5日後の10時の値段がその向きに動いた割合。平均 = 向きに沿った動きの平均 (pips、+なら会議の向きに動いた)",
          "- 決まりの候補は先に決めた7つだけ。どの期間でも5日後の平均が今のままより良く、1日後も悪くならないものだけ「精度が上がる」とした", ""]
+    L.append(f"- 今の重みで重みを持つ担当: {', '.join(k for k, v in meeting.weights().items() if v > 0)}")
+    L.append(f"- 総合点が ±0.25 を超えた日 {int((s_raw != 0).sum())}日 (買い {int((s_raw > 0).sum())}・売り {int((s_raw < 0).sum())})")
+    if not (s != 0).sum():
+        L.append("- 今の重みでは、重みを持つ担当がどちらも米国の金利から作った材料なので『根拠が1つ』になり、会議の向きは23年間ずっと中立になる。"
+                 "下の表は代わりに『総合点だけの向き』(根拠1つで中立にする前の向き。保有中の見張りが使う向き) で確かめたもの")
+    L.append("")
     L.append("| 決まり | 期間 | 向きの日数 | 張り付きの回数 | 平均の長さ (日) | 1日後の当たり | 1日後の平均 | 5日後の当たり | 5日後の平均 |")
     L.append("|---|---|---|---|---|---|---|---|---|")
     for _, q in r.iterrows():
@@ -128,7 +139,7 @@ def main():
     L.append(f"- 今のままの会議 (確かめ 2016〜): 5日後の当たり {bb['5日当たり']:.1%}・平均 {bb['5日平均']:+.1f}pips")
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     open(OUT, "w").write("\n".join(L) + "\n")
-    r.to_csv(OUT.replace(".md", ".csv"), index=False)
+    allr.to_csv(OUT.replace(".md", ".csv"), index=False)
     print("\n".join(L))
 
 
