@@ -14,6 +14,10 @@ from .advisor import live_scores
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 W_PATH = os.path.join(ROOT, "config", "org_weights.json")
 DEC = os.path.join(ROOT, "journal", "org_decisions.csv")
+# 2026-12-13 利用者の判断で自動の書き換えを止めた: live_scores の1時間ごとの記録は24時間先の値動きで採点するため隣どうしが重なり、
+# 300件でも独立な証拠は十数日分しかない。12/5・12/12 に上げた14件は変更後に外れた (reports/policy_review.md)。
+# いまは候補を週次の振り返りに載せるだけ。重みを変えるのは利用者が決めてから
+AUTO_APPLY = False
 
 
 def _sign_p(n, hit):
@@ -54,10 +58,10 @@ def run(apply=True) -> list[str]:
             new = 0.0 if w0 <= 0.3 else round(w0 / 2, 2)
             why = f"重みがあるのに記録で外れている ({r.n}回・平均{r.pips:+.1f}pips)"
         if new != w0:
-            msgs.append(f"「{r.name.split('|')[-1]}」重み {w0} → {new}: {why}")
+            msgs.append(f"「{r.name.split('|')[-1]}」重み {w0} → {new}{'' if AUTO_APPLY else ' の候補 (自動では変えない)'}: {why}")
             rows.append(dict(date=now, name=r.name, before=w0, after=new, reason=why))
             W[r.name] = new
-    if rows and apply:
+    if rows and apply and AUTO_APPLY:
         json.dump(allw, open(W_PATH, "w"), ensure_ascii=False, indent=1)
         pd.DataFrame(rows).to_csv(DEC, mode="a", header=not os.path.exists(DEC), index=False)
         from . import proposals
