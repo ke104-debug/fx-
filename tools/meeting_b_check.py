@@ -24,13 +24,14 @@ RULES = [("今のまま", None, None)] + [(f"逆に{x}pips動いたら中立", x
         [(f"{n}日たったら中立", None, n) for n in (3, 5, 10)]
 
 
-def verdicts(b: pd.DataFrame) -> pd.Series:
-    out = []
+def verdicts(b: pd.DataFrame):
+    out, ov = [], []
     for _, r in b.iterrows():
         ops = [{"name": k, "bias": float(v)} for k, v in r.items() if pd.notna(v)]
         res = meeting.decide(ops)
         out.append({"買い寄り": 1, "売り寄り": -1}.get(res["verdict"], 0))
-    return pd.Series(out, index=b.index, dtype=float)
+        ov.append(res["overall"])
+    return pd.Series(out, index=b.index, dtype=float), ov
 
 
 def apply_rule(s: np.ndarray, p: np.ndarray, x_pips, n_days) -> np.ndarray:
@@ -85,7 +86,11 @@ def main():
     raw = dt.fetch(start="2003-01-01", max_age_h=0)
     x = dt.at_jst10(raw, uj.index)
     b = an.features(x, uj, None)
-    s = verdicts(b).values
+    print("材料の列 (値のある日数):", {c: int(raw[c].notna().sum()) for c in raw.columns})
+    print("担当の意見 (値のある日数):", {c: int(b[c].notna().sum()) for c in b.columns})
+    s, ov = verdicts(b)
+    print("総合点の分布:", pd.Series(ov).describe().round(3).to_dict())
+    s = s.values
     p = uj.values
     f1 = np.r_[p[1:], [np.nan]]
     f5 = np.r_[p[5:], [np.nan] * 5]
