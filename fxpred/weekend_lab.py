@@ -821,6 +821,11 @@ def propose(k, fams, papers, tried, dry=False) -> list[dict]:
             known += "\n前回の研究所が次に試すと決めたこと:\n" + "\n".join(f"- {x}" for x in nxt if isinstance(x, str))
     except Exception:
         pass
+    try:     # 採用・不採用の記憶 (journal/lab_memory.csv。2026-12-13 利用者『有益でないのも記憶として残しておこう』)
+        from .lab_topics2 import memory_text
+        known += "\nこれまでの記憶 (不採用のものは同じ形で出さない):\n" + memory_text(30)
+    except Exception:
+        pass
     rv = last_review_ideas()
     if rv:
         known += "\n前回の『研究の点検』(上位モデル) の指摘:\n" + rv

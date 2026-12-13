@@ -655,7 +655,11 @@ ASK = """FX (ドル円) の週末の研究所。下は今週のお題の結果�
 出せる形 (この3つだけ。名前は下の一覧からそのまま写す):
 1. {{"形": "相場で絞る", "種類": テクニカル, "相場": {regimes} のどれか, "荒さ": "荒い"/"静か"/"どちらも", "絞り込み": {flt} のどれか, "決済": {exits} のどれか, "理由": "40字"}}
 2. {{"形": "重なり", "A": テクニカル, "B": テクニカル, "本数": 3〜24 (A の直前この本数以内に B が同じ向き), "絞り込み": 同上, "決済": 同上, "理由": "40字"}}
-3. {{"形": "考え", "名前": "30字", "計算の仕方": "150字 (上の2つで表せない新しい計算)", "理由": "40字"}}
+3. {{"形": "本番の組織", "組織": "A" か "B", "決済": {{"sl": 0.8〜2, "be": 0〜3 (0=建値に上げない), "trail": 0〜6}} (省略可), "出さない時間帯": "東京"/"ロンドン"/"NY"/"欧州の昼" (省略可), "出さない相場": {regimes} のどれか (省略可), "理由": "40字"}}
+   (本番で通知している組織A・B を変える案。本番と同じ15分足・24時間で今の決まりと比べ、全部の物差しで勝った時だけ採用の候補)
+4. {{"形": "考え", "名前": "30字", "計算の仕方": "150字 (上の3つで表せない新しい計算)", "理由": "40字"}}
+これまでの記憶 (採用・不採用とその理由。不採用のものは同じ形で出さない):
+{memory}
 テクニカルの一覧: {fams}
 
 今週の結果:
@@ -667,7 +671,8 @@ JSON だけ: {{"課題": [ ... ]}}"""
 def _ai_tasks(report: str, fams: list, tried: set, k=MAX_TASKS):
     from . import weekend_lab as wl
     from .org import gem, groq
-    prompt = ASK.format(k=k, tried="\n".join(f"- {x}" for x in sorted(tried)[-40:]) or "まだ無い", regimes=REGIMES, flt=wl.FLT,
+    from .lab_topics2 import memory_text
+    prompt = ASK.format(k=k, memory=memory_text(), tried="\n".join(f"- {x}" for x in sorted(tried)[-40:]) or "まだ無い", regimes=REGIMES, flt=wl.FLT,
                         exits=list(wl.EXITS), fams="、".join(fams), report=report[:9000])
     r = gem.call("次の課題", prompt, quiet=True) or groq.call("次の課題", prompt)
     if not isinstance(r, dict) or not isinstance(r.get("課題"), list):
@@ -683,6 +688,8 @@ def _task_key(t):
         return f"相場|{t.get('種類')}|{t.get('相場')}|{t.get('荒さ')}|{t.get('絞り込み')}|{t.get('決済')}"
     if t.get("形") == "重なり":
         return f"重なり|{t.get('A')}|{t.get('B')}|{t.get('本数')}|{t.get('絞り込み')}|{t.get('決済')}"
+    if t.get("形") == "本番の組織":
+        return f"本番|{t.get('組織')}|{json.dumps(t.get('決済') or {}, ensure_ascii=False, sort_keys=True)}|{t.get('出さない時間帯') or ''}|{t.get('出さない相場') or ''}"
     return f"考え|{str(t.get('名前'))[:40]}"
 
 
@@ -737,6 +744,17 @@ def topic10(cache, m1, miss, report: str) -> list[str]:
         tried.add(key)
         row = {"time_utc": now, "key": key, "kind": t.get("形"), "reason": str(t.get("理由", ""))[:80]}
         try:
+            if t.get("形") == "本番の組織":
+                from .lab_topics2 import live_check, remember
+                if t.get("組織") not in ("A", "B"):
+                    raise ValueError("組織は A か B")
+                lc = live_check(t, m1, miss, cache)
+                row.update({"build": lc["new"]["build"], "check": lc["new"]["check"], "R": lc["new"]["dayR"], "win_check": lc["new"]["win"],
+                            "candidate": lc["full"], "note": "本番の形"})
+                rows.append(row)
+                L.append(f"- {'◎' if lc['full'] else '・'} {key.replace('|', ' / ')}: {lc['line']} — {row['reason']}")
+                remember("お題10 本番の形", key, "採用の候補 (Claude が確かめて取り入れる)" if lc["full"] else "不採用", lc["line"])
+                continue
             flt, exn = t.get("絞り込み", "なし"), t.get("決済", EXIT_MAIN)
             if flt not in wl.FLT or exn not in wl.EXITS:
                 raise ValueError("絞り込み・決済が一覧に無い")
@@ -767,6 +785,9 @@ def topic10(cache, m1, miss, report: str) -> list[str]:
                 ok = bool(st.get("candidate"))
                 L.append(f"- {'★合格' if ok else '・'} {key.replace('|', ' / ')}: 作る {st['build']:+.3f} / 確かめ {st['check']:+.3f}R 勝率 {st['win_build']:.0%}/{st['win_check']:.0%}"
                          f" 適当 {st['random_R']:+.3f} 年{st['n_year']:.0f}回 — {row['reason']}")
+                from .lab_topics2 import remember
+                remember("お題10", key, "合格 (紙の上で記録)" if ok else "不採用",
+                         f"作る {st['build']:+.3f} / 確かめ {st['check']:+.3f}R 勝率 {st['win_check']:.0%} 適当 {st['random_R']:+.3f} t {st.get('t_check')} 年{st['n_year']:.0f}回")
                 if ok:
                     found.append({"found_utc": now, "key": key, "item": key, "exit": exn, "filter": flt, "check_R": st["check"],
                                   "win_check": st["win_check"], "random_R": st["random_R"], "er_hi": er_hi, "status": "記録だけ (通知しない・お題10)"})

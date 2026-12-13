@@ -5,6 +5,7 @@
 決まり: 23年は 作る (〜2015) / 確かめる (2016〜) に分け、勝率を両方出す。手数料込み。その時点までの値だけを使う。
 採用の目安: 両方の期間でプラス。決まり (通知) を変えるかは利用者に相談する
 """
+import json
 import os
 
 import numpy as np
@@ -456,4 +457,89 @@ CLAUDE_TASKS = [
     {"形": "重なり", "A": "転換ライン3日+0.5日", "B": "大台00・50を抜ける", "本数": 6, "絞り込み": "なし", "決済": "損1・2Rで建値・追4", "理由": "組織A に大台抜けの確認を足す"},
     {"形": "重なり", "A": "MACDの0越え", "B": "始まりの30分の勢い", "本数": 12, "絞り込み": "流れ3日+半日", "決済": "損1・2Rで建値・追4", "理由": "組織C に市場の始まりの勢いを足す"},
     {"形": "重なり", "A": "RSI押し目", "B": "転換ライン3日+0.5日", "本数": 24, "絞り込み": "流れ3日+半日", "決済": "損1・2Rで建値・追4", "理由": "組織A の後の押し目で入り直す"},
+    # 2026-12-13: 本番の組織A・B の決まりを少しずつ動かして、今より全部の物差しで良いものが無いか (本番の形で確かめる)
+    *[{"形": "本番の組織", "組織": o, "決済": e, "理由": "本番の決済の近く " + json.dumps(e)} for o in ("A", "B")
+      for e in ({"be": 1.5}, {"be": 3.0}, {"trail": 3.0}, {"trail": 5.0}, {"trail": 6.0}, {"sl": 1.2}, {"sl": 0.8}, {"be": 2.0, "trail": 5.0, "sl": 1.2})],
+    *[{"形": "本番の組織", "組織": o, "出さない時間帯": w, "理由": "本番で弱い時間帯を探す"} for o in ("A", "B") for w in ("東京", "ロンドン", "NY")],
 ]
+
+
+# ------------------------------------------------------------------ 本番の形で確かめる (2026-12-13 利用者『完全に有益であると判断できた物は取り入れよう』)
+# 研究所の5分足の代わりの形では良く見えても、本番 (15分足・24時間・重ね入り) では逆になることがあった (journal/lab_memory.csv)。
+# 本番の組織A・B を変える案は、必ずこの形で今の決まりと比べる。『完全に有益』= 作る・確かめる・2022年以降・1日のR・手数料2倍・1本遅れの
+# すべてで今より良く、23年のうち半分以上の年で良く、最大下落が深くならない。完全に有益なものだけ採用の候補にし、それ以外は記憶 (lab_memory.csv) に残す
+MEMORY = J("journal", "lab_memory.csv")
+LIVE_ORGS = {"A": (3.0, 0.5), "B": (5.0, 1.0)}
+LIVE_NOW = dict(sl=1.0, be=2.0, trail=4.0, hold=96)
+
+
+def _live_bars(m1):
+    d = m1.resample("15min", label="left", closed="left").agg({"Open": "first", "High": "max", "Low": "min", "Close": "last"}).dropna()
+    c, hi, lo = d.Close, d.High, d.Low
+    tr = pd.concat([hi - lo, (hi - c.shift()).abs(), (lo - c.shift()).abs()], axis=1).max(axis=1)
+    d["atr"] = tr.rolling(14).mean(); d = d[d.atr > 0]
+    d["jst_h"] = (d.index + pd.Timedelta(hours=9)).hour
+    return d
+
+
+def live_check(task: dict, m1, miss, cache: dict) -> dict:
+    """task = {"形": "本番の組織", "組織": "A"/"B", "決済": {sl, be, trail} (省略は今のまま), "出さない時間帯": "東京"/"ロンドン"/"NY"/"欧州の昼" (省略可), "出さない相場": "上昇トレンド"/"下降トレンド"/"レンジ" (省略可)}"""
+    from . import flowtiming as ft, zoo
+    if "live15" not in cache:
+        cache["live15"] = _live_bars(m1)
+    d = cache["live15"]
+    big, mid = LIVE_ORGS[task["組織"]]
+    sig = ft.trendline_signal(d, big=big, mid=mid)
+    jh = d.jst_h.values
+    base_s = np.where((jh >= 10) | (jh < 1), sig, 0)
+    s = base_s.copy()
+    sess = task.get("出さない時間帯")
+    if sess:
+        if sess == "欧州の昼":
+            x = (d.index + pd.Timedelta(minutes=15)).tz_convert("Europe/London"); h = x.hour + x.minute / 60
+            m = np.asarray((h > 10) & (h <= 13))
+        else:
+            m = {"東京": (jh >= 9) & (jh < 15), "ロンドン": (jh >= 15) & (jh < 21), "NY": (jh >= 21) | (jh < 2)}[sess]
+        s = np.where(m, 0, s)
+    reg = task.get("出さない相場")
+    if reg:
+        if "rg15" not in cache:
+            cache["rg15"] = regimes(d)
+        s = np.where(cache["rg15"].regime.values == reg, 0, s)
+    ex = dict(LIVE_NOW, **{k: float(v) for k, v in (task.get("決済") or {}).items() if k in ("sl", "be", "trail")})
+    ex["hold"] = 96
+
+    def run(sg, e, **kw):
+        t = zoo.trades(d, sg, e, stack=True, miss=miss, **kw)
+        y = t.entry.dt.year
+        eq = t.R.cumsum()
+        return {"n": len(t), "build": t.R[y <= 2015].mean(), "check": t.R[y >= 2016].mean(), "r22": t.R[y >= 2022].mean(),
+                "dayR": t.R.sum() / (y.nunique() * 250), "mdd": float((eq - eq.cummax()).min()), "win": (t.R > 0.05).mean(), "yr": t.groupby(y).R.sum()}
+    now_, new = run(base_s, LIVE_NOW), run(s, ex)
+    c2n, c2 = run(base_s, LIVE_NOW, flat_cost=0.006)["dayR"], run(s, ex, flat_cost=0.006)["dayR"]
+    dln, dl = run(np.r_[0, base_s[:-1]], LIVE_NOW)["dayR"], run(np.r_[0, s[:-1]], ex)["dayR"]
+    yb = (new["yr"].reindex(now_["yr"].index).fillna(0) - now_["yr"])
+    # 止める案は平均Rではなく『1日のR (合計)』で比べる (止めた分のチャンスを数に入れる)
+    ok = {"作る": new["build"] * new["n"] >= now_["build"] * now_["n"] if (sess or reg) else new["build"] > now_["build"],
+          "確かめ": new["check"] * new["n"] >= now_["check"] * now_["n"] if (sess or reg) else new["check"] > now_["check"],
+          "2022-": new["r22"] > now_["r22"] if not (sess or reg) else True,
+          "1日のR": new["dayR"] > now_["dayR"], "手数料2倍": c2 > c2n, "1本遅れ": dl > dln,
+          "年": (yb > 0).sum() * 2 > len(yb), "最大下落": new["mdd"] >= now_["mdd"]}
+    full = all(ok.values())
+    return {"now": now_, "new": new, "ok": ok, "full": full,
+            "line": (f"本番の組織{task['組織']}: 1日のR {now_['dayR']:+.3f}→{new['dayR']:+.3f}・作る {now_['build']:+.3f}→{new['build']:+.3f}・確かめ "
+                     f"{now_['check']:+.3f}→{new['check']:+.3f}・勝率 {now_['win']:.0%}→{new['win']:.0%}・最大下落 {now_['mdd']:.0f}→{new['mdd']:.0f}R・"
+                     f"良い年 {(yb > 0).sum()}/{len(yb)} → " + ("◎ 完全に有益 (採用の候補)" if full else "× " + "・".join(k for k, v in ok.items() if not v) + " で今に負ける"))}
+
+
+def remember(source: str, item: str, verdict: str, why: str):
+    from . import jlog
+    row = [{"date": f"{_now() + pd.Timedelta(hours=9):%Y-%m-%d}", "source": source, "item": item[:120], "verdict": verdict, "why": why[:400]}]
+    jlog.append(MEMORY, row) if os.path.exists(MEMORY) else pd.DataFrame(row).to_csv(MEMORY, index=False)
+
+
+def memory_text(n=40) -> str:
+    if not os.path.exists(MEMORY):
+        return "まだ無い"
+    m = pd.read_csv(MEMORY).tail(n)
+    return "\n".join(f"- [{r.verdict}] {r.item}: {str(r.why)[:140]}" for r in m.itertuples())
