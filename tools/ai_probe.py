@@ -16,7 +16,7 @@ Q = ('ドル円が30分で+8pips上がり、直近60分の高値を更新した�
 def _req(url, body=None):
     r = urllib.request.Request(url, data=json.dumps(body).encode() if body else None,
                                headers={"Content-Type": "application/json", "x-goog-api-key": os.environ["GEMINI_API_KEY"]})
-    return json.load(urllib.request.urlopen(r, timeout=60))
+    return json.load(urllib.request.urlopen(r, timeout=90))
 
 
 def main():
@@ -28,7 +28,7 @@ def main():
     for m in ms:
         if "generateContent" in m.get("supportedGenerationMethods", []):
             print(f"  {m['name']}  入力上限 {m.get('inputTokenLimit')}  出力上限 {m.get('outputTokenLimit')}")
-    gem = [n for n in names if "gemma" in n]
+    gem = [n for n in names if "gemma" in n or "gemini-4-" in n]
     print(f"\nGemma の候補 {len(gem)}個: {gem}")
     for m in gem:
         for js in (True, False):
@@ -36,8 +36,10 @@ def main():
             t = time.time()
             try:
                 out = _req(f"{API}/{m}:generateContent", body)
-                txt = out["candidates"][0]["content"]["parts"][0]["text"]
-                print(f"[ok] {m} JSONモード={js} {time.time() - t:.1f}秒 tokens={out.get('usageMetadata', {}).get('totalTokenCount')} 答え: {txt.strip()[:160]!r}")
+                parts = out["candidates"][0]["content"]["parts"]
+                ans = [p.get("text", "") for p in parts if not p.get("thought")]
+                print(f"[ok] {m} JSONモード={js} {time.time() - t:.1f}秒 部品{len(parts)}個 (考え{sum(1 for p in parts if p.get('thought'))}) "
+                      f"使用量={out.get('usageMetadata')} 答え: {(ans[-1] if ans else '').strip()[-200:]!r}")
                 break
             except urllib.error.HTTPError as e:
                 msg = e.read().decode(errors="replace")
