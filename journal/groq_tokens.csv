@@ -521,3 +521,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-13 23:41,調査,allam-2-7b,570,100,670
 2026-12-13 23:41,調査,allam-2-7b,566,89,655
 2026-12-13 23:42,調査,allam-2-7b,650,87,737
+2026-12-13 23:45,見出しの分類,allam-2-7b,859,548,1407
