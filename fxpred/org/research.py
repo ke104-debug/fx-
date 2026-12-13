@@ -77,7 +77,7 @@ def run(now=None) -> list[dict]:
     rows, heads_by = [], {}
     fails = 0
     for t in todo:
-        if not groq.allowed("調査") or fails >= 2:
+        if (not groq.allowed("調査") and not groq.spent()) or fails >= 2:   # 使い切った時は Gemma の予備へ進む (2026-12-13)
             # 2026-12-04: 2秒おきに続けて呼ぶと、1分あたりの量の上限 (429) で全部のモデルが休みに入り、残りが全部『モデルなし』で失敗していた
             # (12/02〜 失敗が成功より多い)。続けて2回だめなら、この回はやめる (次の30分の回に回す)
             break
@@ -88,9 +88,13 @@ def run(now=None) -> list[dict]:
             continue
         lines = "\n".join(f"- {(x['time'] + pd.Timedelta(hours=9)):%m/%d %H:%M} {x['title']}" for x in heads)
         heads_by[t["q"]] = lines[:1500]
-        r = groq.call("調査", f"FX (ドル円) の調査班。「{t['q']}」について直近24時間のニュースの見出し:\n{lines}\n"
+        q_txt = (f"FX (ドル円) の調査班。「{t['q']}」について直近24時間のニュースの見出し:\n{lines}\n"
                       "見出しに書かれていることだけを使い、推測はしない。英語の見出しでも答えは日本語で。JSON だけ: "
                       '{"要点": "60字以内", "ドル円への影響": -1〜1 (ドル円が上がる材料=+。下がる材料 (介入・介入警戒・日銀の利上げ観測・米金利の低下・リスク回避) =-。どちらとも言えなければ 0), "確かさ": 0〜1, "新しさ": "最も新しい見出しの時刻 MM/DD HH:MM"}')
+        r = groq.call("調査", q_txt)
+        if not isinstance(r, dict) and groq.spent():   # 2026-12-13 利用者『予備に足す』: Groq の枠を使い切った時だけ Gemma に同じ文を読ませる
+            from . import gemma
+            r = gemma.backup("調査", q_txt)
         if not isinstance(r, dict):
             fails += 1
             continue

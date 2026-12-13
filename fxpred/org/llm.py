@@ -160,6 +160,14 @@ def ask(price: float, now=None) -> dict | None:
                 gem.record("ニュース", "groq (予備)", "ok")
         except Exception as e:
             errs.append(f"Groq: {str(e)[:40]}")
+    if res is None:   # 2026-12-13 利用者『予備に足す』: Gemini も Groq も読めなかった時だけ、同じ文を Gemma に読ませる (fxpred/org/gemma.py)
+        try:
+            from . import gemma
+            r3 = gemma.backup("ニュースの読み取り", prompt)
+            if isinstance(r3, dict) and r3.get("roles"):
+                res, model = r3, "gemma (予備)"
+        except Exception as e:
+            errs.append(f"Gemma: {str(e)[:40]}")
     gem.note("ニュース", ok=res is not None, model=model, tokens=tokens,
              quota=res is None and not gem.usable(cands))
     if res is None:

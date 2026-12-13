@@ -216,6 +216,19 @@ def allowed(job: str) -> bool:
     return True
 
 
+def spent() -> bool:
+    """Groq の今日の枠を使い切ったか (自由に使える8割に届いた、または上限の分かっているモデルが全部断られて休んでいる)。
+    2026-12-13 利用者『予備に足す』: Gemma の予備 (gemma.backup) を使ってよいかの判断。ならし (量の多い仕事の時間ごとの割り当て) で止まっているだけの時は使わない"""
+    if not os.getenv("GROQ_API_KEY"):
+        return True
+    b = _load()
+    free, _ = _caps(b)
+    if b["count"] >= free:
+        return True
+    lim = set(_limits(b))
+    return bool(lim) and lim <= _resting(b)
+
+
 def status() -> str:
     b = _load()
     lim = b.get("limits", {}).get(b.get("model") or "", {})

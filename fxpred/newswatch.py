@@ -62,13 +62,20 @@ def classify_queue(st: dict, batch: int = 12, max_calls: int = 2) -> int:
     from .org import groq
     n = 0
     q_ = st.get("hl_queue", [])
-    while q_ and n < max_calls and groq.allowed("見出しの分類"):
+    while q_ and n < max_calls:
         part = q_[:batch]
-        r = groq.call("見出しの分類", "ドル円に関係する見出しを1つずつ分類する。見出しに書かれていることだけを使う。JSON だけ: "
+        ok_groq = groq.allowed("見出しの分類")
+        if not ok_groq and not groq.spent():
+            break                   # ならしで止まっているだけ → 順番待ちに残して次の回に回す (これまでどおり)
+        txt = ("ドル円に関係する見出しを1つずつ分類する。見出しに書かれていることだけを使う。JSON だけ: "
                       '{"items": [{"no": 番号, "種類": "速報|解説|予定|過去|コラム", "時期": "今日|昨日|数日前|それ以前|不明", '
                       '"主体": "日銀|FRB|財務省|日本政府|米政府|市場|企業|海外|その他", "話題": "20字以内", "重要度": 0〜3, '
                       '"影響": -2〜2 (ドル円が上がる=+), "通貨": "円|ドル|両方|他"}]}\n\n'
                       + "\n".join(f"{i + 1}. {x['title']}" for i, x in enumerate(part)))
+        r = groq.call("見出しの分類", txt) if ok_groq else None
+        if not isinstance(r, dict) and groq.spent():   # 2026-12-13 利用者『予備に足す』: Groq の枠を使い切った時だけ Gemma に分類させる
+            from .org import gemma
+            r = gemma.backup("見出しの分類", txt)
         if not isinstance(r, dict):
             break
         rows = []
