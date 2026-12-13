@@ -2449,3 +2449,18 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-12 04:14,Fed Policy Signals Trigger Dollar Surge and Market Sell-Off,Fed Powell OR FOMC OR Treasury yields surge,速報,不明,FRB,Fed信号でドル急騰,2,2,両方
 2026-12-12 04:25,FRBの利上げ局面に潜む「AIの死角」、労働分配率が過去最低——生産性革命が金融政策を揺さぶる,FRB OR パウエル OR FOMC OR 米利下げ,解説,不明,FRB,AI死角と労働分配率,2,0,両方
 2026-12-12 04:54,ユーロ週間見通し：弱含みか、ECB利上げも日銀がタカ派なら円買い(フィスコ),日銀 総裁 OR 植田 OR 利上げ OR 審議委員,予定,不明,ECB・日銀,ユーロ弱含み円買い,1,-1,両方
+2026-12-12 05:55,米連邦準備制度理事会（FRB）はインフレ圧力の高まりを警告し、さらなる利上げを示唆した。,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,米政府,FRBが利上げ示唆,3,1,両方
+2026-12-12 06:05,米FRB高官がタカ派姿勢示す、中国ADRと半導体株がそろって上昇,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,米政府,FRB高官タカ派,2,1,両方
+2026-12-12 07:07,国内銀の金利1％以上貸出が83％に急拡大、都銀平均金利1.69％へ 日銀利上げで不動産融資環境が転換 - liv,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,今日,日銀,日銀利上げで融資環境転換,2,-1,両方
+2026-12-12 09:29,"EU's Von der Leyen: deeply moved by the devastating blast in Baric this morning, Europe expresses full solidarity with Serbia",速い入手先,速報,今日,その他,EU首相、バリック爆発に哀悼,1,0,他
+2026-12-12 09:35,世界市場はFRB後にECB、BOE、日銀の決定に注目,FRB OR パウエル OR FOMC OR 米利下げ,解説,今日,市場,世界市場、FRB後にECB・BOE・日銀注目,2,0,両方
+2026-12-12 10:00,FRBの利上げが揺さぶるAI関連株 資金調達コスト増が投資の重石に,FRB OR パウエル OR FOMC OR 米利下げ,解説,今日,FRB,FRB利上げ、AI株資金調達増,2,0,他
+2026-12-12 09:16,メキシコ ペソ / 日本 円【MXNJPY=X】：為替レート・相場,ドル円 急,速報,今日,市場,メキシコペソ/日本円相場,1,0,円
+2026-12-12 10:22,2027年の金（ゴールド）価格見通し FRBの利上げ打ち止め後、上昇基調に転じるか 野村證券・髙島雄貴,FRB OR パウエル OR FOMC OR 米利下げ,予定,不明,企業,2027年金価格見通し、FRB利上げ打ち止め,1,0,他
+2026-12-12 10:00,FRBの利上げが揺さぶるAI関連株 資金調達コスト増が投資の重石に（TBS CROSS DIG with Bloomberg）,FRB OR パウエル OR FOMC OR 米利下げ,解説,今日,FRB,FRB利上げ、AI株資金調達増,2,0,他
+2026-12-12 10:16,Will the USD maintain its upward momentum next week?,Bank of Japan OR Ueda OR yen intervention,予定,不明,市場,USD次週上昇継続か,2,1,ドル
+2026-12-12 10:22,2027年の金（ゴールド）価格見通し FRBの利上げ打ち止め後、上昇基調に転じるか 野村證券・髙島雄貴,FRB OR パウエル OR FOMC OR 米利下げ,予定,不明,企業,2027年金価格見通し、FRB利上げ打ち止め,1,0,他
+2026-12-12 10:19,米FRB 政策金利 2会合ぶり0.25％利上げ,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,米FRB政策金利0.25％利上げ,3,1,ドル
+2026-12-12 11:30,"The Fed is raising rates as America loses jobs, trapping Bitcoin in a different kind of bear market",Fed Powell OR FOMC OR Treasury yields surge,速報,今日,FRB,Fed利上げ、米国失業率上昇,2,1,ドル
+2026-12-12 12:25,FRBのウォラー理事、DeFi開発者に「トラストレスという売り文句はとうに過去のもの」と語る,FRB OR パウエル OR FOMC OR 米利下げ,解説,今日,FRB,ウォラー理事、DeFiは過去の売り文句,1,0,他
+2026-12-12 12:25,"Gold prices next week: Wall Street divided, individual investors still forecast a rise.",Fed Powell OR FOMC OR Treasury yields surge,予定,不明,市場,金価格次週、ウォール街分裂,1,0,他
