@@ -1,0 +1,36 @@
+name: 新しい無料AIを過去の場面で確かめる (手動)
+# 2026-12-13 利用者『ほかにもAI詰めないか。というか進めて呉れね』。今の Gemini のキーで使える Gemma 4 などの30分の見立てを、
+# 2024〜2026年の1分足の場面で研究所と同じ基準で確かめる (fxpred/org/ai_replay.py)。記録だけ。通知・売買・本番の設定には使わない。
+# 費用: 公開リポジトリの Actions と Gemini の無料枠 (支払い方法なし) だけ。本番の Gemini (flash 系) の枠は使わない
+on:
+  workflow_dispatch:
+    inputs:
+      n: {description: "期間ごとの場面の数", default: "150"}
+      models: {description: "モデル (カンマ区切り)", default: "gemma-4-26b-a4b-it,gemma-4-31b-it"}
+permissions:
+  contents: write
+concurrency:
+  group: ai-replay
+  cancel-in-progress: false
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: 2024〜2026年の1分足 (data-m1 ブランチ)
+        run: |
+          git fetch -q --depth 1 origin data-m1
+          mkdir -p data/m1 && for y in 2024 2025 2026; do git show FETCH_HEAD:m1/USDJPY_$y.npz > data/m1/USDJPY_$y.npz; done
+      - name: 過去の場面で見立てを聞いて確かめる
+        run: python -m fxpred.org.ai_replay --n "${{ inputs.n }}" --models "${{ inputs.models }}"
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - name: 記録を保存
+        if: always()
+        run: |
+          git config user.name "ai-fx-bot"; git config user.email "ai-fx-bot@users.noreply.github.com"
+          bash tools/save.sh "新しい無料AIを過去の場面で確かめる $(date -u +%Y-%m-%dT%H:%MZ)" journal/ai_replay.csv reports/ai_replay.md

@@ -29,21 +29,24 @@ def _levels() -> dict:
         return {}
 
 
-def prompt_for(bars, levels: dict) -> str:
-    """前の見立て (quick_ai.read) と同じ材料から、会議の向きと結論を外したもの"""
+def prompt_for(bars, levels: dict, live=True) -> str:
+    """前の見立て (quick_ai.read) と同じ材料から、会議の向きと結論を外したもの。
+    live=False は過去の場面の再現用 (fxpred/org/ai_replay.py): 今の調査班・指標の予定は混ぜない (未来の情報が入らないように)"""
     c = bars[-1][4]
     ch = {k: (c - bars[-1 - k][4]) * 100 for k in (5, 15, 30, 60) if len(bars) > k}
     hi60, lo60 = max(b[2] for b in bars[-60:]), min(b[3] for b in bars[-60:])
-    try:
-        from . import research
-        rr = research.recent(hours=3, n=3)
-    except Exception:
-        rr = []
-    try:
-        from .. import calendar as cal
-        ev = " / ".join(cal.fmt(e, False) for e in cal.upcoming(pd.Timestamp.now(tz="UTC"), 2, impacts=("High", "Medium")))
-    except Exception:
-        ev = ""
+    rr, ev = [], ""
+    if live:
+        try:
+            from . import research
+            rr = research.recent(hours=3, n=3)
+        except Exception:
+            rr = []
+        try:
+            from .. import calendar as cal
+            ev = " / ".join(cal.fmt(e, False) for e in cal.upcoming(pd.Timestamp.now(tz="UTC"), 2, impacts=("High", "Medium")))
+        except Exception:
+            ev = ""
     return ("FX (ドル円) の5分監視の補佐。以下だけを根拠に、今の状況を短く判断する。推測で材料を足さない。JSON だけ: "
             '{"状況": "30字以内", "向き30分": -1〜1 (30分後に上がりそう=+), "注意": "30字以内 (無ければ空)", '
             '"チャンス": "なし" か "買い候補" か "売り候補", "確かさ": 0〜1}\n\n'
