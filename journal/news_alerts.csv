@@ -488,3 +488,5 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-13 13:39,2026-12-13 13:30,Bank of Japan Plans Rate Hike to 31-Year High as Yen Weakness Raises Market Concerns,3,-2,BOJが31年ぶりの利上げを発表、円高期待でドル円下落,161.37,Groq,速報,今日,BOJ利上げ計画,True,○観測報道・日銀・引き締め・利上げの方向 (「Plans Rate Hike」から利上げ方向) / ○観測報道・日銀・引き締め・利上げの方向 (Plans Ra,Hokanews
 2026-12-13 16:39,2026-12-13 16:18,Japan's finance minister says an undervalued yen is unwelcome and action stands ready,2,-2,財務相が円安は歓迎せず、介入用意と表明,161.37,Groq,速報,今日,財務相発言,False,,Tokyo Brief
 2026-12-13 22:15,2026-12-13 22:00,FRB高官ら追加利上げの可能性示唆、ウォラー理事「トランプからのメール削除」,3,2,FRB高官が追加利上げを示唆、ウォラー理事がトランプメール削除発言,161.32,Groq,速報,今日,FRB追加利上げ示唆,True,○観測報道・FRB・引き締め・利上げの方向 (「追加利上げの可能性示唆」で観測報道、主役FRB) / ○出来事の速報・FRB・引き締め・利上げの方向 (FRB高,みんかぶ FX/為替
+2026-12-14 00:05,2026-12-13 23:57,大企業・製造業の景況感7期連続で改善 日銀短観、AI需要なお旺盛,1,-1,大企業・製造業の景況感が7期連続で改善、AI需要が旺盛,161.453,Groq,速報,今日,日銀短観景況感改善,False,,朝日新聞
+2026-12-14 00:05,2026-12-14 00:00,27 in Q4: Japan’s Tankan Large Manufacturing Index climbs above 26 forecast,1,-1,Tankan大型製造業指数が27に上昇、予想26超え,161.453,Groq,速報,今日,Tankan製造業指数上昇,False,,www.tmgm.com
