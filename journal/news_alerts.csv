@@ -504,3 +504,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-14 04:55,2026-12-14 04:53,連邦準備制度理事会（FRB）当局者2人がインフレを警告し、2027年にさらなる利上げが行われる可能性を示唆した。,3,1,FRB当局者2人が2027年追加利上げの可能性を示唆,161.405,Groq,速報,今日,FRB追加利上げ示唆,False,,Vietnam.vn
 2026-12-14 06:20,2026-12-14 06:18,BoJ Interest Rate Probabilities,1,0,日銀金利見通しの確率が公表,161.573,Groq,速報,今日,日銀金利確率,False,,FinancialJuice
 2026-12-14 06:20,2026-12-14 06:17,Fed Interest Rate Probabilities,1,0,FRB金利見通しの確率が公表,161.573,Groq,速報,今日,FRB金利確率,False,,FinancialJuice
+2026-12-14 06:35,2026-12-14 06:30,日銀12月短観、利上げ継続後押し 景況感・収益堅調で賃上げ途切れず,2,-1,景況感・収益堅調で賃上げが続き、利上げ継続が後押しされた,161.572,Groq,速報,今日,日銀12月短観,False,,日本経済新聞
