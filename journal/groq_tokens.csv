@@ -853,3 +853,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-14 08:50,ニュースの読み取り,qwen/qwen3.8-27b,3068,564,3632
 2026-12-14 08:55,見出しの分類,allam-2-7b,514,243,757
 2026-12-14 08:55,ニュース速報,openai/gpt-oss-120b,900,583,1483
+2026-12-14 09:00,AIの研究室,allam-2-7b,1059,107,1166
