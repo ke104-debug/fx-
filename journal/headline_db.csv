@@ -2578,3 +2578,17 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-14 01:04,米景気後退リスクが上昇、懸念すべきタイミングとは,FRB OR パウエル OR FOMC OR 米利下げ,解説,不明,米政府,米景気後退リスク上昇,1,-1,他
 2026-12-14 00:56,三菱ＵＦＪ銀 ドル円 公表仲値 １６１．３９,ドル円 急,速報,不明,企業,ドル円仲値161.39,1,0,両方
 2026-12-14 01:05,The Fed and markets are on a collision course as AI boom splutters,Fed Powell OR FOMC OR Treasury yields surge,解説,不明,FRB,FRBと市場の衝突,0,0,他
+2026-12-14 01:05,ドル円161円台前半に反落、日銀短観の上振れで追加利上げ観測強まる,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,不明,日銀,日銀短観上振れでドル円下落,2,-1,両方
+2026-12-14 01:05,Dollar-yen retreats to lower 161 range as BOJ Tankan upside strengthens additional rate hike expectations,Bank of Japan OR Ueda OR yen intervention,速報,不明,日銀,日銀Tankan上振れでドル円下落,2,-1,両方
+2026-12-14 01:03,東京為替：ドル・円は161円42銭付近、円相場は弱含み後にやや持ち直す,ドル円 急,速報,不明,市場,ドル円161円42銭付近で持ち直し,1,0,両方
+2026-12-14 01:19,Japanese Yen holds steady following BoJ’s quarterly Tankan business survey,Bank of Japan OR Ueda OR yen intervention,解説,不明,日銀,日銀Tankan後の円安止まる,1,0,円
+2026-12-14 01:14,Japanese Yen flatlines after BoJ’s quarterly Tankan business survey,Bank of Japan OR Ueda OR yen intervention,解説,不明,日銀,日銀Tankan後の円相場横ばい,1,0,円
+2026-12-14 01:12,日銀会合＆アメリカのAI関連決算に注目 今週は国内外で重要な経済指標の発表が相次ぐ,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,予定,不明,日銀,今週日銀会合と米AI決算注目,1,0,他
+2026-12-14 00:55,FRBのタカ派姿勢が続くなか、オラクルとマイクロンの決算・PPIが米株の攻防点に,FRB OR パウエル OR FOMC OR 米利下げ,解説,不明,FRB,FRBタカ派継続でドル上昇期待,2,1,ドル
+2026-12-14 01:19,Dollar firms as traders await slew of key central bank decisions,Bank of Japan OR Ueda OR yen intervention,速報,不明,市場,ドル堅調で主要中銀決定待ち,2,1,ドル
+2026-12-14 01:14,Nikkei jumps 2% on Tankan and chip rebound as oil shrugs off rival Hormuz mine claims,Bank of Japan OR Ueda OR yen intervention,コラム,不明,市場,日経2%上昇とチップ回復,1,0,他
+2026-12-14 01:27,企業の設備投資意欲、利上げ加速でも崩れず 日銀短観で上方修正,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,解説,不明,企業,設備投資上方修正で円安,1,0,円
+2026-12-14 01:12,日銀会合＆アメリカのAI関連決算に注目　今週は国内外で重要な経済指標の発表が相次ぐ,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,予定,不明,日銀,今週日銀会合と米AI決算注目,1,0,他
+2026-12-14 01:33,Dollar Holds Firm as Markets Await Key Central Bank Rate Decisions,Bank of Japan OR Ueda OR yen intervention,速報,不明,市場,ドル堅調で市場注目中銀決定,2,1,ドル
+2026-12-14 01:32,東京為替：ドル・円は161円47銭付近に上昇、日銀会合控え為替介入にも警戒(フィスコ),為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,市場,ドル円161円47銭上昇,2,1,両方
+2026-12-14 01:49,32年間で3回目、FRBの利上げと物価下落が同じ週に発生し、市場はいったい何を懸念しているのか？,FRB OR パウエル OR FOMC OR 米利下げ,解説,過去,FRB,FRB利上げと物価下落同週,2,0,ドル
