@@ -495,3 +495,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-14 00:35,2026-12-14 00:19,"Japan business mood improves, BOJ tankan shows",2,-1,日本の企業景況感が改善、Tankan調査が上方修正,161.385,Groq,速報,今日,BOJ Tankan,False,,marketscreener.com
 2026-12-14 01:15,2026-12-14 01:05,ドル円161円台前半に反落、日銀短観の上振れで追加利上げ観測強まる,1,-1,日銀短観上振れで追加利上げ観測が強まる,161.424,Groq,速報,今日,BOJ短観上振れ,False,,BigGo ファイナンス
 2026-12-14 01:25,2026-12-14 01:14,Nikkei jumps 2% on Tankan and chip rebound as oil shrugs off rival Hormuz mine claims,2,-1,タンカン指標と半導体株の反発で日経平均が2%急騰,161.459,Groq,速報,今日,日経平均急騰・タンカン指標,False,,investingLive
+2026-12-14 01:30,2026-12-14 01:27,企業の設備投資意欲、利上げ加速でも崩れず 日銀短観で上方修正,1,-1,日銀短観が上方修正、企業投資意欲が利上げ下でも堅調,161.461,Groq,速報,今日,日銀短観上方修正,False,,日本経済新聞
