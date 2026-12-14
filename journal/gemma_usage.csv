@@ -18,3 +18,5 @@ time_utc,job,model,outcome,code,tokens,secs
 2026-12-14 12:06:14,見出しの分類 (予備),gemma-4-31b-it,fail,503,0,27.8
 2026-12-14 12:11:46,見出しの分類 (予備),gemma-4-26b-a4b-it,fail,TimeoutError,0,60.1
 2026-12-14 12:12:46,見出しの分類 (予備),gemma-4-31b-it,fail,TimeoutError,0,60.1
+2026-12-14 12:16:45,見出しの分類 (予備),gemma-4-26b-a4b-it,fail,TimeoutError,0,60.1
+2026-12-14 12:17:25,見出しの分類 (予備),gemma-4-31b-it,fail,503,0,40.1
