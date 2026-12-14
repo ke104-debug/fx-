@@ -190,7 +190,18 @@ Claude のセッション内の進み具合の通知は `discord-notify` コマ�
 - 過去の FOMC の日付は 2024-26 年分しかない (それ以前は雇用統計のみ)
 - Forex Factory のフィードに発表結果 (実績) がない
 - 未着手のデータ: 日本の金利 (国債利回り)、CFTC の建玉、財務省の介入記録、株価指数先物の1分足、OANDA の注文情報 (アカウント必要)
-- (一部解決 2026-12) 利用者の取引は Claude Code で約定価格だけを登録する (mytrade)。登録漏れは見張りでは分からない
+- (一部解決 2026-12) 利用者の取引は GitHub アプリの Actions『自分の取引を登録』(my-trade.yml → mytrade) で約定価格だけを登録する。Claude に頼まなくてよい (2026-12-14 から、チャンス通知と利用者の取引の通知に手順を1〜3行で載せている)。登録漏れは見張りでは分からない
+- Claude がこのセッションから登録・決済する時は `gh api -X POST repos/ke104-debug/fx-/actions/workflows/my-trade.yml/dispatches -f ref=main -f 'inputs[action]=登録' -f 'inputs[side]=買い' -f 'inputs[price]=…' -f 'inputs[stop]='` (gh workflow run は GraphQL が使えず失敗する)
+
+### 引き継ぎ (2026-12-14、長くなった会話を閉じる時点)
+- 研究所 (週末研究部): お題1〜16 は `fxpred/lab_topics.py`・`lab_topics2.py`。結果は `reports/lab_topics.md`・`journal/lab_topics.csv`、AI の課題は `journal/lab_ai_tasks.csv`。採用/不採用/保留の記憶は `journal/lab_memory.csv` (研究の前に読む)
+- 本番の決まりは 2026-12-13 の比較で『完全に有益』が無く、変えていない。**保留: 組織B の建値移動を 2R→3R** (1本遅れだけ不合格)。次の週末の結果で再確認する
+- 紙の上 (通知しない記録) で追っている候補: お題16『組織A 上昇トレンドだけ』、お題7 の新しいテクニカル1つ (`journal/new_ta_paper.csv`)。50回たまったら成績を見て、手数料込みでプラスなら利用者に通知の開始を相談
+- 利用者に提案して返事待ち: 1分ごとの保有の見張り / 組織改革の設計 / ニュースの重要度の見直しと遅延対策 (`config/news_importance_suggest.json` はまだ本番に入れていない) / 速報専用の見張り
+- 利益のカレンダー: `python -m fxpred.pnlcal --html <出力>` で作り、Artifact https://claude.ai/artifact/7PLdjwYZCr7mtFrK6Tca47 を更新する (頼まれた時だけ)
+- 予定の作業: 12/21 の議論の報告 (scheduled task trig_014dbJhpaUEuEDVURuDiC1eZ)
+- 利用者の対応待ち: GitHub Secrets の MISTRAL_AI を消す (Mistral は有料のため不採用)
+- 直近の取引: 利用者 12/14 買い 161.461 → 161.595 で決済 (+13.4pips)。組織C (MC) の同じ合図は 161.403 で損切り (−5.8pips)。損切りが深い方が良かった1例 (1回だけなので判断材料にはしない)
 - 自動売買の段階③の予定の決まり (4.6: 1回0.5%・日-2R・週-4R・月-8R) は、その後の方針 (張りは riskauto が決める・7日/30日は警告だけ) と食い違う。自動売買に進む時に、どちらにするか利用者と決める
 - 新しいルールを影で並行運用してから切り替える仕組み、成績のぶれ幅 (信頼区間) の表示
 

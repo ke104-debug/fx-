@@ -175,5 +175,7 @@ def signal(side: int, entry: float, stop: float, target: float | None, conf: int
         lines.append(f"📊 {(src['label'].split(' (')[0] + 'の') if src.get('label') else ''}23年 {src['n']}回: 勝ち {src['win']:.0%}・建値付近 {src['nolose'] - src['win']:.0%}・損切り {src['lose']:.0%} (負けない {src['nolose']:.0%})")
     elif conf_note:
         lines.append("📊 " + conf_note.strip("（）"))
+    if not no_trade:   # 2026-12-14 利用者『やる事は書いてあったけど手順が書いてなくてリソース食った』: 入った後の手順を1行で
+        lines.append("📝 入ったら: GitHub アプリ → fx- → Actions →『自分の取引を登録』→ Run workflow → 操作『登録』・約定価格 (損切りは注文の値、空ならシステムが決める)")
     lines.append("※参考情報です。利益を保証しません")
     return title, "\n".join(lines)
