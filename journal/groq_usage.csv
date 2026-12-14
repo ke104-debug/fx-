@@ -9138,3 +9138,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-14 12:12,ニュース速報,1,openai/gpt-oss-20b,ok,97
 2026-12-14 12:17,ニュース速報,1,openai/gpt-oss-120b,ok,91
 2026-12-14 12:20,ニュース速報,1,openai/gpt-oss-120b,ok,90
+2026-12-14 12:21,ニュースの読み取り,1,openai/gpt-oss-20b,ok,96
