@@ -2542,3 +2542,27 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-13 23:50,Boj tankan: Japan small firms expect fy2026/27 capex to drop 3.6% (poll: -1.8%),速い入手先,速報,それ以前,日銀,中小企業 設備投資3.6%減,0,0,円
 2026-12-13 23:50,BOJ Dec Tankan corporate price outlook: Japan firms anticipate 2.5% consumer price increase in a year vs 2.6% before,速い入手先,速報,それ以前,日銀,企業予測 CPI 2.5%上昇,1,0,円
 2026-12-13 23:50,BOJ tankan: Japan large companies forecast FY2026/27 capex up 11.4% (Poll: 11.5%),速い入手先,速報,それ以前,日銀,大企業 設備投資11.4%増,1,0,円
+2026-12-13 23:50,boj tankan: december big manufacturers’ output capacity index drops to -4 from -2 in september,速い入手先,速報,今日,日銀,大企業設備稼働率低下,1,-1,円
+2026-12-13 23:50,BOJ Tankan: Japan major manufacturers forecast FY2026/27 recurring profits rise 22%,速い入手先,速報,今日,日銀,大企業経常利益予想増,2,1,円
+2026-12-13 23:50,BOJ Tankan: Japan all firms forecast dollar averaging 155.36 yen for FY2026/27,速い入手先,速報,今日,日銀,円安予想155円台,2,1,両方
+2026-12-13 23:50,BOJ Dec Tankan corporate price outlook: Japan firms anticipate 2.5% consumer price increase in a year vs 2.6% before,速い入手先,速報,今日,日銀,物価上昇率予想2.5%,1,0,円
+2026-12-13 23:48,為替介入で短期国債の需給逼迫、近く改善策協議へ＝関係筋,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,解説,今日,財務省,為替介入で国債逼迫,2,1,円
+2026-12-13 23:49,"Goldman's Mitchell backs the 5-year Treasury: Fed hikes are priced, late-2027 cuts aren't",Fed Powell OR FOMC OR Treasury yields surge,解説,今日,FRB,5年債利上げ支持,1,1,ドル
+2026-12-13 23:53,"Boj tankan: sentiment gauges for small manufacturers, non-manufacturers reach highest level since August 1991",速い入手先,速報,今日,日銀,中小企業景況感高水準,1,1,円
+2026-12-13 23:52,BOJ Tankan: big non-manufacturers' confidence index reaches highest since June 2026,速い入手先,速報,今日,日銀,大非製造業景況感高水準,1,1,円
+2026-12-13 23:52,BOJ Tankan: big makers’ sentiment index reaches highest since May 1991,速い入手先,速報,今日,日銀,大製造業景況感高水準,2,1,円
+2026-12-13 23:48,為替介入で短期国債の需給逼迫、近く改善策協議へ＝関係筋｜Infoseekニュース,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,解説,今日,財務省,為替介入で国債逼迫,2,1,円
+2026-12-13 23:56,"Japan’s Tankan Large Manufacturing Index climbs to 27 in Q4, exceeding expectations of 26",Bank of Japan OR Ueda OR yen intervention,速報,今日,日銀,大製造業景況感27,2,1,円
+2026-12-13 23:56,Q4 rise in Japan’s Tankan Large Manufacturing Index to 27 exceeds expectations of 26,Bank of Japan OR Ueda OR yen intervention,速報,今日,日銀,大製造業景況感27,2,1,円
+2026-12-13 23:52,BOJ Tankan: big makers’ sentiment index reaches highest since May 1991,速い入手先,速報,数日前,日銀,大企業景況感1991年以来高水準,3,1,円
+2026-12-13 23:57,大企業・製造業の景況感7期連続で改善 日銀短観、AI需要なお旺盛,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,解説,数日前,日銀,景況感7期連続改善、AI需要旺盛,2,1,円
+2026-12-14 00:00,27 in Q4: Japan’s Tankan Large Manufacturing Index climbs above 26 forecast,Bank of Japan OR Ueda OR yen intervention,速報,数日前,日銀,製造業DI予想上回る27に上昇,3,1,円
+2026-12-14 00:00,Japan's inflation trap: when cheap money becomes expensive,Bank of Japan OR Ueda OR yen intervention,コラム,不明,その他,安易な金融政策のコスト増大,1,0,両方
+2026-12-14 00:02,東京為替：ドル・円は161円41銭付近に小幅下落、日銀短観の改善と追加利上げ観測に関心,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,今日,市場,短観改善と利上げ観測で小幅下落,2,-1,両方
+2026-12-13 23:57,大企業・製造業の景況感7期連続で改善 35年半ぶりの高水準に,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,数日前,日銀,景況感35年半ぶり高水準,3,1,円
+2026-12-13 23:48,為替介入で短期国債の需給逼迫、近く改善策協議へ＝関係筋（ロイター）,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,財務省,介入で国債需給逼迫、改善策協議,2,0,円
+2026-12-14 00:09,12月日銀短観、大企業製造業DIが7期連続改善のプラス27 追加利上げと不動産融資への影響,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,解説,数日前,日銀,DIプラス27、利上げと不動産影響,2,1,円
+2026-12-14 00:08,Japan's Large Non-Manufacturers' Sentiment Improves in Q4,Bank of Japan OR Ueda OR yen intervention,速報,数日前,日銀,非製造業景況感Q4で改善,2,1,円
+2026-12-13 23:57,日銀短観、大企業・製造業DIが35年半ぶり高水準 7期連続で改善（朝日新聞）,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,数日前,日銀,製造業DI35年半ぶり高水準,3,1,円
+2026-12-14 00:16,東京円、161円台前半 FRBによる追加利上げ観測根強く円売りドル買いが先行,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,市場,FRB利上げ観測で円売りドル買い,2,1,両方
+2026-12-14 00:22,Japan's Large Non-Manufacturers' Outlook Improves For Q1 2027,Bank of Japan OR Ueda OR yen intervention,予定,それ以前,日銀,非製造業見通し2027年Q1改善,1,1,円
