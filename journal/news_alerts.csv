@@ -514,3 +514,11 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-14 10:40,2026-12-14 10:38,財務省、短期証券の発行増額を検討 為替介入に伴う償還で需給逼迫,2,1,財務省が短期証券発行増額を検討、為替介入関連で円供給逼迫,161.908,Groq,速報,今日,短期証券増額検討,False,,日本経済新聞
 2026-12-14 11:45,2026-12-14 11:36,Middle Market Debt Weekly: Lenders Stretch Tenors and Trim Exposure as Fed Raises Rates Again,3,2,FRBが金利を再度引き上げ、ドル高期待,161.959,Groq,速報,今日,Fed利上げ,True,○出来事の速報・FRB・引き締め・利上げの方向 (Fed Raises Rates Again) / ○出来事の速報・FRB・引き締め・利上げの方向 (Fed ,ABF Journal
 2026-12-14 12:05,2026-12-14 11:33,短観、利上げ後押しでも 景況感に影落とす「消費の弱さ」,2,1,短観で消費が弱く、景況感が低下した,161.903,Groq,速報,今日,短観 消費弱さ,False,,毎日新聞
+2026-12-14 13:30,2026-12-14 13:29,Fed's Musalem: Likely scenario is for continued strong economy.,1,1,強固な経済の継続が可能性の高いシナリオ,161.833,Gemini,速報,今日,ムサレム総裁発言,False,,FinancialJuice
+2026-12-14 13:30,2026-12-14 13:28,Fed's Musalem: Accommodative monetary policy is also contributing to inflation right now,1,1,緩和的な金融政策もインフレに寄与している,161.833,Gemini,速報,今日,ムサレム総裁発言,False,,FinancialJuice
+2026-12-14 13:30,2026-12-14 13:28,Fed's Musalem: Inflation right now is caused by both the recent supply shocks and by strong demand from the AI buildout,1,0,インフレは供給ショックとAI需要増加が原因,161.833,Gemini,速報,今日,ムサレム総裁発言,False,,FinancialJuice
+2026-12-14 13:30,2026-12-14 13:28,Fed's Musalem: Monetary policy still somewhat accommodative.,1,1,金融政策は依然としてやや緩和的,161.833,Gemini,速報,今日,ムサレム総裁発言,False,,FinancialJuice
+2026-12-14 13:30,2026-12-14 13:27,Fed's Musalem: The economy is strong and can support higher rates,2,1,経済は強力でより高い金利に対応できる,161.833,Gemini,速報,今日,ムサレム総裁発言,False,,FinancialJuice
+2026-12-14 13:30,2026-12-14 13:27,Fed's Musalem: The economy is growing at or above potential right now.,1,1,経済は潜在成長率と同等以上で成長中,161.833,Gemini,速報,今日,ムサレム総裁発言,False,,FinancialJuice
+2026-12-14 13:30,2026-12-14 13:26,Fed's Musalem: It is important for a central bank to communicate how and why it turns information into monetary policy,0,0,中銀による政策プロセスの伝達が重要,161.833,Gemini,速報,今日,ムサレム総裁発言,False,,FinancialJuice
+2026-12-14 13:30,2026-12-14 13:25,Fed's Musalem: To bring inflation towards 2% by first half of 2028 the Fed needs to do more work with a few more increas,3,2,春にかけてあと数回の追加利上げが必要,161.833,Gemini,速報,今日,ムサレム総裁発言,True,確認の AI を呼べず (未確認のまま通知),FinancialJuice
