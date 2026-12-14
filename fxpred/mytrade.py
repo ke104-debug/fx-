@@ -108,10 +108,27 @@ def close(price: str = "") -> str:
     px = float(price) if price and price.strip() else float(_bars().Close.iat[-1])
     positions._record(p, px, "自分で決済", int(time.time()))
     positions.save([q for q in ps if q["id"] != p["id"]])
+    _mark_signal_closed(p, ps)
     pips = p["side"] * (px - p["entry"]) * 100
     body = f"{'買い' if p['side'] == 1 else '売り'} {p['entry']:.3f} → {px:.3f} ({pips:+.0f}pips)。見張りを終えました"
     _out("📝 決済を登録 USD/JPY", body, 5763719 if pips >= 0 else 15548997)
     return body
+
+
+def _mark_signal_closed(u: dict, ps: list) -> None:
+    """自分の取引 (U) を決済したら、それと同じ合図 (同じ向き・入った値が5pips以内・U より前の24時間以内) を『あなたは決済済み』にする。
+    2026-12-14 利用者『利確した取引の損切り引上げ通知やかましい』: U を閉じても元の合図 (例 TL) の引き上げ通知が続いていた"""
+    hit = [q["id"] for q in ps if q.get("key") not in ("U", "TF") and q.get("side") == u["side"]
+           and abs(q.get("entry", 0) - u["entry"]) <= 0.05 and 0 <= u.get("opened", 0) - q.get("opened", 0) <= 86400]
+    if not hit:
+        return
+    path = os.path.join(os.path.dirname(__file__), "..", "journal", "user_closed.json")
+    try:
+        d = json.load(open(path))
+    except Exception:
+        d = {"note": "自分の取引 (U) を決済した時に自動で加える、同じ合図の id (2026-12-14)。config/user_closed.json と同じ扱い", "ids": []}
+    d["ids"] = sorted(set(d.get("ids", [])) | set(hit))
+    json.dump(d, open(path, "w"), ensure_ascii=False, indent=1)
 
 
 def skip(*_) -> str:

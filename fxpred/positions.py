@@ -176,6 +176,10 @@ def _user_closed() -> set:
         ids = set(_j.load(open(os.path.join(os.path.dirname(__file__), "..", "config", "user_closed.json"))).get("ids", []))
     except Exception:
         ids = set()
+    try:     # 自分の取引の決済で自動で加わる分 (journal は Actions がコミットする。2026-12-14)
+        ids |= set(_j.load(open(os.path.join(os.path.dirname(__file__), "..", "journal", "user_closed.json"))).get("ids", []))
+    except Exception:
+        pass
     return ids | _user_skipped()     # 見送った取引も、利用者は持っていない (保有中・同じ向きの判定・損の枠に入れない)
 
 
@@ -218,6 +222,8 @@ def _emit(p, out, msg):
         msg = (f"【仮・あなたは入っていない】{t}", "※あなたはこの合図では入っていません。下は『入っていたら』の記録です。操作は不要です。\n" + b, c)
     elif p["id"] in _user_closed():
         t, b, c = msg
+        if "損切りの引き上げ" in t:     # 決済済みの合図の引き上げは通知しない (記録は続く。2026-12-14 利用者『やかましい』)
+            return
         msg = (f"【記録用・あなたは決済済み】{t}", "※あなたはこの取引をすでに決済しています。下は『通知どおり持ち続けていたら』の記録です。操作は不要です。\n" + b, c)
     out.append(msg)
 
