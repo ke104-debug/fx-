@@ -492,3 +492,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-14 00:05,2026-12-14 00:00,27 in Q4: Japan’s Tankan Large Manufacturing Index climbs above 26 forecast,1,-1,Tankan大型製造業指数が27に上昇、予想26超え,161.453,Groq,速報,今日,Tankan製造業指数上昇,False,,www.tmgm.com
 2026-12-14 00:15,2026-12-14 00:09,12月日銀短観、大企業製造業DIが7期連続改善のプラス27 追加利上げと不動産融資への影響,2,-1,12月日銀短観で製造業DI改善、追加利上げ示唆,161.44,Groq,速報,今日,日銀短観,False,,リヴプラス
 2026-12-14 00:20,2026-12-13 23:57,日銀短観、大企業・製造業DIが35年半ぶり高水準 7期連続で改善（朝日新聞）,1,-1,大企業・製造業DIが35年半ぶり高水準で7期連続改善,161.422,Groq,速報,今日,日銀短観DI高水準,False,,Yahoo!ニュース
+2026-12-14 00:35,2026-12-14 00:19,"Japan business mood improves, BOJ tankan shows",2,-1,日本の企業景況感が改善、Tankan調査が上方修正,161.385,Groq,速報,今日,BOJ Tankan,False,,marketscreener.com
