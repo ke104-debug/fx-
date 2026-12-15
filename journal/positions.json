@@ -9,7 +9,7 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1797315039,
+  "checked": 1797315337,
   "alerts": [
    "shock"
   ]
@@ -27,11 +27,11 @@
   "risk0": 0.0563,
   "mode": "trail",
   "atr": 0.0613,
-  "best": 161.88499450683594,
+  "best": 161.88600158691406,
   "risk": 0.056280953543534906,
   "midnight": true,
   "midnight_h": 0,
-  "checked": 1797315039
+  "checked": 1797315337
  },
  {
   "id": "U-1797311858",
@@ -46,11 +46,45 @@
   "risk0": 0.172,
   "mode": "trail",
   "atr": 0.1336,
-  "best": 161.88499450683594,
+  "best": 161.88600158691406,
   "risk": 0.17199999999999704,
   "tp1": 161.968,
   "tp1_why": "直近5日の高値 161.981 の少し手前",
   "flow_sent": [],
-  "checked": 1797315039
+  "checked": 1797315337
+ },
+ {
+  "id": "TL-1797315341",
+  "side": 1,
+  "entry": 161.864,
+  "stop": 161.808,
+  "target": 211.864,
+  "key": "TL",
+  "opened": 1797315341,
+  "expire": 1797401741,
+  "half_sent": false,
+  "risk0": 0.0558,
+  "mode": "trail",
+  "atr": 0.0528,
+  "best": 161.864,
+  "risk": 0.05579158238001014,
+  "silent": true
+ },
+ {
+  "id": "TLB-1797315341",
+  "side": 1,
+  "entry": 161.864,
+  "stop": 161.808,
+  "target": 211.864,
+  "key": "TLB",
+  "opened": 1797315341,
+  "expire": 1797401741,
+  "half_sent": false,
+  "risk0": 0.0558,
+  "mode": "trail",
+  "atr": 0.0528,
+  "best": 161.864,
+  "risk": 0.05579158238001014,
+  "silent": true
  }
 ]
