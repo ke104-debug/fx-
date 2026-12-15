@@ -3,6 +3,11 @@ name: 三角持ち合いの検証
 # 23年の1分足で三角持ち合いの抜けの勝率と利益を出す (fxpred/tri_check.py)。通知・売買の決まりは変えない。費用: 公開リポジトリの Actions だけ (AI は使わない)
 on:
   workflow_dispatch:
+    inputs:
+      only_1min:
+        description: "1分足だけ"
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -22,9 +27,9 @@ jobs:
           git fetch -q --depth 1 origin data-m1
           mkdir -p data && git archive FETCH_HEAD m1 | tar -x -C data
       - name: 検証
-        run: python -m fxpred.tri_check
+        run: python -m fxpred.tri_check ${{ inputs.only_1min && '--1min' || '' }}
       - name: 記録を保存
         if: always()
         run: |
           git config user.name "ai-fx-bot"; git config user.email "ai-fx-bot@users.noreply.github.com"
-          bash tools/save.sh "三角持ち合いの検証 $(date -u +%Y-%m-%dT%H:%MZ)" reports/triangle_check.md journal/lab_memory.csv
+          bash tools/save.sh "三角持ち合いの検証 $(date -u +%Y-%m-%dT%H:%MZ)" reports/triangle_check.md reports/triangle_check_1min.md journal/lab_memory.csv

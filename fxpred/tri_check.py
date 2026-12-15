@@ -20,6 +20,7 @@ ROOT = os.path.join(os.path.dirname(__file__), "..")
 REPORT = os.path.join(ROOT, "reports", "triangle_check.md")
 MEMORY = os.path.join(ROOT, "journal", "lab_memory.csv")
 HOLD = {"5min": 72, "15min": 48, "1h": 48}          # 6時間 / 12時間 / 2日
+HOLD_1M = 120                                        # 1分足は2時間 (2026-12-15 利用者『1分足だけに絞ったら』)
 COST = 0.004                                         # 0.4pips
 
 
@@ -65,13 +66,14 @@ def _stats(hit, r11, r12):
     return dict(n=n, win=(hit == 1).sum() / dec if dec else np.nan, r11=r11.mean(), r12=r12.mean())
 
 
-def run():
+def run(tfs=None):
     m1 = m1data.load()
     print("1分足", len(m1), m1.index[0], m1.index[-1], flush=True)
     rng = np.random.default_rng(15)
     rows, yearly = [], []
-    for tf, hold in HOLD.items():
-        d = m1data.resample(m1, tf)
+    plan = {"1min": HOLD_1M} if tfs == ["1min"] else {k: v for k, v in HOLD.items() if not tfs or k in tfs}
+    for tf, hold in plan.items():
+        d = m1.copy() if tf == "1min" else m1data.resample(m1, tf)
         tr = pd.concat([d.High - d.Low, (d.High - d.Close.shift()).abs(), (d.Low - d.Close.shift()).abs()], axis=1).max(axis=1)
         d["atr"] = tr.rolling(14).mean()
         d = d[d.atr > 0]
@@ -101,7 +103,7 @@ def run():
     return pd.DataFrame(rows), pd.DataFrame(yearly)
 
 
-def write(t: pd.DataFrame, y: pd.DataFrame):
+def write(t: pd.DataFrame, y: pd.DataFrame, report: str = REPORT, label: str = "5分・15分・1時間足"):
     f = lambda v, k=3: "" if pd.isna(v) else (f"{v:.0%}" if k == "%" else f"{v:+.{k}f}")
     L = ["# 三角持ち合いの抜けは当たるか (23年・1分足から)", "",
          f"作成: {pd.Timestamp.now(tz='Asia/Tokyo'):%Y-%m-%d %H:%M} (日本時間)。利用者の案 (2026-12-15)。作り方は `fxpred/tri_check.py` の冒頭", "",
@@ -112,8 +114,8 @@ def write(t: pd.DataFrame, y: pd.DataFrame):
         L.append(f"| {r.足} | {r.形} | {r.期間} | {r.向き} | {r.n} | {f(r.win, '%')} | {f(r.rand_win, '%')} | {f(r.r11)} | {f(r.rand_r11)} | {f(r.r12)} | {f(r.rand_r12)} |")
     L += ["", "## 損1・利1 で1回平均Rがプラスだった年 (全期間・両方の向き)", "", "| 足 | 形 | プラスの年 |", "|---|---|---|"]
     L += [f"| {r.足} | {r.形} | {r.プラスの年} |" for r in y.itertuples()]
-    os.makedirs(os.path.dirname(REPORT), exist_ok=True)
-    open(REPORT, "w").write("\n".join(L) + "\n")
+    os.makedirs(os.path.dirname(report), exist_ok=True)
+    open(report, "w").write("\n".join(L) + "\n")
     # 記憶: 確かめる期間・2022年以降の両方で、適当より良く、手数料込みでプラスなものがあるか
     both = t[t.向き == "両方"]
     good = []
@@ -126,13 +128,17 @@ def write(t: pd.DataFrame, y: pd.DataFrame):
     why = "; ".join(f"{r.足} {r.形.replace('三角持ち合い', '')}: 勝率{f(r.win, '%')} (適当{f(r.rand_win, '%')}) 利1 {f(r.r11)}R 利2 {f(r.r12)}R" for r in chk.itertuples())
     verdict = "保留 (候補あり: " + "・".join(good) + ")" if good else "不採用"
     line = pd.DataFrame([dict(date=pd.Timestamp.now(tz="Asia/Tokyo").strftime("%Y-%m-%d"), source="三角持ち合いの検証 (tri_check)",
-                              item="三角持ち合い (上昇・下降/対称) の抜けに付く (5分・15分・1時間足)", verdict=verdict,
+                              item="三角持ち合い (上昇・下降/対称) の抜けに付く (" + label + ")", verdict=verdict,
                               why="確かめる期間 2016-: " + why)])
     line.to_csv(MEMORY, mode="a", header=not os.path.exists(MEMORY), index=False)
     print(verdict)
 
 
 if __name__ == "__main__":
-    t, y = run()
-    write(t, y)
+    if "--1min" in sys.argv:
+        t, y = run(["1min"])
+        write(t, y, REPORT.replace(".md", "_1min.md"), "1分足")
+    else:
+        t, y = run()
+        write(t, y)
     sys.exit(0)
