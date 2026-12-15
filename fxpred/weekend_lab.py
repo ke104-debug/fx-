@@ -270,6 +270,7 @@ def _research_fams(d, tf) -> dict:
         back_d = p_up & (c < lv_prev_up)          # 上に抜けたのに戻った → 売り
         back_u = p_dn & (c > lv_prev_dn)
         out[f"{nm}の抜け戻り"] = np.where(back_d, -1, np.where(back_u, 1, 0))
+    out.update(_triangle_fams(d))
     bar = d.index[1] - d.index[0]
     if bar <= pd.Timedelta("15min"):
         tclose = d.index + bar
@@ -1310,3 +1311,31 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def _triangle_fams(d, n: int = 36) -> dict:
+    """三角持ち合いの抜け (2026-12-15 利用者『上昇三角・対称三角どおりに動いた。チャートパターンは週末研究の対象に』)。
+    直前 n 本の高値・安値にそれぞれ直線を当てはめ (最小二乗。抜く足は含めない)、値幅が始めの6割以下に縮んだ時を持ち合いとみる。
+    - 上昇三角: 上の線がほぼ平ら・下の線が上がる → 上の線の延長を終値で抜けたら買い (下降三角はその逆で売り)
+    - 対称三角: 上の線が下がり・下の線が上がる → 抜けた向きに付く
+    前の足は線の内側にあった時だけ (同じ抜けで何度も出さない)。過去の研究 (reports/technical.md 2026-11-28) は日足の値幅の縮みだけで、形の向きは見ていない"""
+    hi, lo, c = d.High.reset_index(drop=True), d.Low.reset_index(drop=True), d.Close.reset_index(drop=True)
+    x = pd.Series(np.arange(len(d), dtype=float))
+    vx = x.rolling(n).var()
+    sh, sl = hi.rolling(n).cov(x) / vx, lo.rolling(n).cov(x) / vx          # 1本あたりの傾き
+    mh, ml = hi.rolling(n).mean(), lo.rolling(n).mean()
+    half = (n - 1) / 2
+    w0 = (mh - sh * half) - (ml - sl * half)                                  # 窓の始めの値幅
+    w1 = (mh + sh * half) - (ml + sl * half)                                  # 窓の終わりの値幅
+    up_next, dn_next = mh + sh * (half + 1), ml + sl * (half + 1)              # 次の足での線の位置
+    rise_h, rise_l = sh * (n - 1) / w0, sl * (n - 1) / w0                      # 窓の間に線が動いた量 (始めの値幅に対する割合)
+    sq = (w1 > 0) & (w1 <= 0.6 * w0)
+    asc, desc = sq & (rise_h.abs() <= 0.15) & (rise_l >= 0.25), sq & (rise_l.abs() <= 0.15) & (rise_h <= -0.25)
+    sym = sq & (rise_h <= -0.15) & (rise_l >= 0.15)
+    # 窓は前の足まで → 1本ずらして今の足と比べる
+    asc, desc, sym = [m.shift(1, fill_value=False).astype(bool) for m in (asc, desc, sym)]
+    u, l = up_next.shift(1), dn_next.shift(1)
+    inside = (c.shift(1) <= hi.rolling(n).max().shift(1)) & (c.shift(1) >= lo.rolling(n).min().shift(1))
+    bu, bd = inside & (c > u), inside & (c < l)
+    return {"三角持ち合い(上昇・下降)の抜け": np.where(asc & bu, 1, np.where(desc & bd, -1, 0)),
+            "三角持ち合い(対称)の抜け": np.where(sym & bu, 1, np.where(sym & bd, -1, 0))}
