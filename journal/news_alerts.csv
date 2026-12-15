@@ -563,3 +563,6 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-15 20:45,2026-12-15 20:30,米利下げ慎重か、NY連銀総裁が警戒感　インフレ再燃で円安・企業負担に影響も,2,-1,NY連銀総裁、米利下げ慎重を表明、円安懸念,161.79,Groq,速報,今日,NY Fed rate cut caution,False,,Infoseek
 2026-12-15 20:55,2026-12-15 20:48,【発言】ウィリアムズ米NY連銀総裁「FRBの対応は後手に回っていない」(フィスコ),3,1,NY連銀総裁がFRBの対応は遅れず、引き締め継続を示唆,161.784,Groq,速報,今日,Williams発言-後手,False,,Yahoo!ファイナンス
 2026-12-15 20:55,2026-12-15 20:30,米利下げ慎重か、NY連銀総裁が警戒感 インフレ再燃で円安・企業負担に影響も,3,1,NY連銀総裁が利下げに慎重で、インフレ再燃懸念を語る,161.784,Groq,速報,今日,Williams発言-慎重,False,,ニコニコニュース
+2026-12-15 21:05,2026-12-15 21:01,China's US Treasury securities holdings $559 bln in Oct vs 564 bln in Sept.,1,-1,中国の米国国債保有額が5億ドル減少,161.779,Groq,速報,今日,China Treasury Holdings,False,,FinancialJuice
+2026-12-15 21:05,2026-12-15 21:01,Japan's US Treasury holdings 1.094 trln dlrs in Oct vs 1.063 trln in Sept.,1,1,日本の米国国債保有額が31億ドル増加,161.779,Groq,速報,今日,Japan Treasury Holdings,False,,FinancialJuice
+2026-12-15 21:05,2026-12-15 21:00,United Kingdom's US Treasury holdings $945 bln in Oct vs 986 bln in Sept.,1,-1,英国の米国国債保有額が41億ドル減少,161.779,Groq,速報,今日,UK Treasury Holdings,False,,FinancialJuice
