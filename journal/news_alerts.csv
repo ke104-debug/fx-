@@ -552,3 +552,6 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-15 18:50,2026-12-15 18:15,FOMC's John Williams sees need for further policy tightening in 2027,1,1,ウィリアムズNY連銀総裁が2027年の追加政策引き締めが必要との見解を示す。,161.742,Gemini,速報,今日,ウィリアムズNY連銀総裁・2027年追加引き締め言及,False,,TradingView
 2026-12-15 18:50,2026-12-15 18:50,Fed's Williams: Critical for monetary policy to limit pass-through of supply shocks,0,0,金融政策が供給ショックの価格転嫁を抑えることが極めて重要と発言。,161.742,Gemini,速報,今日,ウィリアムズNY連銀総裁・供給ショックの波及抑制の重要性,False,,FinancialJuice
 2026-12-15 18:50,2026-12-15 18:49,Fed's Williams: Pass-through of supply shocks takes longer to move through the system than once thought,0,0,供給ショックの波及にはかつての想定より長い時間がかかると指摘。,161.742,Gemini,速報,今日,ウィリアムズNY連銀総裁・供給ショックの波及期間,False,,FinancialJuice
+2026-12-15 18:55,2026-12-15 18:53,Fed's Williams: Now facing a classic demand shock from AI,2,1,Fed官員がAI需要ショックを指摘,161.77,Groq,速報,今日,Williams AI,False,,FinancialJuice
+2026-12-15 18:55,2026-12-15 18:52,"Fed's Williams: Tariffs drove up US inflation, not inflation in other countries",2,1,Fed官員が関税が米国インフレを押し上げたと主張,161.77,Groq,速報,今日,Williams Tariff,False,,FinancialJuice
+2026-12-15 18:55,2026-12-15 18:51,Fed’s Williams Says More Tightening Needed to Curb ‘Too High’ Inflation,3,2,Fed官員が追加引き締めを要請,161.77,Groq,速報,今日,Williams Tightening,True,○出来事の速報・FRB・引き締め・利上げの方向 (Williams Says More Tight),Bloomberg
