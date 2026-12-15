@@ -9292,3 +9292,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-15 04:50,ニュースの読み取り,1,openai/gpt-oss-20b,ok,79
 2026-12-15 04:50,買い派売り派の議論,2,qwen/qwen3.8-27b,ok,86
 2026-12-15 04:50,ニュース速報,1,openai/gpt-oss-120b,ok,44
+2026-12-15 05:05,ニュース速報,1,openai/gpt-oss-120b,ok,44
