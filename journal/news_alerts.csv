@@ -555,3 +555,5 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-15 18:55,2026-12-15 18:53,Fed's Williams: Now facing a classic demand shock from AI,2,1,Fed官員がAI需要ショックを指摘,161.77,Groq,速報,今日,Williams AI,False,,FinancialJuice
 2026-12-15 18:55,2026-12-15 18:52,"Fed's Williams: Tariffs drove up US inflation, not inflation in other countries",2,1,Fed官員が関税が米国インフレを押し上げたと主張,161.77,Groq,速報,今日,Williams Tariff,False,,FinancialJuice
 2026-12-15 18:55,2026-12-15 18:51,Fed’s Williams Says More Tightening Needed to Curb ‘Too High’ Inflation,3,2,Fed官員が追加引き締めを要請,161.77,Groq,速報,今日,Williams Tightening,True,○出来事の速報・FRB・引き締め・利上げの方向 (Williams Says More Tight),Bloomberg
+2026-12-15 19:05,2026-12-15 19:04,Fed's Williams: Don't see financial stability risk from AI,1,1,AIリスクは金融安定に影響なしと発言,161.785,Groq,速報,今日,Fed Williams AI risk,False,,FinancialJuice
+2026-12-15 19:05,2026-12-15 19:03,Fed's Williams: Hard for financial conditions indexes to capture needed levels of nuance,1,0,金融条件指数はニュアンスを捉えにくいと指摘,161.785,Groq,速報,今日,Fed Williams index nuance,False,,FinancialJuice
