@@ -9159,3 +9159,5 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-14 19:48,点検の補助,2,openai/gpt-oss-20b,ok,91
 2026-12-14 19:48,点検の補助,2,openai/gpt-oss-20b,ok,90
 2026-12-15 00:00,見出しの分類,3,allam-2-7b,ok,99
+2026-12-15 00:05,見出しの分類,3,openai/gpt-oss-120b,ok,99
+2026-12-15 00:05,見出しの分類,3,qwen/qwen3.8-27b,ok,99
