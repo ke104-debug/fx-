@@ -2130,3 +2130,6 @@ time_utc,pt_day,job,model,outcome,code,tokens
 2026-12-15 15:20:03,2026-12-15,点検の全体の見直し,gemini-flash-latest,fail,503,0
 2026-12-15 15:20:07,2026-12-15,点検の全体の見直し,gemini-3.5-flash-lite,ok,,2488
 2026-12-15 15:20:15,2026-12-15,ニュース,groq (先に),ok,,0
+2026-12-15 15:50:07,2026-12-15,ニュース,gemini-flash-latest,fail,503,0
+2026-12-15 15:50:09,2026-12-15,ニュース,gemini-3.5-flash-lite,fail,503,0
+2026-12-15 15:50:14,2026-12-15,ニュース,gemini-3.1-flash-lite,ok,,3867
