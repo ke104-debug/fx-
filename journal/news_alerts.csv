@@ -540,3 +540,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-15 09:40,2026-12-15 09:34,ドル指数、1年9カ月ぶり高値 FRB「タカ派」姿勢で,2,2,ドル指数が1年9か月ぶりの高値、FRBのタカ派姿勢が背景,161.839,Groq,速報,今日,ドル指数高値・FRBタカ派,False,,日本経済新聞
 2026-12-15 10:55,2026-12-15 10:54,"Japanese interest rates rise, but capital flows have yet to return home.",3,-2,日銀が金利を引き上げ、円高期待が高まる,161.851,Groq,速報,今日,日銀利上げ,False,,Vietnam.vn
 2026-12-15 13:05,2026-12-15 13:00,トランプ氏がＧ２０でＦＲＢ批判「米国の成長を阻害」「仕事していない」…今月決めた「利上げ」にいら立ち,3,0,トランプ氏がG20でFRBを批判し、利上げにいら立ちを示した,162.055,Groq,速報,今日,トランプ氏G20でのFRB批判,True,○出来事の速報・米政権・米財務省・その他 (トランプ氏がＧ２０でＦＲＢ批判) / ○出来事の速報・米政権・米財務省・その他 (トランプ氏がＧ２０でＦＲＢ批判),読売新聞
+2026-12-15 13:30,2026-12-15 13:30,"NY Fed Manufacturing Actual 15.9 (Forecast 10.8, Previous 7.80)",1,1,NY Fed製造業指数15.9、予想上回る,162.029,Groq,速報,今日,NY Fed製造業指数,False,,FinancialJuice
