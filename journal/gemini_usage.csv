@@ -2101,3 +2101,5 @@ time_utc,pt_day,job,model,outcome,code,tokens
 2026-12-15 12:21:18,2026-12-15,調査の確認,gemini-3.8-flash,fail,429day,0
 2026-12-15 12:21:58,2026-12-15,調査の確認,gemini-3.6-flash,fail,TimeoutError,0
 2026-12-15 12:22:16,2026-12-15,調査の確認,gemini-3.5-flash,ok,,4008
+2026-12-15 12:50:19,2026-12-15,点検の全体の見直し,gemini-3.5-flash,ok,,5410
+2026-12-15 12:50:50,2026-12-15,ニュース,groq (先に),ok,,0
