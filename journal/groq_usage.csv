@@ -9438,3 +9438,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-15 12:21,調査,2,allam-2-7b,ok,96
 2026-12-15 12:30,ニュース速報,1,openai/gpt-oss-120b,ok,21
 2026-12-15 12:40,ニュース速報,1,openai/gpt-oss-120b,ok,20
+2026-12-15 12:50,ニュース速報,1,qwen/qwen3.8-27b,ok,62
