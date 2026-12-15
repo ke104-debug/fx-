@@ -9,29 +9,10 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1797330984,
+  "checked": 1797331240,
   "alerts": [
    "shock"
   ]
- },
- {
-  "id": "MC-1797329741",
-  "side": 1,
-  "entry": 161.899,
-  "stop": 161.832,
-  "target": 211.899,
-  "key": "MC",
-  "opened": 1797329741,
-  "expire": 1797346800,
-  "half_sent": false,
-  "risk0": 0.0666,
-  "mode": "trail",
-  "atr": 0.0676,
-  "best": 161.91200256347656,
-  "risk": 0.06664930071150366,
-  "midnight": true,
-  "midnight_h": 0,
-  "checked": 1797330984
  },
  {
   "id": "U-1797329986",
@@ -51,6 +32,6 @@
   "tp1": 162.376,
   "tp1_why": "損切り幅の2倍 (近くに高値/安値が無い)",
   "flow_sent": [],
-  "checked": 1797330984
+  "checked": 1797331240
  }
 ]
