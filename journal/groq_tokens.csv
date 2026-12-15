@@ -1324,3 +1324,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-15 23:05,速報の確認,openai/gpt-oss-20b,646,462,1108
 2026-12-15 23:17,ニュース速報,openai/gpt-oss-20b,914,881,1795
 2026-12-15 23:27,ニュース速報,openai/gpt-oss-20b,933,1061,1994
+2026-12-15 23:51,ニュース速報,openai/gpt-oss-20b,896,597,1493
