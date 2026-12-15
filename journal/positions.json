@@ -9,52 +9,9 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1797319839,
+  "checked": 1797320138,
   "alerts": [
    "shock"
   ]
- },
- {
-  "id": "MC-1797311741",
-  "side": 1,
-  "entry": 161.831,
-  "stop": 161.831,
-  "target": 211.831,
-  "key": "MC",
-  "opened": 1797311741,
-  "expire": 1797346800,
-  "half_sent": false,
-  "risk0": 0.0563,
-  "mode": "trail",
-  "atr": 0.0613,
-  "best": 162.01699829101562,
-  "risk": 0.056280953543534906,
-  "midnight": true,
-  "midnight_h": 0,
-  "checked": 1797319839,
-  "moved_t": 1797318420
- },
- {
-  "id": "U-1797311858",
-  "side": 1,
-  "entry": 161.833,
-  "stop": 161.833,
-  "target": 161.968,
-  "key": "U",
-  "opened": 1797311858,
-  "expire": 1797916658,
-  "half_sent": false,
-  "risk0": 0.172,
-  "mode": "trail",
-  "atr": 0.1336,
-  "best": 162.01699829101562,
-  "risk": 0.17199999999999704,
-  "tp1": 161.968,
-  "tp1_why": "直近5日の高値 161.981 の少し手前",
-  "flow_sent": [
-   "tp1"
-  ],
-  "checked": 1797319839,
-  "moved_t": 1797318540
  }
 ]
