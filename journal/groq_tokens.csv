@@ -1234,3 +1234,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-15 13:05,ニュース速報,qwen/qwen3.8-27b,544,121,665
 2026-12-15 13:05,速報の確認,qwen/qwen3.8-27b,444,70,514
 2026-12-15 13:05,速報の確認,qwen/qwen3.8-27b,444,70,514
+2026-12-15 13:10,ニュース速報,qwen/qwen3.8-27b,625,10,635
