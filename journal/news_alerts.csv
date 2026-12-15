@@ -557,3 +557,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-15 18:55,2026-12-15 18:51,Fed’s Williams Says More Tightening Needed to Curb ‘Too High’ Inflation,3,2,Fed官員が追加引き締めを要請,161.77,Groq,速報,今日,Williams Tightening,True,○出来事の速報・FRB・引き締め・利上げの方向 (Williams Says More Tight),Bloomberg
 2026-12-15 19:05,2026-12-15 19:04,Fed's Williams: Don't see financial stability risk from AI,1,1,AIリスクは金融安定に影響なしと発言,161.785,Groq,速報,今日,Fed Williams AI risk,False,,FinancialJuice
 2026-12-15 19:05,2026-12-15 19:03,Fed's Williams: Hard for financial conditions indexes to capture needed levels of nuance,1,0,金融条件指数はニュアンスを捉えにくいと指摘,161.785,Groq,速報,今日,Fed Williams index nuance,False,,FinancialJuice
+2026-12-15 19:24,2026-12-15 19:05,米FRBのウィリアムズ氏、AI関連の物価圧力が続く中で追加利上げ必要と発言,2,-1,米FRBのウィリアムズ氏がAI関連の物価圧力で追加利上げが必要と発言。,161.786,Gemini,速報,今日,Williams Tightening,False,,BigGo ファイナンス
