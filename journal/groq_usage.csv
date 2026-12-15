@@ -9419,3 +9419,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-15 11:21,調査,2,openai/gpt-oss-20b,ok,71
 2026-12-15 11:21,調査,2,openai/gpt-oss-20b,ok,70
 2026-12-15 11:31,合図の検討,1,openai/gpt-oss-120b,ok,22
+2026-12-15 11:35,ニュース速報,1,openai/gpt-oss-120b,ok,21
