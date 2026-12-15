@@ -1283,3 +1283,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-15 17:19,夜の復習,openai/gpt-oss-20b,1399,1046,2445
 2026-12-15 17:20,調査,allam-2-7b,1951,2146,4097
 2026-12-15 17:20,調査,allam-2-7b,1561,127,1688
+2026-12-15 17:25,ニュース速報,openai/gpt-oss-20b,842,617,1459
