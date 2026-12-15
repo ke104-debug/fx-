@@ -9,29 +9,9 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1797350139,
+  "checked": 1797350439,
   "alerts": [
    "shock"
   ]
- },
- {
-  "id": "OP-1797349541",
-  "side": 1,
-  "entry": 161.98,
-  "stop": 161.917,
-  "target": 211.98,
-  "key": "OP",
-  "opened": 1797349541,
-  "expire": 1797350400,
-  "half_sent": false,
-  "risk0": 0.063,
-  "mode": "trail",
-  "atr": 0.063,
-  "best": 161.99600219726562,
-  "risk": 0.06300027029854505,
-  "silent": true,
-  "midnight": true,
-  "midnight_h": 1,
-  "checked": 1797350139
  }
 ]
