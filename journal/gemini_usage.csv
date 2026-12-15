@@ -2167,3 +2167,12 @@ time_utc,pt_day,job,model,outcome,code,tokens
 2026-12-15 19:12:46,2026-12-15,ニュース速報,gemini-flash-lite-latest,ok,,710
 2026-12-15 19:21:24,2026-12-15,調査の確認,gemini-flash-lite-latest,ok,,1263
 2026-12-15 19:25:39,2026-12-15,ニュース速報,gemini-flash-lite-latest,ok,,911
+2026-12-15 19:51:16,2026-12-15,点検の補助,gemini-3.8-flash,fail,503,0
+2026-12-15 19:51:56,2026-12-15,点検の補助,gemini-3.7-flash,fail,TimeoutError,0
+2026-12-15 19:52:16,2026-12-15,点検の補助,gemini-3.8-flash,fail,429day,0
+2026-12-15 19:52:56,2026-12-15,点検の補助,gemini-3.7-flash,fail,TimeoutError,0
+2026-12-15 19:53:18,2026-12-15,点検の補助,gemini-3.6-flash,ok,,1622
+2026-12-15 19:54:00,2026-12-15,点検の補助,gemini-3.6-flash,ok,,1736
+2026-12-15 19:54:52,2026-12-15,点検の補助,gemini-3.6-flash,ok,,2018
+2026-12-15 19:55:12,2026-12-15,点検の補助,gemini-3.6-flash,fail,429day,0
+2026-12-15 19:55:49,2026-12-15,点検の補助,gemini-3.7-flash,ok,,2698
