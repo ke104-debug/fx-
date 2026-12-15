@@ -548,3 +548,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-15 18:15,2026-12-15 18:15,Fed’s Williams: Inflation expectations are well anchored.,1,0,インフレ期待はしっかりとアンカーされている,161.769,Gemini,速報,今日,ウィリアムズNY連銀総裁の発言,False,,FinancialJuice
 2026-12-15 18:15,2026-12-15 18:15,"Fed's Williams: The Fed must get inflation to 2%, rate hikes will help that happen.",1,1,インフレを2%に戻す必要、利上げがその実現に寄与,161.769,Gemini,速報,今日,ウィリアムズNY連銀総裁の発言,False,,FinancialJuice
 2026-12-15 18:15,2026-12-15 18:15,Fed's Williams: Some further tightening' of monetary policy likely in 2027,2,1,2027年に金融引き締めをさらに進める可能性,161.769,Gemini,速報,今日,ウィリアムズNY連銀総裁の発言,False,,FinancialJuice
+2026-12-15 18:40,2026-12-15 18:40,"Fed's Williams: No labor force growth is a big change for the job market, unclear what breakeven is now.",2,1,米国労働市場とAIリスクについて発表,161.732,Groq,速報,今日,Williams remarks,False,,FinancialJuice
