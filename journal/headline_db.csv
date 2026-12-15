@@ -2739,3 +2739,7 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-14 21:00,日銀の「1.25％→1.50％」利上げ織り込むも円安止まらず…年明けから深刻物価高が家計を襲う,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,解説,今日,日銀,利上げ織り込みも円安継続,3,-2,円
 2026-12-14 21:29,US stocks sink after an early gain quickly evaporates,Fed Powell OR FOMC OR Treasury yields surge,速報,今日,市場,米国株下落,2,-1,ドル
 2026-12-14 21:37,外国為替市場 1ドル＝162円に迫る値動き 金利差意識したドル買い続く,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,市場,金利差でドル買い継続,3,2,両方
+2026-12-14 21:35,ドル高が継続 ドル円は１６２円手前まで一時上昇＝ＮＹ為替概況,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,市場,ドル高継続、ドル円162円手前上昇,2,1,両方
+2026-12-14 21:00,“Will Buying Now Make Money?” ... Superweak Yen at a 19-Year Low: A PB’s Advice [PB Recipe],Bank of Japan OR Ueda OR yen intervention,コラム,不明,その他,スーパーウィーク円19年低,1,1,両方
+2026-12-14 21:51,米大統領、ＦＲＢに利下げ要求＝Ｇ２０サミットで,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,米政府,米大統領FRB利下げ要求,2,-1,両方
+2026-12-14 21:29,US stocks sink after an early gain quickly evaporates,Fed Powell OR FOMC OR Treasury yields surge,速報,今日,市場,US株急落,1,0,他
