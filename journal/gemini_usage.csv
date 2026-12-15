@@ -2181,3 +2181,5 @@ time_utc,pt_day,job,model,outcome,code,tokens
 2026-12-15 20:06:56,2026-12-15,ニュース速報,gemini-flash-lite-latest,ok,,1114
 2026-12-15 20:12:50,2026-12-15,ニュース速報,gemini-flash-lite-latest,ok,,713
 2026-12-15 20:16:54,2026-12-15,ニュース速報,gemini-flash-lite-latest,ok,,726
+2026-12-15 20:22:15,2026-12-15,調査の確認,gemini-flash-latest,fail,429day,0
+2026-12-15 20:22:22,2026-12-15,調査の確認,gemini-3.5-flash-lite,ok,,1286
