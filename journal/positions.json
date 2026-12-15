@@ -9,7 +9,7 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1797319239,
+  "checked": 1797319540,
   "alerts": [
    "shock"
   ]
@@ -31,7 +31,7 @@
   "risk": 0.056280953543534906,
   "midnight": true,
   "midnight_h": 0,
-  "checked": 1797319239,
+  "checked": 1797319540,
   "moved_t": 1797318420
  },
  {
@@ -54,45 +54,7 @@
   "flow_sent": [
    "tp1"
   ],
-  "checked": 1797319239,
-  "moved_t": 1797318540
- },
- {
-  "id": "TL-1797315341",
-  "side": 1,
-  "entry": 161.864,
-  "stop": 161.864,
-  "target": 211.864,
-  "key": "TL",
-  "opened": 1797315341,
-  "expire": 1797401741,
-  "half_sent": false,
-  "risk0": 0.0558,
-  "mode": "trail",
-  "atr": 0.0528,
-  "best": 162.01699829101562,
-  "risk": 0.05579158238001014,
-  "silent": true,
-  "checked": 1797319239,
-  "moved_t": 1797318540
- },
- {
-  "id": "TLB-1797315341",
-  "side": 1,
-  "entry": 161.864,
-  "stop": 161.864,
-  "target": 211.864,
-  "key": "TLB",
-  "opened": 1797315341,
-  "expire": 1797401741,
-  "half_sent": false,
-  "risk0": 0.0558,
-  "mode": "trail",
-  "atr": 0.0528,
-  "best": 162.01699829101562,
-  "risk": 0.05579158238001014,
-  "silent": true,
-  "checked": 1797319239,
+  "checked": 1797319540,
   "moved_t": 1797318540
  }
 ]
