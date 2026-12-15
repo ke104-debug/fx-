@@ -1269,3 +1269,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-15 15:20,ニュースの読み取り,qwen/qwen3.8-27b,3064,537,3601
 2026-12-15 15:20,調査,allam-2-7b,1916,167,2083
 2026-12-15 15:20,調査,allam-2-7b,1529,117,1646
+2026-12-15 15:25,ニュース速報,openai/gpt-oss-20b,845,547,1392
