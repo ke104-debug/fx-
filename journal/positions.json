@@ -9,7 +9,7 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1797330640,
+  "checked": 1797330939,
   "alerts": [
    "shock"
   ]
@@ -31,7 +31,7 @@
   "risk": 0.06664930071150366,
   "midnight": true,
   "midnight_h": 0,
-  "checked": 1797330640
+  "checked": 1797330939
  },
  {
   "id": "U-1797329986",
@@ -51,6 +51,6 @@
   "tp1": 162.376,
   "tp1_why": "損切り幅の2倍 (近くに高値/安値が無い)",
   "flow_sent": [],
-  "checked": 1797330640
+  "checked": 1797330939
  }
 ]
