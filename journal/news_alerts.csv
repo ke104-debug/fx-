@@ -561,3 +561,5 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-15 20:05,2026-12-15 20:00,Fed's Williams: The job market is not tight today based on wage growth.,1,-1,ウィリアムズNY連銀総裁「賃金上昇基調から労働市場は逼迫せず」,161.789,Gemini,速報,今日,Williams Tightening,False,,FinancialJuice
 2026-12-15 20:05,2026-12-15 20:00,Fed's Williams: Don't think Fed is behind the curve in cooling inflation to target,1,-1,ウィリアムズNY連銀総裁「インフレ抑制でFedは後手に回っていない」,161.789,Gemini,速報,今日,Williams Tightening,False,,FinancialJuice
 2026-12-15 20:45,2026-12-15 20:30,米利下げ慎重か、NY連銀総裁が警戒感　インフレ再燃で円安・企業負担に影響も,2,-1,NY連銀総裁、米利下げ慎重を表明、円安懸念,161.79,Groq,速報,今日,NY Fed rate cut caution,False,,Infoseek
+2026-12-15 20:55,2026-12-15 20:48,【発言】ウィリアムズ米NY連銀総裁「FRBの対応は後手に回っていない」(フィスコ),3,1,NY連銀総裁がFRBの対応は遅れず、引き締め継続を示唆,161.784,Groq,速報,今日,Williams発言-後手,False,,Yahoo!ファイナンス
+2026-12-15 20:55,2026-12-15 20:30,米利下げ慎重か、NY連銀総裁が警戒感 インフレ再燃で円安・企業負担に影響も,3,1,NY連銀総裁が利下げに慎重で、インフレ再燃懸念を語る,161.784,Groq,速報,今日,Williams発言-慎重,False,,ニコニコニュース
