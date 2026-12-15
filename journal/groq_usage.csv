@@ -9338,3 +9338,7 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-15 07:21,調査,2,openai/gpt-oss-20b,ok,79
 2026-12-15 07:21,調査,2,openai/gpt-oss-20b,ok,78
 2026-12-15 07:35,ニュース速報,1,openai/gpt-oss-120b,ok,38
+2026-12-15 07:49,教訓,2,qwen/qwen3.8-27b,ok,76
+2026-12-15 07:50,点検の全体の見直し,2,qwen/qwen3.8-27b,ok,75
+2026-12-15 07:50,点検の全体の見直し,2,qwen/qwen3.8-27b,ok,74
+2026-12-15 07:50,買い派売り派の議論,2,openai/gpt-oss-120b,ok,38
