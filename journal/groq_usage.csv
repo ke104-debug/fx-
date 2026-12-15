@@ -9285,3 +9285,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-15 04:20,調査,2,openai/gpt-oss-20b,ok,80
 2026-12-15 04:20,調査,2,openai/gpt-oss-20b,ok,79
 2026-12-15 04:21,ボスとの会話,2,qwen/qwen3.8-27b,ok,85
+2026-12-15 04:30,ニュース速報,1,openai/gpt-oss-120b,ok,46
