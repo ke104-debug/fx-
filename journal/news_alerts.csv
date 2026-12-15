@@ -542,3 +542,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-15 13:05,2026-12-15 13:00,トランプ氏がＧ２０でＦＲＢ批判「米国の成長を阻害」「仕事していない」…今月決めた「利上げ」にいら立ち,3,0,トランプ氏がG20でFRBを批判し、利上げにいら立ちを示した,162.055,Groq,速報,今日,トランプ氏G20でのFRB批判,True,○出来事の速報・米政権・米財務省・その他 (トランプ氏がＧ２０でＦＲＢ批判) / ○出来事の速報・米政権・米財務省・その他 (トランプ氏がＧ２０でＦＲＢ批判),読売新聞
 2026-12-15 13:30,2026-12-15 13:30,"NY Fed Manufacturing Actual 15.9 (Forecast 10.8, Previous 7.80)",1,1,NY Fed製造業指数15.9、予想上回る,162.029,Groq,速報,今日,NY Fed製造業指数,False,,FinancialJuice
 2026-12-15 15:10,2026-12-15 15:01,"US wholesale inflation falls 0.1% in November, but core PPI rises 0.4%, above economists' estimates | Hindustan Times",2,1,米11月PPIコアが予想上回る0.4%上昇,161.973,Groq,速報,今日,11月米卸売物価指数(PPI),False,,Hindustan Times
+2026-12-15 15:55,2026-12-15 15:34,"Direct Lending Stress Seen Growing as Fed Hikes Rates, ZCG Says",3,0,Fedが金利引き上げを実施、直接貸付ストレス増大,161.99,Groq,速報,今日,Fed金利引き上げ,False,"×解説・分析・FRB・引き締め・利上げの方向 (Fed Hikes Rates, ZCG Say)",Bloomberg
