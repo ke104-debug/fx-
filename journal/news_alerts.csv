@@ -567,3 +567,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-15 21:05,2026-12-15 21:01,Japan's US Treasury holdings 1.094 trln dlrs in Oct vs 1.063 trln in Sept.,1,1,日本の米国国債保有額が31億ドル増加,161.779,Groq,速報,今日,Japan Treasury Holdings,False,,FinancialJuice
 2026-12-15 21:05,2026-12-15 21:00,United Kingdom's US Treasury holdings $945 bln in Oct vs 986 bln in Sept.,1,-1,英国の米国国債保有額が41億ドル減少,161.779,Groq,速報,今日,UK Treasury Holdings,False,,FinancialJuice
 2026-12-15 23:05,2026-12-15 23:00,FRBに続き日銀も12月利上げ…日米の「その後の利上げペース」を見極めるポイントは？（愛宕伸康） - media.rakuten,3,-2,BOJが12月に利上げを決定,161.786,Groq,速報,今日,BOJ12月利上げ,True,○出来事の速報・日銀・引き締め・利上げの方向 (日銀12月利上げ) / ×解説・分析・日銀・その他 (「見極めるポイントは？」とあり、解説・分析記事の),media.rakuten-sec.net
+2026-12-15 23:15,2026-12-15 23:00,FRBに続き日銀も12月利上げ…日米の「その後の利上げペース」を見極めるポイントは？（愛宕伸康）,3,-2,日銀12月利上げ決定、円高圧力,161.786,Groq,速報,今日,BOJ12月利上げ,False,,Infoseek
