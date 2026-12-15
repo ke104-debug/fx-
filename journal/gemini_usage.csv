@@ -2125,3 +2125,5 @@ time_utc,pt_day,job,model,outcome,code,tokens
 2026-12-15 14:50:06,2026-12-15,指標の結果,gemini-flash-latest,fail,503,0
 2026-12-15 14:50:06,2026-12-15,指標の結果,gemini-3.5-flash-lite,fail,503,0
 2026-12-15 14:50:11,2026-12-15,ニュース,groq (先に),ok,,0
+2026-12-15 15:15:30,2026-12-15,30分の見立ての試し,gemini-flash-latest,fail,503,0
+2026-12-15 15:15:31,2026-12-15,30分の見立ての試し,gemini-3.5-flash-lite,ok,,390
