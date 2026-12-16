@@ -842,8 +842,9 @@ def run(cache, m1, miss) -> str:
         (13, lambda: __import__("fxpred.lab_topics2", fromlist=["x"]).topic13(cache, m1, miss)),
         (14, lambda: __import__("fxpred.lab_topics2", fromlist=["x"]).topic14(cache)),
         (15, lambda: __import__("fxpred.lab_topics2", fromlist=["x"]).topic15(cache, miss)),
+        (17, lambda: __import__("fxpred.lab_topics2", fromlist=["x"]).topic17(m1)),
     ]
-    order = {k: i for i, k in enumerate((1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15))}
+    order = {k: i for i, k in enumerate((1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 17))}
     body = {}
     for k, f in steps:
         if on and k not in on:

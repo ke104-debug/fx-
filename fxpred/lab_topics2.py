@@ -550,3 +550,81 @@ def memory_text(n=40) -> str:
         return "まだ無い"
     m = pd.read_csv(MEMORY).tail(n)
     return "\n".join(f"- [{r.verdict}] {r.item}: {str(r.why)[:140]}" for r in m.itertuples())
+
+
+# ---- お題17 (2026-12-16 利用者の指示: 朝8時に買うと、8時の1分足の高値を何分で上回るか。週末研究に追加) ----
+# チャットで出した数字: 8時の高値を上回るまで 中央値3分・5分以内60%・1時間以内88% (2004〜2026, Bid)。
+# ただし値がでたらめに動いても近くの高値はすぐ越えるので、他の時刻と比べないと有益かどうか分からない。
+# 確かめること: (1) 各時刻 (日本時間 0〜23時の00分の足) で同じ数字 (2) 高値を越える前にどれだけ下がるか
+# (3) 手数料込みで、次の足の始値で買い・その足の高値+1pipで利確・安値−1pipで損切り・60分で手じまい の成績
+COST17 = 0.003          # 往復0.2pips + 滑り0.1pips (円)
+PIP = 0.01
+
+
+def topic17(m1) -> list[str]:
+    x = m1.copy()
+    x.index = x.index.tz_convert("Asia/Tokyo")
+    t = x.index.values
+    H, Lo, O, C = (x[k].values for k in ("High", "Low", "Open", "Close"))
+    st = np.where(x.index.minute == 0)[0]
+    st = st[st + 1 < len(x)]
+    hrs = x.index.hour.values[st]
+    rows_hit, trades = [], []
+    for i in st:
+        j = np.searchsorted(t, t[i] + np.timedelta64(240, "m"))
+        w = H[i + 1:j]
+        if len(w) < 30:
+            continue
+        hit = np.nonzero(w > H[i])[0]
+        mins = (t[i + 1 + hit[0]] - t[i]) / np.timedelta64(1, "m") if len(hit) else np.nan
+        e = O[i + 1]
+        lo_before = Lo[i + 1:i + 2 + hit[0]].min() if len(hit) else Lo[i + 1:j].min()
+        rows_hit.append((x.index[i], mins, (e - lo_before) / PIP))
+        # 取引: 次の足の始値で買い (Bid + 手数料)、利確 高値+1pip・損切り 安値−1pip・60分で手じまい
+        tp, sl = H[i] + PIP, Lo[i] - PIP
+        risk = e + COST17 - sl
+        if risk <= 0:
+            continue
+        k1 = min(i + 61, len(x))
+        out = C[k1 - 1]
+        for k in range(i + 1, k1):
+            if Lo[k] <= sl:          # 同じ足で両方に触れたら損切りを先とする (甘く見ない)
+                out = sl; break
+            if H[k] >= tp:
+                out = tp; break
+        trades.append((x.index[i + 1], (out - e - COST17) / risk))
+    hs = pd.DataFrame(rows_hit, columns=["entry", "mins", "mae"])
+    hs["hour"] = hs.entry.dt.hour
+    tr = pd.DataFrame(trades, columns=["entry", "R"])
+    tr["hour"] = tr.entry.dt.hour
+    tr["entry"] = tr.entry.dt.tz_convert("UTC")
+    now = f"{_now():%Y-%m-%d %H:%M}"
+    rows, tab = [], []
+    for h in range(24):
+        a, b = hs[hs.hour == h], tr[tr.hour == h]
+        if len(a) < 200 or len(b) < 200:
+            continue
+        g = _grp_stats(b)
+        r = {"time_utc": now, "topic": 17, "ver": VER, "item": f"{h}時の足の高値 (日本時間)", "exit": "利確 高値+1pip・損切り 安値−1pip・60分",
+             **g, "mfe_med": _rd(a.mins.median(), 1), "mfe_05": _rd((a.mins <= 5).mean()), "mfe_1": _rd((a.mins <= 60).mean()),
+             "stop_rate": _rd(a.mae.median(), 2)}
+        rows.append(r)
+        tab.append((h, r))
+    _save_rows(rows)
+    L = ["## お題17: 朝8時に買うと、8時の1分足の高値を何分で上回るか (他の時刻と比べる)", "",
+         "各時刻の00分の1分足について: 高値を上回るまでの分 (中央値)・5分以内/1時間以内の割合・上回る前に入値から下がった幅 (中央値 pips)。",
+         "取引は 次の足の始値で買い、その足の高値+1pipで利確・安値−1pipで損切り・60分で手じまい (手数料込み、R=損切り幅)。作る (〜2015) / 確かめる (2016〜)", "",
+         "| 時刻 | 中央値(分) | 5分以内 | 1時間以内 | 越える前の下げ(pips) | 取引数 | 平均R 作る | 平均R 確かめ | 勝率 確かめ |",
+         "|---|---|---|---|---|---|---|---|---|"]
+    for h, r in tab:
+        f = lambda v, p=False: "-" if v is None else (f"{v:.0%}" if p else f"{v:+.3f}")
+        L.append(f"| {'**8時**' if h == 8 else f'{h}時'} | {r['mfe_med']} | {r['mfe_05']:.0%} | {r['mfe_1']:.0%} | {r['stop_rate']} | {r['n']} | "
+                 f"{f(r['build'])} | {f(r['check'])} | {f(r['win_check'], True)} |")
+    r8 = dict(tab).get(8)
+    if r8:
+        others = [r["check"] for h, r in tab if h != 8 and r["check"] is not None]
+        good = (r8["build"] or -1) > 0 and (r8["check"] or -1) > 0 and r8["check"] > np.median(others)
+        L += ["", f"判定: 8時は {'両方の期間でプラスで、他の時刻の真ん中より良い (候補。通知に使うかは利用者に相談)' if good else '他の時刻と比べて特別な有利さは確認できない'}"]
+        remember("お題17 朝8時の高値越え", "8時の足の高値を越える買い", "採用の候補" if good else "不採用",
+                 f"確かめ {r8['check']}R・作る {r8['build']}R・他の時刻の中央値 {np.median(others):+.3f}R")
+    return L + [""]
