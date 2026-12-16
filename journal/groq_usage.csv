@@ -9748,3 +9748,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-16 05:50,買い派売り派の議論,2,openai/gpt-oss-120b,ok,5
 2026-12-16 05:54,点検の全体の見直し,2,qwen/qwen3.8-27b,ok,39
 2026-12-16 05:54,点検の全体の見直し,2,-,fail,
+2026-12-16 06:00,ニュース速報,1,openai/gpt-oss-120b,ok,4
