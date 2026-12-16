@@ -1346,3 +1346,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-16 00:22,調査,qwen/qwen3.8-27b,444,76,520
 2026-12-16 00:22,調査,allam-2-7b,945,137,1082
 2026-12-16 00:22,調査,allam-2-7b,904,196,1100
+2026-12-16 00:25,見出しの分類,allam-2-7b,1147,2950,4097
