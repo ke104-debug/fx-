@@ -628,3 +628,85 @@ def topic17(m1) -> list[str]:
         remember("お題17 朝8時の高値越え", "8時の足の高値を越える買い", "採用の候補" if good else "不採用",
                  f"確かめ {r8['check']}R・作る {r8['build']}R・他の時刻の中央値 {np.median(others):+.3f}R")
     return L + [""]
+
+
+# ---- お題18 (2026-12-16 利用者: 『どこかの時間で5pipsだけ利確目標とした場合の勝率が知りたい。8時がその日の最高値になることはほぼ無い。
+# 最高値が出づらい時間に買い、最安値が出づらい時間に売ればいい説。その逆も』) ----
+# 1日は日本時間7時 (NY の終わり) から翌7時。(1) その日の最高値・最安値が出た時刻の割合 (2) 各時刻の00分の次の足の始値で
+# 買い/売り、利確5pips・損切り 5/10/20pips・8時間で手じまい の勝率と平均 pips (手数料込み)。作る (〜2015) / 確かめる (2016〜)
+TP18, SLS18, HOLD18 = 5, (5, 10, 20), 480
+
+
+def _first(mask):
+    return int(np.argmax(mask)) if mask.any() else -1
+
+
+def topic18(m1) -> list[str]:
+    x = m1.copy()
+    x.index = x.index.tz_convert("Asia/Tokyo")
+    t, H, Lo, O, C = x.index.values, x.High.values, x.Low.values, x.Open.values, x.Close.values
+    hr = x.index.hour.values
+    # (1) 最高値・最安値が出た時刻
+    day = (x.index - pd.Timedelta(hours=7)).normalize()
+    g = pd.DataFrame({"h": H, "l": Lo, "hr": hr, "d": day})
+    hi_hr = g.loc[g.groupby("d").h.idxmax(), "hr"].value_counts(normalize=True)
+    lo_hr = g.loc[g.groupby("d").l.idxmin(), "hr"].value_counts(normalize=True)
+    # (2) 5pips 利確の取引
+    st = np.where(x.index.minute == 0)[0]
+    st = st[st + 2 < len(x)]
+    res = []
+    for i in st:
+        j = min(np.searchsorted(t, t[i] + np.timedelta64(HOLD18, "m")), len(x))
+        e = O[i + 1]
+        h, l = H[i + 1:j], Lo[i + 1:j]
+        if len(h) < 60:
+            continue
+        for side in (1, -1):
+            buy = side > 0
+            ein = e + COST17 if buy else e - COST17           # 手数料を入値に乗せる
+            k_tp = _first(h >= ein + TP18 * PIP) if buy else _first(l <= ein - TP18 * PIP)
+            for sl in SLS18:
+                k_sl = _first(l <= ein - sl * PIP) if buy else _first(h >= ein + sl * PIP)
+                if k_tp >= 0 and (k_sl < 0 or k_tp < k_sl):   # 同じ足で両方なら損切りを先 (甘く見ない)
+                    p = TP18
+                elif k_sl >= 0:
+                    p = -sl
+                else:
+                    p = (C[j - 1] - ein) / PIP * side
+                res.append((x.index[i + 1], hr[i], side, sl, p))
+    r = pd.DataFrame(res, columns=["entry", "hour", "side", "sl", "pips"])
+    r["y"] = r.entry.dt.year
+    now = f"{_now():%Y-%m-%d %H:%M}"
+    rows, L = [], ["## お題18: 時刻ごとの 5pips 利確の勝率 (最高値・最安値の出にくい時刻に入る説)", "",
+                   "1日は日本時間7時〜翌7時。各時刻の00分の次の足の始値で入り、利確5pips・損切り 5/10/20pips・8時間で手じまい。手数料・滑り 0.3pips 込み。"
+                   "勝率と平均pipsを 作る (〜2015) / 確かめる (2016〜) で出す。損切り10pipsの表を載せ、全部は journal/lab_topics.csv", ""]
+    best = []
+    for sl in SLS18:
+        for side in (1, -1):
+            for h in range(24):
+                a = r[(r.sl == sl) & (r.side == side) & (r.hour == h)]
+                if len(a) < 300:
+                    continue
+                b, c = a[a.y <= 2015], a[a.y >= 2016]
+                q = {"time_utc": now, "topic": 18, "ver": VER, "item": f"{h}時に{'買い' if side > 0 else '売り'}",
+                     "exit": f"利確5pips・損切り{sl}pips・8時間", "n": len(a), "R": _rd(a.pips.mean(), 3),
+                     "win": _rd((a.pips > 0).mean()), "build": _rd(b.pips.mean(), 3), "check": _rd(c.pips.mean(), 3),
+                     "win_build": _rd((b.pips > 0).mean()), "win_check": _rd((c.pips > 0).mean()),
+                     "mfe_05": _rd(hi_hr.get(h, 0.0)), "mfe_1": _rd(lo_hr.get(h, 0.0))}
+                rows.append(q)
+                if q["build"] > 0 and q["check"] > 0:
+                    best.append(q)
+    _save_rows(rows)
+    L += ["| 時刻 | その日の最高値が出た割合 | 最安値が出た割合 | 買い 勝率 作る/確かめ | 買い 平均pips 確かめ | 売り 勝率 作る/確かめ | 売り 平均pips 確かめ |",
+          "|---|---|---|---|---|---|---|"]
+    for h in range(24):
+        q = {s: next((z for z in rows if z["item"] == f"{h}時に{s}" and "損切り10pips" in z["exit"]), None) for s in ("買い", "売り")}
+        if not all(q.values()):
+            continue
+        f = lambda z: f"{z['win_build']:.0%}/{z['win_check']:.0%} | {z['check']:+.2f}"
+        L.append(f"| {h}時 | {hi_hr.get(h, 0):.1%} | {lo_hr.get(h, 0):.1%} | {f(q['買い'])} | {f(q['売り'])} |")
+    L += ["", "両方の期間で平均pipsがプラスのもの (候補。本番の決まりに入れるかは『完全に有益』の物差しと利用者への相談で):"]
+    L += [f"- {z['item']} {z['exit']}: 勝率 {z['win_build']:.0%}/{z['win_check']:.0%}・平均 {z['build']:+.2f}/{z['check']:+.2f} pips" for z in best] or ["- 無し"]
+    remember("お題18 5pips利確×時刻", "最高値・最安値の出にくい時刻に入る", "保留 (候補あり、本番と同じ形で確かめる)" if best else "不採用",
+             f"両期間プラス {len(best)}個 / {len(rows)}個")
+    return L + [""]
