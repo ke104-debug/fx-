@@ -293,10 +293,65 @@ def _flow_watch(p: dict, bars: list[tuple], out: list):
                    15105570))
 
 
+# 見送った合図の『入り直しの合図』(2026-12-16 利用者『システムに今入ってないから、仮保有でよろしく。今入るべきなら、もう一度通じて』)。
+# 利用者が見送った (user_skipped.json) 合図だけが対象。1つの合図に1回だけ。次の3つがそろった時に送る (どれも元の合図より不利にならない側):
+#   1. 今の値段から、システムが見張っている損切りまでの幅が、元の合図の損切り幅の1.2倍以内 (損の大きさがほぼ同じ)
+#   2. 元の合図の値より、元の損切り幅の半分以上は先に進んでいない (追いかけて高い所で買わない)
+#   3. 合図の期限まで1時間以上ある。1日の損失の上限 (day_stop) で新しい通知が止まっている時は送らない
+# 売買の決まり・ほかの作戦の合図・重みは変えない。送ったものは journal/reentry.csv に残す (後で『入り直していたら』を答え合わせする)
+REENTRY = dict(stop_x=1.2, chase_x=0.5, min_left_h=1.0)
+REENTRY_LOG = os.path.join(os.path.dirname(__file__), "..", "journal", "reentry.csv")
+
+
+def _reentry(p: dict, c: float, now: int, out: list, skipped: set) -> None:
+    if p["id"] not in skipped or p.get("silent") or p.get("reentry_sent") or p.get("key") in ("U", "TF"):
+        return
+    side, e, st = p["side"], p["entry"], p["stop"]
+    r0 = p.get("risk0") or p.get("risk")
+    if not r0 or r0 <= 0:
+        return
+    dist = side * (c - st)
+    if not (0 < dist <= REENTRY["stop_x"] * r0):
+        return
+    if side * (c - e) > REENTRY["chase_x"] * r0:
+        return
+    left_h = (p["expire"] - now) / 3600
+    if left_h < REENTRY["min_left_h"]:
+        return
+    try:
+        from .org import money as _mo
+        if _mo.day_stop():
+            return
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("positions.reentry_daystop", _qe)
+    p["reentry_sent"] = now
+    word = "買い" if side == 1 else "売り"
+    try:
+        from .fmt import org_label
+        lab = (org_label(p.get("key")) or f"【{p.get('key')}】").replace("】", " の合図】", 1)
+    except Exception:
+        lab = f"【{p.get('key')} の合図】"
+    exp_jst = time.strftime("%m/%d %H:%M", time.gmtime(p["expire"] + 9 * 3600))
+    out.append((f"{lab}↩️ 入り直しの合図 USD/JPY ({word} {e:.3f})",
+                f"見送った{word} {e:.3f} に、今なら元の合図に近い条件で入れます\n"
+                f"**今 {c:.3f}** / 損切り **{st:.3f}** (今から {dist * 100:.1f}pips。元の合図は {r0 * 100:.1f}pips)\n"
+                f"合図の期限 {exp_jst} (日本時間) まで約{left_h:.0f}時間\n"
+                "入るなら: GitHub アプリ → Actions →『自分の取引を登録』→ 操作『登録』・約定価格・損切りに上の値 → Run\n"
+                "入らなければ操作は不要です (『仮』の記録は続きます)\n"
+                "※入り直しの決まりは 2026-12-16 に足したもので、まだ検証していません。送った回は記録して答え合わせします", 3447003))
+    try:
+        _jlog.append(REENTRY_LOG, {"time_utc": time.strftime("%Y-%m-%d %H:%M", time.gmtime(now)), "id": p["id"], "key": p.get("key"),
+                                   "side": side, "entry": e, "price": round(c, 3), "stop": st, "risk0_pips": round(r0 * 100, 1),
+                                   "dist_pips": round(dist * 100, 1), "left_h": round(left_h, 1)})
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("positions.reentry_log", _qe)
+
+
 def check(bars: list[tuple], save_state: bool = True) -> list[tuple[str, str, int]]:
     """1分足 (t, o, h, l, c) で保有中を確認し、決済などの通知 (タイトル, 本文, 色) を返す"""
     ps, keep, out = load(), [], []
     now = bars[-1][0]
+    skipped = _user_skipped()
     def _one(p):
         side, e, stop, tgt = p["side"], p["entry"], p["stop"], p["target"]
         word = "買い" if side == 1 else "売り"
@@ -358,6 +413,10 @@ def check(bars: list[tuple], save_state: bool = True) -> list[tuple[str, str, in
             p["half_sent"] = True
         if p.get("key") == "U":
             _flow_watch(p, bars, out)
+        try:
+            _reentry(p, c, now, out, skipped)
+        except Exception as _qe:
+            __import__("fxpred.quiet", fromlist=["note"]).note("positions.reentry", _qe)
         p["checked"] = now
     for p in ps:
         # 2026-12-06 点検 (AI) の指摘: 1件の記録が壊れていると全部の見張りが止まっていた。その1件だけ飛ばして残し、ほかは続ける
