@@ -1534,3 +1534,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-16 10:21,ニュースの読み取り,qwen/qwen3.8-27b,2805,539,3344
 2026-12-16 10:50,ニュースの読み取り,qwen/qwen3.8-27b,2893,539,3432
 2026-12-16 11:02,調査,allam-2-7b,792,142,934
+2026-12-16 11:05,ニュース速報,qwen/qwen3.8-27b,625,10,635
