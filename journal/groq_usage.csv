@@ -9870,3 +9870,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-16 12:19,調査,2,allam-2-7b,ok,76
 2026-12-16 12:20,調査,2,allam-2-7b,fail,
 2026-12-16 12:20,調査,2,-,fail,
+2026-12-16 12:25,ニュース速報,1,-,fail,
