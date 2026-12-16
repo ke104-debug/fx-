@@ -603,3 +603,4 @@ time_utc,where,count,sample
 2026-12-15 19:53,specialists:34,11,HTTPError HTTP Error 503: Service Unavailable
 2026-12-16 08:50,calendar:fetch,1,HTTPError HTTP Error 429: Too Many Requests
 2026-12-16 08:50,calendar:fetch,5,HTTPError HTTP Error 429: Too Many Requests
+2026-12-16 12:20,specialists:34,1,HTTPError HTTP Error 429: Too Many Requests
