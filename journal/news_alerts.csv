@@ -572,3 +572,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-15 23:30,2026-12-15 23:26,Japanese Yen extends losses as Tokyo reiterates pledge to act,2,2,東京が行動への誓約を改めて表明し、円安進行。,161.779,Gemini,速報,今日,日本当局の介入警戒発言,False,,www.tmgm.com
 2026-12-15 23:50,2026-12-15 23:50,Japan Nov trade balance -1.22 trillion yen: MOF (poll: -602.1 billion yen),2,2,日本の11月貿易赤字が予想を上回り円安,161.776,Groq,速報,今日,Japan Nov trade balance,False,,FinancialJuice
 2026-12-16 00:10,2026-12-15 23:55,"Japan trade deficit more than doubles to 1.22 trillion yen as exports miss, imports jump",1,1,貿易赤字が1.22兆円に拡大、円安圧力,161.755,Groq,速報,今日,Japan貿易赤字拡大,False,,investingLive
+2026-12-16 00:40,2026-12-16 00:35,日銀が31年ぶり高水準への利上げ準備、円は162円まで下落,2,1,日銀が31年ぶりに高水準利上げを準備、円が162円まで下落,161.841,Groq,速報,今日,日銀利上げ準備,False,,BigGo ファイナンス
