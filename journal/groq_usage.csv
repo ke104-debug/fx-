@@ -9649,3 +9649,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-16 00:50,見出しの分類,3,qwen/qwen3.8-27b,ok,69
 2026-12-16 00:50,見出しの分類,3,allam-2-7b,ok,80
 2026-12-16 00:50,ニュース速報,1,openai/gpt-oss-120b,ok,46
+2026-12-16 00:55,ニュース速報,1,openai/gpt-oss-120b,ok,45
