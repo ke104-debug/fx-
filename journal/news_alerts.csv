@@ -589,3 +589,7 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-16 13:30,2026-12-16 13:25,米GEベルノバ、四半期配当を2倍の1ドルに増額 スコット・ストラジクCEOが取締役会議長に就任,0,0,米GEベルノバ、配当を2倍に増額,162.07,Gemini,速報,今日,GEベルノバ配当増額,False,,BigGo ファイナンス
 2026-12-16 13:45,2026-12-16 13:45,US Treasury Secretary Bessent and UK's Chancellor Healey talk market implications of UK's 10-year vision,0,0,ベセント米財務長官とヒーリー英財務相が英10年構想の市場影響を協議,162.065,Gemini,速報,今日,米英財務相会談,False,,FinancialJuice
 2026-12-16 13:45,2026-12-16 13:41,US Treasury Secretary Bessent met UK's Healey on shared economic priorities; discussed European bond market developments,0,0,ベセント米財務長官が英財務相と会談、欧州債券市場の動向などを議論,162.065,Gemini,速報,今日,米英財務相会談,False,,FinancialJuice
+2026-12-16 14:10,2026-12-16 14:06,Fed's Bowman: Possible inflation pressures unwind quickly in 2027,1,-1,2027年にインフレ圧力が急速解消の可能性,162.061,Gemini,速報,今日,ボウマンFRB理事発言,False,,FinancialJuice
+2026-12-16 14:10,2026-12-16 14:06,Fed's Bowman: Lowering inflation remains my top priority,1,1,インフレ低下が引き続き最優先課題,162.061,Gemini,速報,今日,ボウマンFRB理事発言,False,,FinancialJuice
+2026-12-16 14:10,2026-12-16 14:05,Fed's Bowman: Unemployment rate overstates health of labor market,1,-1,失業率は労働市場の健全性を過大評価,162.061,Gemini,速報,今日,ボウマンFRB理事発言,False,,FinancialJuice
+2026-12-16 14:10,2026-12-16 14:05,Fed's Bowman: More restrictive policy could slow AI build-out,1,-1,より緊縮的な政策はAI構築を減速させ得る,162.061,Gemini,速報,今日,ボウマンFRB理事発言,False,,FinancialJuice
