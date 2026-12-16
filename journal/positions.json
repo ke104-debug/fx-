@@ -9,7 +9,7 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1797427319,
+  "checked": 1797427539,
   "alerts": [
    "shock"
   ]
@@ -29,7 +29,7 @@
   "atr": 0.0729,
   "best": 162.20399475097656,
   "risk": 0.0808519635881737,
-  "checked": 1797427319,
+  "checked": 1797427539,
   "moved_t": 1797408660
  },
  {
@@ -45,11 +45,11 @@
   "risk0": 0.0422,
   "mode": "trail",
   "atr": 0.0422,
-  "best": 162.05099487304688,
+  "best": 162.0760040283203,
   "risk": 0.04221343994140625,
   "silent": true,
   "midnight": true,
   "midnight_h": 1,
-  "checked": 1797427319
+  "checked": 1797427539
  }
 ]
