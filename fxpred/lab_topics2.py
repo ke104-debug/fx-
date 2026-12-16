@@ -710,3 +710,76 @@ def topic18(m1) -> list[str]:
     remember("お題18 5pips利確×時刻", "最高値・最安値の出にくい時刻に入る", "保留 (候補あり、本番と同じ形で確かめる)" if best else "不採用",
              f"両期間プラス {len(best)}個 / {len(rows)}個")
     return L + [""]
+
+
+# ---- お題19 (2026-12-16 利用者: 論文 Gu・Kelly・Xiu『Empirical Asset Pricing via Machine Learning』(RFS 2020) を見て
+# 『正直怪しいけど、これも週末に追加しといて』) ----
+# 論文の考え方 (単純な特徴量を木のモデルで組み合わせる・学習/調整/検証の3つに分ける) をドル円1時間足に当てる。
+# 特徴量はその時点までの値だけ: 1〜120時間のリターン・荒さ・直近の高安の中の位置・時刻・曜日。
+# 目的: 次の1時間 (次の足の始値→終値) が上か下か。学習 〜2012 / 調整 2013〜2015 (止める回数と入る強さを決める) / 確かめる 2016〜
+# 取引: 確かめる期間で、調整で決めた強さ以上の時だけ1時間持つ。手数料・滑り 0.3pips 込み。適当に入る場合と比べる
+
+
+def _feat19(h: pd.DataFrame) -> pd.DataFrame:
+    c = h.Close
+    r1 = np.log(c).diff()
+    f = pd.DataFrame(index=h.index)
+    for k in (1, 3, 6, 12, 24, 72, 120):
+        f[f"ret{k}"] = np.log(c / c.shift(k))
+    for k in (24, 120):
+        f[f"vol{k}"] = r1.rolling(k).std()
+        hi, lo = h.High.rolling(k).max(), h.Low.rolling(k).min()
+        f[f"pos{k}"] = (c - lo) / (hi - lo).replace(0, np.nan)
+    f["rng1"] = (h.High - h.Low) / (f.vol24 * c)
+    f["ret_z"] = f.ret24 / (f.vol120 * np.sqrt(24))
+    jst = h.index.tz_convert("Asia/Tokyo")
+    f["hour"], f["dow"] = jst.hour, jst.dayofweek
+    return f
+
+
+def topic19(m1) -> list[str]:
+    import lightgbm as lgb
+    h = m1.resample("1h").agg({"Open": "first", "High": "max", "Low": "min", "Close": "last"}).dropna()
+    f = _feat19(h)
+    nxt = (h.Close.shift(-1) - h.Open.shift(-1)) / PIP            # 次の足の始値で入り、その足の終値で出る (pips)
+    d = f.assign(y=(nxt > 0).astype(int), pips=nxt).dropna()
+    yr = d.index.year
+    tr, va, te = d[yr <= 2012], d[(yr >= 2013) & (yr <= 2015)], d[yr >= 2016]
+    X = list(f.columns)
+    m = lgb.LGBMClassifier(n_estimators=2000, learning_rate=0.02, num_leaves=15, min_child_samples=500, subsample=0.8,
+                           subsample_freq=1, colsample_bytree=0.8, reg_lambda=5.0, verbose=-1)
+    m.fit(tr[X], tr.y, eval_set=[(va[X], va.y)], callbacks=[lgb.early_stopping(100, verbose=False)])
+    pv, pt = m.predict_proba(va[X])[:, 1], m.predict_proba(te[X])[:, 1]
+
+    def pnl(p, s, th):
+        side = np.where(p > 0.5 + th, 1, np.where(p < 0.5 - th, -1, 0))
+        k = side != 0
+        return side[k] * s.pips.values[k] - COST17 / PIP, s.index[k]
+
+    # 入る強さは調整の期間だけで決める (確かめる期間は見ない)
+    ths = [0.0, 0.01, 0.02, 0.03, 0.05, 0.08]
+    sc = {th: (pnl(pv, va, th)[0].mean() if len(pnl(pv, va, th)[0]) >= 300 else -np.inf) for th in ths}
+    th = max(sc, key=sc.get)
+    p_te, idx = pnl(pt, te, th)
+    rng = np.random.default_rng(0)
+    rnd = [np.mean(rng.choice([-1, 1], len(te)) * te.pips.values - COST17 / PIP) for _ in range(200)]
+    acc = ((pt > 0.5) == (te.y.values == 1)).mean()
+    by_y = pd.Series(p_te, index=idx).groupby(idx.year).mean()
+    v_p = pnl(pv, va, th)[0]
+    imp = pd.Series(m.feature_importances_, index=X).sort_values(ascending=False)
+    good = len(p_te) >= 300 and p_te.mean() > 0 and v_p.mean() > 0 and p_te.mean() > np.percentile(rnd, 95)
+    now = f"{_now():%Y-%m-%d %H:%M}"
+    _save_rows([{"time_utc": now, "topic": 19, "ver": VER, "item": "勾配ブースティング 1時間足の向き", "exit": f"1時間・強さ{th}",
+                 "n": len(p_te), "R": _rd(p_te.mean(), 3), "win": _rd((p_te > 0).mean()), "build": _rd(v_p.mean(), 3),
+                 "check": _rd(p_te.mean(), 3), "win_build": _rd((v_p > 0).mean()), "win_check": _rd((p_te > 0).mean()),
+                 "random_R": _rd(float(np.mean(rnd)), 3), "candidate": bool(good)}])
+    remember("お題19 論文 Gu・Kelly・Xiu の機械学習", "勾配ブースティングで1時間足の向き", "保留 (候補、本番と同じ形で確かめる)" if good else "不採用",
+             f"確かめ {p_te.mean():+.2f}pips/回・向きの正解率 {acc:.1%}・プラスの年 {(by_y > 0).sum()}/{len(by_y)}")
+    return ["## お題19: 機械学習で1時間足の向き (論文 Gu・Kelly・Xiu 2020 の考え方をドル円に)", "",
+            "特徴量 (リターン・荒さ・高安の中の位置・時刻・曜日) を勾配ブースティングで組み合わせ、次の1時間の上下を予測。学習 〜2012 / 調整 2013〜2015 / 確かめる 2016〜。手数料・滑り 0.3pips 込み", "",
+            f"- 木の数 {m.best_iteration_}・入る強さ {th} (調整の期間で決めた)",
+            f"- 確かめる期間の向きの正解率 {acc:.1%} (全部の時間)",
+            f"- 取引: 調整 {len(v_p)}回 平均 {v_p.mean():+.2f}pips 勝率 {(v_p > 0).mean():.0%} / 確かめ {len(p_te)}回 平均 {p_te.mean():+.2f}pips 勝率 {(p_te > 0).mean():.0%}",
+            f"- 適当に入った場合 平均 {np.mean(rnd):+.2f}pips (上位5% {np.percentile(rnd, 95):+.2f})・確かめる期間でプラスの年 {(by_y > 0).sum()}/{len(by_y)}",
+            f"- 効いた特徴量: {', '.join(imp.index[:5])}",
+            f"- 判定: {'候補 (本番と同じ形で確かめてから利用者に相談)' if good else '有利さは確認できない'}", ""]
