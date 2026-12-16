@@ -584,3 +584,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-16 06:35,2026-12-16 06:33,Fed Interest Rate Probabilities,2,0,Fed利上げ確率が公表された,162.038,Groq,速報,今日,Fed利上げ確率,False,,FinancialJuice
 2026-12-16 08:30,2026-12-16 08:18,ドル円一時１６２．２０レベル、前日高値をわずかに更新＝ロンドン為替,2,1,ドル円が前日高値をわずかに更新し162.20円台,162.136,Groq,速報,今日,ドル円162.20円更新,False,,みんかぶ FX/為替
 2026-12-16 09:55,2026-12-16 09:45,"Japan’s yen continues slide, nearing low that triggered intervention",3,0,円安が介入を招いた水準に接近,162.053,Groq,速報,今日,円安介入警戒水準接近,False,"×相場の説明・その他・その他 (continues slide, nearing) / ×相場の説明・その他・その他 (continues slide, nea",Al Jazeera
+2026-12-16 13:15,2026-12-16 12:51,Japan's trade deficit widens as war on Iran drives up energy costs,1,-1,エネルギー価格高騰で日本の貿易赤字が拡大。,162.018,Gemini,速報,今日,日本貿易赤字拡大,False,,Howl.Link
