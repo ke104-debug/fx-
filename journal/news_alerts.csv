@@ -615,3 +615,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-17 02:15,2026-12-17 02:03,Dollar Holds Near 21-Month High As Fed Stays Hawkish,2,2,FRBが強硬姿勢を維持、ドル高が続く見通し,162.07,Groq,速報,今日,Fed hawkish stance,False,,Finimize
 2026-12-17 03:30,2026-12-17 03:21,日銀 金融政策決定会合 1.5％程度へ利上げの公算（テレビ朝日系（ANN））,3,0,日銀が1.5%程度へ利上げする公算,162.134,Groq,速報,今日,日銀1.5%利上げ公算,False,×予想・見通し・日銀・引き締め・利上げの方向 (「公算」という言葉で将来の予測と判断) / ×予想・見通し・日銀・引き締め・利上げの方向 (「公算」という表現),Yahoo!ニュース
 2026-12-17 03:35,2026-12-17 03:21,日銀 金融政策決定会合 1.5％程度へ利上げの公算 – Quebee キュエビー,2,-1,日銀会合で1.5%利上げの可能性が示唆された,162.138,Groq,速報,今日,日銀利上げ公算,False,,QAB 琉球朝日放送
+2026-12-17 03:40,2026-12-17 03:40,Japan's next fiscal year budget calls for about 40 trillion yen in new government bond issuance: sources,3,0,来年度予算で新国債発行40兆円と報道,162.154,Groq,速報,今日,来年度予算案・国債発行40兆円,True,"○観測報道・日本政府・財務省・その他 (sources, calls for) / ○観測報道・日本政府・財務省・その他 (sources, calls for",FinancialJuice
