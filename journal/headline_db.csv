@@ -2923,3 +2923,15 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-16 14:20,USD/JPY Forecast: Dollar Tests Intervention-Sensitive Levels Ahead Of BoJ Decision - TalkMarkets,Bank of Japan OR Ueda OR yen intervention,予定,今日,日銀,日銀決定前の介入警戒,3,0,両方
 2026-12-16 14:33,Fed's Bowman: I wouldn't object to altering or getting rid of dots.,速い入手先,解説,今日,FRB,ドットプロット廃止容認,1,0,ドル
 2026-12-16 14:32,Fed's Bowman: Fed rate projections are a distraction.,速い入手先,解説,今日,FRB,金利予測は紛らわしい,1,0,ドル
+2026-12-16 14:30,Fed's Bowman: Fed is working hard to ensure its systems are robust for cybersecurity risks,速い入手先,解説,今日,FRB,サイバーセキュリティ強化,1,0,ドル
+2026-12-16 14:35,Fed's Bowman: Shouldn't use rates to affect a particular sector,速い入手先,解説,今日,FRB,金利で特定セクター影響不可,1,0,ドル
+2026-12-16 14:35,Fed's Bowman: Impact of rates on AI build-out an open question,速い入手先,解説,今日,FRB,金利とAI投資の影響不明,1,0,ドル
+2026-12-16 14:38,Fed's Bowman: There is no dynamism in the job market.,速い入手先,解説,今日,FRB,労働市場にダイナミズムなし,2,-1,ドル
+2026-12-16 14:37,Fed's Bowman: Fed rate hikes are tightening financial conditions.,速い入手先,解説,今日,FRB,利上げで金融環境引き締め,2,1,ドル
+2026-12-16 14:44,Fed's Bowman: Expect to see inflation relax as energy prices ebb,速い入手先,解説,今日,FRB,エネルギー価格低下でインフレ緩和,2,-1,ドル
+2026-12-16 14:54,Intel Climbs 3% Despite Cantor Fitzgerald Cutting Its Price Target to $60 From $90 as Chip Stocks Rally on Trump's China Talks,Fed Powell OR FOMC OR Treasury yields surge,速報,今日,企業,インテル株価3%上昇,1,0,他
+2026-12-16 14:57,Fed's Bowman: Important to adjust policy gradually when we do,速い入手先,解説,今日,FRB,政策調整は段階的に行う,2,0,ドル
+2026-12-16 14:55,Fed's Bowman: We don't have the ability to collect all data on AI debt,速い入手先,解説,今日,FRB,AI債務データ収集能力なし,1,0,ドル
+2026-12-16 15:06,ニューヨーク外国為替市場概況・24時 ドル円、上値重い｜FX・為替ニュース,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,市場,ドル円の上値が重い,2,-1,両方
+2026-12-16 15:05,米国11月小売売上高は前月比横ばいの裏で：ガソリン価格急落が消費の底堅さを覆い隠す、FRBの利上げ圧力は依然根強い,FRB OR パウエル OR FOMC OR 米利下げ,解説,数日前,市場,小売売上高横ばい、利上げ圧力根強い,2,1,ドル
+2026-12-16 14:30,【発言】 ボウマン米連邦準備制度理事会（FRB）副議長「コアPCEインフレは来年緩和を予想」(フィスコ),FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,コアPCEインフレ来年緩和予想,2,-1,ドル
