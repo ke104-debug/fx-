@@ -1818,3 +1818,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-17 07:51,買い派売り派の議論,openai/gpt-oss-20b,1365,2048,3413
 2026-12-17 07:55,ニュース速報,openai/gpt-oss-20b,963,720,1683
 2026-12-17 08:00,ニュース速報,openai/gpt-oss-20b,936,1083,2019
+2026-12-17 08:05,ニュース速報,openai/gpt-oss-20b,950,440,1390
