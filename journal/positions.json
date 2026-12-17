@@ -9,7 +9,7 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1797491440,
+  "checked": 1797491736,
   "alerts": [
    "shock"
   ]
@@ -29,7 +29,7 @@
   "atr": 0.0548,
   "best": 162.18699645996094,
   "risk": 0.037789481026777594,
-  "checked": 1797491440,
+  "checked": 1797491736,
   "moved_t": 1797490560
  },
  {
@@ -50,25 +50,6 @@
   "silent": true,
   "midnight": true,
   "midnight_h": 0,
-  "checked": 1797491440
- },
- {
-  "id": "MC4-1797490841",
-  "side": 1,
-  "entry": 162.134,
-  "stop": 162.134,
-  "target": 212.134,
-  "key": "MC4",
-  "opened": 1797490841,
-  "expire": 1797577241,
-  "half_sent": false,
-  "risk0": 0.0215,
-  "mode": "trail",
-  "atr": 0.0445,
-  "best": 162.18699645996094,
-  "risk": 0.02150508335657264,
-  "silent": true,
-  "checked": 1797491440,
-  "moved_t": 1797491160
+  "checked": 1797491736
  }
 ]
