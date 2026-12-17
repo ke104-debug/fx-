@@ -10355,3 +10355,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-17 04:21,ニュースの読み取り,1,qwen/qwen3.8-27b,ok,25
 2026-12-17 04:21,調査,2,allam-2-7b,ok,31
 2026-12-17 04:25,ニュース速報,1,qwen/qwen3.8-27b,ok,24
+2026-12-17 04:35,ニュース速報,1,qwen/qwen3.8-27b,ok,23
