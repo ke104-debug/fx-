@@ -1604,3 +1604,5 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-16 19:03,点検の全体の見直し,qwen/qwen3.8-27b,2010,58,2068
 2026-12-16 19:04,点検の補助,openai/gpt-oss-20b,666,311,977
 2026-12-16 19:04,点検の補助,openai/gpt-oss-20b,1091,1310,2401
+2026-12-17 00:00,見出しの分類,allam-2-7b,1324,2265,3589
+2026-12-17 00:00,ニュース速報,openai/gpt-oss-120b,779,1188,1967
