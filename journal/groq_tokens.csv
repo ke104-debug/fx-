@@ -1728,3 +1728,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-17 03:40,ニュース速報,qwen/qwen3.8-27b,531,117,648
 2026-12-17 03:40,速報の確認,qwen/qwen3.8-27b,430,60,490
 2026-12-17 03:40,速報の確認,qwen/qwen3.8-27b,430,60,490
+2026-12-17 03:45,ニュース速報,qwen/qwen3.8-27b,683,117,800
