@@ -632,3 +632,5 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-17 12:35,2026-12-17 12:33,Fed's Hammack: Fed will need to raise rates ‘a few more times in 2027'.,2,1,Fedのハマック氏が2027年に数回の追加利上げが必要になると発言。,161.758,Gemini,速報,今日,Fed Hammack 2027年利上げ示唆,False,,FinancialJuice
 2026-12-17 13:30,2026-12-17 13:30,"US Philly Fed Business Index Actual 2.3 (Forecast 12, Previous 6.3)",2,-1,米フィラデルフィア連銀製造業景況指数は2.3と予想12を下回る結果となった。,161.341,Gemini,速報,今日,米フィラデルフィア連銀製造業景況指数,False,,FinancialJuice
 2026-12-17 13:50,2026-12-17 13:38,円急騰、一時161円近辺 為替介入巡り疑心暗鬼の買い,3,-2,円が急騰し一時161円近辺へ。為替介入への警戒感が強まっている。,161.286,Gemini,速報,今日,Japan intervention weigh,False,,日本経済新聞
+2026-12-17 14:15,2026-12-17 14:13,"Japan Finmin Katayama: Told the G7 meeting that forex has impact on global capital flows, trade",2,1,片山財務相がG7で為替が国際資本フローや貿易に影響を与えると発言。,161.368,Gemini,速報,今日,片山財務相G7発言,False,,FinancialJuice
+2026-12-17 14:15,2026-12-17 14:11,"Japan Finmin Katayama: No change to Japan, US commitments on forex",2,0,日米の為替に関するコミットメントに変更はないと表明。,161.368,Gemini,速報,今日,片山財務相G7発言,False,,FinancialJuice
