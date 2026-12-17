@@ -634,3 +634,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-17 13:50,2026-12-17 13:38,円急騰、一時161円近辺 為替介入巡り疑心暗鬼の買い,3,-2,円が急騰し一時161円近辺へ。為替介入への警戒感が強まっている。,161.286,Gemini,速報,今日,Japan intervention weigh,False,,日本経済新聞
 2026-12-17 14:15,2026-12-17 14:13,"Japan Finmin Katayama: Told the G7 meeting that forex has impact on global capital flows, trade",2,1,片山財務相がG7で為替が国際資本フローや貿易に影響を与えると発言。,161.368,Gemini,速報,今日,片山財務相G7発言,False,,FinancialJuice
 2026-12-17 14:15,2026-12-17 14:11,"Japan Finmin Katayama: No change to Japan, US commitments on forex",2,0,日米の為替に関するコミットメントに変更はないと表明。,161.368,Gemini,速報,今日,片山財務相G7発言,False,,FinancialJuice
+2026-12-17 14:30,2026-12-17 14:24,為替に関する日米間のコミットメントは不変＝片山財務相,1,0,片山財務相が日米間の為替コミットメントは不変と発言。,161.429,Gemini,速報,今日,日米為替コミットメント,False,,Reuters
