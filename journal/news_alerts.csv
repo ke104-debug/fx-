@@ -614,3 +614,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-17 00:35,2026-12-17 00:25,Dollar Index Hits 21-Month High of 106.6; Yen at 162 Level Reignites Intervention Watch,1,1,ドル指数が21か月ぶりの106.6に上昇、円は162円で介入観測が再燃,162.129,Groq,速報,今日,ドル指数高・円162介入警戒,False,,finance.biggo.com
 2026-12-17 02:15,2026-12-17 02:03,Dollar Holds Near 21-Month High As Fed Stays Hawkish,2,2,FRBが強硬姿勢を維持、ドル高が続く見通し,162.07,Groq,速報,今日,Fed hawkish stance,False,,Finimize
 2026-12-17 03:30,2026-12-17 03:21,日銀 金融政策決定会合 1.5％程度へ利上げの公算（テレビ朝日系（ANN））,3,0,日銀が1.5%程度へ利上げする公算,162.134,Groq,速報,今日,日銀1.5%利上げ公算,False,×予想・見通し・日銀・引き締め・利上げの方向 (「公算」という言葉で将来の予測と判断) / ×予想・見通し・日銀・引き締め・利上げの方向 (「公算」という表現),Yahoo!ニュース
+2026-12-17 03:35,2026-12-17 03:21,日銀 金融政策決定会合 1.5％程度へ利上げの公算 – Quebee キュエビー,2,-1,日銀会合で1.5%利上げの可能性が示唆された,162.138,Groq,速報,今日,日銀利上げ公算,False,,QAB 琉球朝日放送
