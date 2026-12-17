@@ -10403,3 +10403,6 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-17 06:20,調査,2,allam-2-7b,ok,32
 2026-12-17 06:20,調査,2,openai/gpt-oss-20b,ok,50
 2026-12-17 06:35,ニュース速報,1,openai/gpt-oss-20b,ok,49
+2026-12-17 06:40,ニュース速報,1,openai/gpt-oss-20b,ok,48
+2026-12-17 06:40,速報の確認,1,openai/gpt-oss-20b,ok,47
+2026-12-17 06:40,速報の確認,1,openai/gpt-oss-20b,ok,46
