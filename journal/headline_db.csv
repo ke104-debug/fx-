@@ -2899,3 +2899,15 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-16 14:04,Fed's Bowman: Concerned about cyber risks from AI,速い入手先,コラム,不明,FRB,AIサイバーリスク,0,0,他
 2026-12-16 14:03,"Fed's Bowman: Expect AI adoption to raise productivity, lower inflation pressures",速い入手先,解説,不明,FRB,AI生産性向上,1,-1,ドル
 2026-12-16 14:03,Fed's Bowman: Complex and circular financing of data-center buildout makes it harder to assess risk; see risks to financial stability from AI financin,速い入手先,解説,不明,FRB,データセンター資金リスク,0,0,他
+2026-12-16 14:02,"Fed's Bowman: Expects SI adoption to raise productivity, lower inflation pressures",速い入手先,解説,今日,FRB,AI採用で生産性向上・インフレ圧力低下,2,-1,ドル
+2026-12-16 14:01,"Fed's Bowman: See conditions in energy markets, durability of the buildout momentum as particularly important",速い入手先,解説,今日,FRB,エネルギー市場と建設モメンタムの重要性,1,0,ドル
+2026-12-16 14:06,Fed's Bowman: Possible inflation pressures unwind quickly in 2027,速い入手先,解説,今日,FRB,2027年のインフレ圧力は速やかに解消,2,-1,ドル
+2026-12-16 14:06,Fed's Bowman: Lowering inflation remains my top priority,速い入手先,解説,今日,FRB,インフレ低下が最優先事項,2,-1,ドル
+2026-12-16 14:05,Fed's Bowman: Unemployment rate overstates health of labor market,速い入手先,解説,今日,FRB,失業率は労働市場の健全性を過大評価,1,0,ドル
+2026-12-16 14:05,Fed's Bowman: More restrictive policy could slow AI build-out,速い入手先,解説,今日,FRB,抑制的政策はAI建設を減速させる,2,1,ドル
+2026-12-16 14:07,【発言】 ボウマン米連邦準備制度理事会（FRB）副議長「AIファイナンシングによる金融安定リスクが見られる」(フィスコ),FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,AIファイナンスによる金融安定リスク,2,1,ドル
+2026-12-16 14:13,【発言】 ボウマン米連邦準備制度理事会（FRB）副議長「より抑制的な政策はAI建設を減速させる可能性」(フィスコ),FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,抑制的政策はAI建設を減速させる,2,1,ドル
+2026-12-16 14:16,JPMorgan: Hawkish Fed Seen as Biggest Risk to Equities Amid Market Deleveraging - FJElite,速い入手先,解説,今日,市場,ハト派FRBが株式最大のリスク,2,-1,ドル
+2026-12-16 14:19,【要人発言】FRB副議長「エネルギー価格が下落し続ければ、インフレ率はすぐに2％の目標に戻る可能性」(トレーダーズ・ウェブ),為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,FRB,エネルギー下落でインフレ率2%へ,2,-1,ドル
+2026-12-16 13:26,日銀・植田総裁 次の利上げについて“来月開く会合含め検討” 仮に利上げすると3か月ぶりで3か月に一度のペースが続くことに,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,今日,日銀,来月会合で利上げ検討、3ヶ月ペース,3,1,円
+2026-12-16 14:25,Fed's Bowman: I won't reveal if the outlier 2027 rate projection was hers.,速い入手先,解説,今日,FRB,2027年異例の金利予測は本人か明言せず,1,0,ドル
