@@ -10439,3 +10439,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-17 07:51,買い派売り派の議論,2,openai/gpt-oss-20b,fail,
 2026-12-17 07:51,買い派売り派の議論,2,-,fail,
 2026-12-17 07:55,ニュース速報,1,openai/gpt-oss-20b,ok,17
+2026-12-17 08:00,ニュース速報,1,openai/gpt-oss-20b,ok,16
