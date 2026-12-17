@@ -146,8 +146,8 @@ def skip(*_) -> str:
     d["ids"] = sorted(set(d.get("ids", [])) | {p["id"]})
     json.dump(d, open(positions.SKIPPED, "w"), ensure_ascii=False, indent=1)
     word = "買い" if p["side"] == 1 else "売り"
-    body = f"{word} {p['entry']:.3f} ({p.get('key')}) は入らなかったものとして『仮』にしました。保有中には入れず、『入っていたら』の結果を記録し続けます"
-            "\n値段が合図の値の近くに戻り、損切りまでの幅が元の合図とほぼ同じになったら『↩️ 入り直しの合図』を1回だけ送ります"
+    body = (f"{word} {p['entry']:.3f} ({p.get('key')}) は入らなかったものとして『仮』にしました。保有中には入れず、『入っていたら』の結果を記録し続けます"
+            "\n値段が合図の値の近くに戻り、損切りまでの幅が元の合図とほぼ同じになったら『↩️ 入り直しの合図』を1回だけ送ります")
     _out("📝 見送りを登録 USD/JPY", body, 9807270)
     return body
 
