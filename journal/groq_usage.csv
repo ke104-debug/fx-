@@ -10386,3 +10386,6 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-17 05:50,ニュースの読み取り,1,qwen/qwen3.8-27b,ok,3
 2026-12-17 05:50,買い派売り派の議論,2,qwen/qwen3.8-27b,ok,2
 2026-12-17 05:50,ニュース速報,1,qwen/qwen3.8-27b,ok,1
+2026-12-17 05:55,ニュース速報,1,openai/gpt-oss-20b,ok,58
+2026-12-17 05:55,速報の確認,1,openai/gpt-oss-20b,ok,57
+2026-12-17 05:55,速報の確認,1,openai/gpt-oss-20b,ok,56

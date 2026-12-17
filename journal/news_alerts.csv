@@ -618,3 +618,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-17 03:40,2026-12-17 03:40,Japan's next fiscal year budget calls for about 40 trillion yen in new government bond issuance: sources,3,0,来年度予算で新国債発行40兆円と報道,162.154,Groq,速報,今日,来年度予算案・国債発行40兆円,True,"○観測報道・日本政府・財務省・その他 (sources, calls for) / ○観測報道・日本政府・財務省・その他 (sources, calls for",FinancialJuice
 2026-12-17 03:45,2026-12-17 03:41,Japan tax revenue for next fiscal year at record above 90 trillion yen: says,2,-1,来年度税収が90兆円超えの過去最高と発表,162.153,Groq,速報,今日,来年度税収90兆円超え,False,,FinancialJuice
 2026-12-17 05:20,2026-12-17 05:14,日銀が決定会合、政策金利を1.5％程度に利上げの公算大 物価上昇率2％超えの可能性踏まえ最終判断へ,2,2,日銀、政策金利を約1.5%に引き上げる可能性大,162.107,Groq,速報,今日,日銀利上げ公算大,False,,Yahoo!ニュース
+2026-12-17 05:55,2026-12-17 05:51,日銀1.5%へ利上げ観測｜住宅ローンの返済額はいつ変わる？,3,-2,日銀が1.5%へ利上げを観測、住宅ローン返済額に影響,162.096,Groq,速報,今日,日銀利上げ1.5%,False,○観測報道・日銀・引き締め・利上げの方向 (日銀1.5%へ利上げ観測) / ×出来事の速報・日銀・引き締め・利上げの方向 (日銀1.5%へ利上げ観測),CRYPTO TIMES
