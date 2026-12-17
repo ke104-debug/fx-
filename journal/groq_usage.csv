@@ -10701,3 +10701,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-17 19:07,点検の補助,2,openai/gpt-oss-120b,ok,45
 2026-12-17 19:07,点検の補助,2,openai/gpt-oss-120b,ok,44
 2026-12-17 19:12,見出しの分類,3,-,fail,
+2026-12-17 19:15,見出しの分類,3,-,fail,
