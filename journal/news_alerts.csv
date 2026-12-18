@@ -660,3 +660,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-18 03:05,2026-12-18 03:05,BoJ: underlying CPI inflation likely to stay near 2% as central bank tweaks monetary easing,2,1,基礎CPIは2%付近で推移、金融緩和微調整,161.196,Groq,速報,今日,BOJインフレ見通し,False,,FinancialJuice
 2026-12-18 03:05,2026-12-18 03:02,BoJ: CPI rising to about 2.5% recently on import price increase and other factors,2,-1,輸入価格上昇でCPIは約2.5%に上昇,161.196,Groq,速報,今日,BOJインフレ見通し,False,,FinancialJuice
 2026-12-18 03:05,2026-12-18 02:57,Yen Pares Gains After BOJ Raises Rates With Two Dissents,3,-1,利上げに2名反対、円は一時上昇,161.196,Groq,速報,今日,日銀1.5%利上げ決定会合,False,,Bloomberg
+2026-12-18 03:07,2026-12-18 02:59,日銀 政策金利1.5%に引き上げへ,3,-2,日銀が政策金利を1.5%に引き上げると発表,161.137,Groq,速報,今日,日銀利上げ1.5%,False,,Yahoo!ニュース
