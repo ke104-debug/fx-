@@ -2995,3 +2995,24 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-17 13:44,Fed's Goolsbee: Rise in tech good prices shows impact of AI investment,速い入手先,解説,今日,FRB,AI投資がテック製品価格に影響,1,1,ドル
 2026-12-17 13:43,Fed's Goolsbee: Cost pressures from AI are spreading,速い入手先,解説,今日,FRB,AI由来のコスト圧力が拡大,1,1,ドル
 2026-12-17 13:42,Fed's Goolsbee: Inflation situation is not great,速い入手先,解説,今日,FRB,インフレ状況は良くないと発言,2,1,ドル
+2026-12-17 13:41,"Fed's Goolsbee: Low hire, low fire started happening before AI investment surge",速い入手先,解説,不明,FRB,AI投資前の雇用動向,1,0,ドル
+2026-12-17 13:41,"Fed's Goolsbee: Job market feels pretty stable, but stability doesn't mean the sector feels great given low hiring - CNBC",速い入手先,解説,不明,FRB,雇用市場の安定感,1,0,ドル
+2026-12-17 13:38,円急騰、一時161円近辺 為替介入巡り疑心暗鬼の買い,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,市場,円急騰と介入疑念,3,-2,円
+2026-12-17 13:50,Fed's Goolsbee: One of the 'most optimistic' on the Fed about the longer-run future of low rates,速い入手先,解説,不明,FRB,長期低金利への楽観,1,0,ドル
+2026-12-17 13:47,"Fed's Goolsbee: Fed should not be committing to a rate path, should be focused on data",速い入手先,解説,不明,FRB,データ重視の利上げ方針,2,0,ドル
+2026-12-17 13:46,Fed's Goolsbee: Steepness of rate hike path will be driven by inflation factors,速い入手先,解説,不明,FRB,インフレ要因による利上げ,2,0,ドル
+2026-12-17 13:46,Fed's Goolsbee: Demand-driven inflation tends to be more persistent,速い入手先,解説,不明,FRB,需要主導インフレの持続性,1,0,ドル
+2026-12-17 13:46,Fed's Goolsbee: Concerned inflation drivers are moving from supply shocks to demand overheating,速い入手先,解説,不明,FRB,需要過熱への懸念,2,0,ドル
+2026-12-17 13:26,欧州中央銀行、追加利上げ,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,今日,海外,ECB追加利上げ,2,0,他
+2026-12-17 12:56,FRB、バーゼル3規制案を近く最終決定へ－大手銀の資本規制緩和 フォトギャラリー | TBS CROSS DIG with Bloomberg,FRB OR パウエル OR FOMC OR 米利下げ,予定,今日,FRB,バーゼル3規制案最終決定,1,0,ドル
+2026-12-17 13:56,Santiment：FRB利下げ前にビットコインは底打ちの可能性,FRB OR パウエル OR FOMC OR 米利下げ,解説,今日,市場,FRB利下げ前のビットコイン,1,0,ドル
+2026-12-17 14:00,Effective fed funds rate 4.14% Dec. 16th vs 4.14% Dec. 15th,速い入手先,過去,昨日,FRB,実質FFレート4.14%,1,0,ドル
+2026-12-17 13:23,年末にかけてFRBのタカ派姿勢が鮮明化！ハマーク氏が「インフレマインド」の蔓延を警告、ウォール街は来年第1四半期の50ベーシスポイント追加利上げに賭け,FRB OR パウエル OR FOMC OR 米利下げ,速報,不明,FRB,FRBタカ派姿勢,3,1,両方
+2026-12-17 14:07,ECB and BoJ Hikes Didn't Weaken the Dollar This Year,Bank of Japan OR Ueda OR yen intervention,速報,不明,海外,ECB BoJ hikes,2,-1,両方
+2026-12-17 14:09,"Japan Finmin Katayama: Discussed global economy, Ukraine at G7 finance meeting",速い入手先,速報,不明,財務省,G7財務会議,2,0,他
+2026-12-17 13:39,リバランス資金のドル転について ｜かしん｜東大卒投資家,ドル円 急,コラム,不明,その他,ドル転リバランス,1,0,ドル
+2026-12-17 14:13,"Japan Finmin Katayama: Told the G7 meeting that forex has impact on global capital flows, trade",速い入手先,速報,不明,財務省,為替影響,2,0,両方
+2026-12-17 14:11,"Japan Finmin Katayama: No change to Japan, US commitments on forex",速い入手先,速報,不明,財務省,為替コミット,1,0,両方
+2026-12-17 14:16,エネルギー価格上昇の波及抑えると欧州中銀,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,不明,海外,エネルギー価格抑制,1,0,他
+2026-12-17 13:56,Santiment：FRB利下げ前にビットコインは底打ちの可能性,FRB OR パウエル OR FOMC OR 米利下げ,コラム,不明,その他,ビットコイン底,1,0,他
+2026-12-17 14:06,ドル円のピボットは１６１．５５円付近＝ＮＹ為替,ドル円 急,速報,今日,市場,ドル円ピボット,3,2,両方
