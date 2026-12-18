@@ -11025,3 +11025,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-18 06:00,ニュース速報,1,qwen/qwen3.8-27b,ok,27
 2026-12-18 06:05,ニュース速報,1,qwen/qwen3.8-27b,ok,26
 2026-12-18 06:10,ニュース速報,1,qwen/qwen3.8-27b,ok,25
+2026-12-18 06:15,ニュース速報,1,openai/gpt-oss-20b,ok,57
