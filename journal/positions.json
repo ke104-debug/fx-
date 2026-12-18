@@ -9,7 +9,7 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1797555037,
+  "checked": 1797555340,
   "alerts": [
    "shock"
   ]
@@ -35,20 +35,6 @@
    "trend",
    "break"
   ],
-  "checked": 1797555037
- },
- {
-  "id": "GTB-1797548400",
-  "side": 1,
-  "entry": 161.494,
-  "stop": 161.344,
-  "target": 211.494,
-  "key": "GTB",
-  "opened": 1797548400,
-  "expire": 1797555300.0,
-  "half_sent": false,
-  "risk0": 0.15,
-  "silent": true,
-  "checked": 1797555037
+  "checked": 1797555340
  }
 ]
