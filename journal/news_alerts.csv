@@ -672,3 +672,6 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-18 05:30,2026-12-18 04:52,AI進展の経済影響分析に着手 米FRB議長、複数事態を想定,2,0,FRB議長、AIの経済影響分析に着手,160.88,Groq,速報,今日,FRB議長AI経済影響分析,False,,北海道新聞デジタル
 2026-12-18 06:20,2026-12-18 06:11,"Japan lifts interest rate again, ending the year with most hikes since 1989",3,-2,日銀が再度利上げ、1989年以来最多の利上げ,160.799,Groq,速報,今日,日銀利上げ,True,○出来事の速報・日銀・引き締め・利上げの方向 (lifts interest rate agai) / ○出来事の速報・日銀・引き締め・利上げの方向 (lift,Yahoo! Finance Canada
 2026-12-18 06:31,2026-12-18 06:28,中継・日銀総裁会見 利上げ決定,3,1,日銀総裁会見で利上げ決定を中継,160.906,Groq,速報,今日,日銀1.5%利上げ決定会合,False,,Yahoo!ニュース
+2026-12-18 06:40,2026-12-18 06:40,BoJ's Governor Ueda: No specific pace of rate hike in mind.,2,-1,植田総裁、利上げの具体的なペースは念頭にない,160.954,Groq,速報,今日,植田総裁講演・利上げペース示唆,False,,FinancialJuice
+2026-12-18 06:40,2026-12-18 06:38,BoJ's Governor Ueda: Need to be mindful of various upside price risks.,1,0,植田総裁、物価の上振れリスクに留意する,160.954,Groq,速報,今日,植田総裁講演・物価リスク言及,False,,FinancialJuice
+2026-12-18 06:40,2026-12-18 06:36,"BoJ's Governor Ueda: BoJ will consider adjustment timing, pace while looking at likelihood of achieving economic, price ",2,-1,植田総裁、経済・物価見通しとリスクを踏まえて調整,160.954,Groq,速報,今日,植田総裁講演・利上げ判断基準,False,,FinancialJuice
