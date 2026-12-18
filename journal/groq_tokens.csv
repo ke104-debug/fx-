@@ -2101,3 +2101,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-18 07:23,点検の全体の見直し,qwen/qwen3.8-27b,2580,63,2643
 2026-12-18 07:23,点検の全体の見直し,qwen/qwen3.8-27b,2033,53,2086
 2026-12-18 07:25,ニュース速報,qwen/qwen3.8-27b,771,10,781
+2026-12-18 07:30,ニュース速報,qwen/qwen3.8-27b,811,110,921
