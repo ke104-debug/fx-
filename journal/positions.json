@@ -9,7 +9,7 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1797555340,
+  "checked": 1797555639,
   "alerts": [
    "shock"
   ]
@@ -35,6 +35,19 @@
    "trend",
    "break"
   ],
-  "checked": 1797555340
+  "checked": 1797555639
+ },
+ {
+  "id": "GT-1797555300",
+  "side": -1,
+  "entry": 161.293,
+  "stop": 161.443,
+  "target": 111.293,
+  "key": "GT",
+  "opened": 1797555300,
+  "expire": 1797562800.0,
+  "half_sent": false,
+  "risk0": 0.15,
+  "silent": true
  }
 ]
