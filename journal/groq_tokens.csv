@@ -2018,3 +2018,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-18 04:15,ニュース速報,qwen/qwen3.8-27b,670,115,785
 2026-12-18 04:15,速報の確認,qwen/qwen3.8-27b,434,81,515
 2026-12-18 04:15,速報の確認,openai/gpt-oss-20b,632,817,1449
+2026-12-18 04:20,ニュース速報,qwen/qwen3.8-27b,646,10,656
