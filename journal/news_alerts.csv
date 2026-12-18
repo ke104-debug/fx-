@@ -657,3 +657,6 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-18 02:50,2026-12-18 02:37,日本のコアインフレ率2.6％に上昇 日銀利上げで円は回復するか,1,-1,日本のコアインフレが2.6%に上昇、円高期待,161.048,Groq,速報,今日,日本コアインフレ2.6%,False,,BeInCrypto
 2026-12-18 03:00,2026-12-18 02:30,ヤルデニ氏「追加利上げ1回で十分の可能性」Fedの見解は,2,-1,ヤルデニ氏、追加利上げは1回で十分と指摘,161.324,Groq,速報,今日,Fedヤルデニ見解,False,,BeInCrypto
 2026-12-18 03:00,2026-12-18 02:58,"BOJ: yen depreciation likely to boost prices, mainly of durable goods",1,1,BOJ、円安が価格上昇を押し上げると指摘,161.324,Groq,速報,今日,BOJ円安見通し,False,,FinancialJuice
+2026-12-18 03:05,2026-12-18 03:05,BoJ: underlying CPI inflation likely to stay near 2% as central bank tweaks monetary easing,2,1,基礎CPIは2%付近で推移、金融緩和微調整,161.196,Groq,速報,今日,BOJインフレ見通し,False,,FinancialJuice
+2026-12-18 03:05,2026-12-18 03:02,BoJ: CPI rising to about 2.5% recently on import price increase and other factors,2,-1,輸入価格上昇でCPIは約2.5%に上昇,161.196,Groq,速報,今日,BOJインフレ見通し,False,,FinancialJuice
+2026-12-18 03:05,2026-12-18 02:57,Yen Pares Gains After BOJ Raises Rates With Two Dissents,3,-1,利上げに2名反対、円は一時上昇,161.196,Groq,速報,今日,日銀1.5%利上げ決定会合,False,,Bloomberg
