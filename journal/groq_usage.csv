@@ -11002,3 +11002,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-18 04:59,点検の全体の見直し,2,qwen/qwen3.8-27b,ok,44
 2026-12-18 04:59,点検の全体の見直し,2,qwen/qwen3.8-27b,ok,43
 2026-12-18 05:05,ニュース速報,1,qwen/qwen3.8-27b,ok,42
+2026-12-18 05:10,ニュース速報,1,qwen/qwen3.8-27b,ok,41
