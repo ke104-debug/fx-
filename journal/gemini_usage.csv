@@ -2771,3 +2771,4 @@ time_utc,pt_day,job,model,outcome,code,tokens
 2026-12-18 19:12:12,2026-12-18,点検の補助,gemini-3.5-flash-lite,ok,,1034
 2026-12-18 19:12:32,2026-12-18,点検の補助,gemini-3.5-flash-lite,fail,503,0
 2026-12-18 19:12:33,2026-12-18,点検の補助,gemini-3.1-flash-lite,ok,,1344
+2026-12-18 19:10:45,2026-12-18,ニュース速報,gemini-3.1-flash-lite,ok,,760
