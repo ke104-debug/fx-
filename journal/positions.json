@@ -9,7 +9,7 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1797580840,
+  "checked": 1797581139,
   "alerts": [
    "shock"
   ]
@@ -31,6 +31,7 @@
   "risk": 0.0989270891462013,
   "silent": true,
   "midnight": true,
-  "midnight_h": 1
+  "midnight_h": 1,
+  "checked": 1797581139
  }
 ]
