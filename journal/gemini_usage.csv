@@ -2615,3 +2615,4 @@ time_utc,pt_day,job,model,outcome,code,tokens
 2026-12-18 03:21:35,2026-12-17,調査の確認,gemini-3.6-flash,fail,503,0
 2026-12-18 03:21:35,2026-12-17,調査の確認,gemini-3.5-flash,fail,429day,0
 2026-12-18 03:21:35,2026-12-17,調査の確認,gemini-3.5-flash-lite,ok,,2093
+2026-12-18 03:50:55,2026-12-17,ニュース,groq (先に),ok,,0
