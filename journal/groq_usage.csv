@@ -10997,3 +10997,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-18 04:49,点検の全体の見直し,2,qwen/qwen3.8-27b,ok,48
 2026-12-18 04:49,点検の全体の見直し,2,qwen/qwen3.8-27b,ok,47
 2026-12-18 04:50,買い派売り派の議論,2,openai/gpt-oss-120b,ok,0
+2026-12-18 04:50,ニュース速報,1,qwen/qwen3.8-27b,ok,46
