@@ -3105,3 +3105,27 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-18 13:40,Fed's Williams: Expect the US to grow by about 2.5% next year,速い入手先,速報,今日,FRB,米国成長率2.5%,1,1,両方
 2026-12-18 13:43,Fed's Williams: Do not think markets are signaling recession fears,速い入手先,速報,今日,FRB,景気後退懸念なし,1,1,両方
 2026-12-18 13:43,Fed's Williams: Uncertainty around AI is creating market volatility,速い入手先,速報,今日,FRB,AI不確実性で市場揺れ,1,0,両方
+2026-12-18 13:40,"BOJ Unlikely to Deliver Back-to-Back Hikes, Evercore’s Guha Says",速い入手先,解説,今日,日銀,日銀連続利上げ見送り観測,2,-1,円
+2026-12-18 13:59,Effective Fed Funds Rate 4.14% December 17 vs 4.14% December 16,速い入手先,速報,昨日,FRB,FF金利4.14%で横ばい,1,0,ドル
+2026-12-18 13:10,Franklin U.S. Government Ladder 1-5 Year SMA Composite Q3 2026 Commentary,Fed Powell OR FOMC OR Treasury yields surge,コラム,それ以前,米政府,米国債ラダーQ3コメント,0,0,ドル
+2026-12-18 13:51,Fed’s Williams Says Rates Likely Have to Move Higher,速い入手先,速報,今日,FRB,ウィリアムズ利上げ示唆,2,1,ドル
+2026-12-18 13:52,銀行で預金金利の引き上げ相次ぐ,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,今日,企業,銀行預金金利引き上げ相次ぐ,1,-1,円
+2026-12-18 14:28,ドル円、１６１円台後半に買戻し 日銀は予想通りに利上げ実施 円高には結びつかず＝ＮＹ為替序盤 -,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,今日,日銀,日銀利上げで円高にならず,3,1,両方
+2026-12-18 14:40,クックＦＲＢ理事に関する報告書、トランプ氏が近く検討へ＝ＮＥＣ委員長,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,米政府,クック理事報告書検討へ,1,0,ドル
+2026-12-18 14:48,ＮＹ連銀総裁、追加利上げの必要性示唆 インフレは需要主導にシフト＝報道,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,NY連銀総裁追加利上げ示唆,2,1,ドル
+2026-12-18 14:16,ランド/円【ZARJPY】：外国為替相場FXレート・チャートをリアルタイム表示,ドル円 急,その他,今日,市場,ランド円リアルタイムチャート,0,0,他
+2026-12-18 14:56,Bank of Japan Rate Increase Puts Yen Intervention Risk Back in Focus,Bank of Japan OR Ueda OR yen intervention,解説,今日,日銀,日銀利上げで介入リスク再注目,2,-1,円
+2026-12-18 14:56,Central Bank Divergence Reshapes Currency Markets as Europe and Japan Tighten,Bank of Japan OR Ueda OR yen intervention,解説,今日,海外,欧日金融引き締めで為替変動,2,-1,両方
+2026-12-18 15:32,日銀、政策金利1.5％に引き上げ決定 物価上昇リスクに対応、年3回利上げは37年ぶり,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,今日,日銀,日銀政策金利1.5%に引き上げ,3,-1,円
+2026-12-18 15:32,Goldman’s Kaplan Says Fed Must Face Inflation Before AI Pays Off,速い入手先,解説,不明,FRB,FRBとインフレとAI,1,1,両方
+2026-12-18 15:41,12月18日夜：FRBが利上げを行う可能性が85％に上昇したことを受け、金価格は反転して下落した。,FRB OR パウエル OR FOMC OR 米利下げ,速報,不明,FRB,FRB利上げ見通しと金価格,2,2,両方
+2026-12-18 15:25,住宅ローン 広がる不安 日銀 政策金利を1.5％程度に“年3回”スピード利上げ,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,不明,日銀,住宅ローン金利上昇懸念,1,1,両方
+2026-12-18 16:05,FRBのウィリアムズ総裁、AIブームが金利上昇を促す可能性を示唆 - Investing.com,FRB OR パウエル OR FOMC OR 米利下げ,解説,不明,FRB,AIブームと金利上昇,1,1,両方
+2026-12-18 16:11,日銀、政策金利1.5％程度に引き上げ 1年に3回目利上げは37年ぶり（FNNプライムオンライン（フジテレビ系））,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,不明,日銀,日銀、37年ぶりの利上げ,2,2,両方
+2026-12-18 15:39,"Tom Lee Predicted $250,000 Bitcoin in 2026 But BTC Trades Below $50,000. Claude Examines What Went Wrong",Fed Powell OR FOMC OR Treasury yields surge,コラム,不明,その他,ビットコイン予測と実績,0,0,他
+2026-12-18 15:37,アメリカ ドル / 日本 円【USDJPY=X】：為替レート・相場,ドル円 急,速報,今日,市場,USD/JPY為替レート,3,0,両方
+2026-12-18 16:15,【2027年の日本株相場展望】フォローアップ、FRB利上げの打ち止めは「いつ」より「どう止めるか」,FRB OR パウエル OR FOMC OR 米利下げ,解説,不明,FRB,FRB利上げの打ち止め見通し,1,-1,両方
+2026-12-18 16:39,Nvidia helped drive Wall Street's strongest session in nearly a month—then Micron shares fell despite record results,Fed Powell OR FOMC OR Treasury yields surge,速報,不明,企業,NvidiaとWall Streetの上昇,0,0,他
+2026-12-18 17:00,利上げ継続の日銀、次の山場は「来春」 ゴール探る市場と温度差,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,解説,不明,日銀,日銀利上げ継続と来春,1,1,両方
+2026-12-18 16:34,US 10-year Treasury yield holds at 4.84% as stock sell-off drives bond demand,Fed Powell OR FOMC OR Treasury yields surge,速報,不明,市場,米10年債利回り4.84%,1,1,両方
+2026-12-18 17:00,焦点：日銀、利上げ継続意向 米追随、円安と景気板挟み,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,解説,不明,日銀,日銀利上げ継続と円安,2,2,両方
