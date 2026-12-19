@@ -191,14 +191,16 @@ def main():
         return 0
     if a.mode == "precheck":
         amt = int(cfg.get("amount", 1000))
-        for name, sl, tp, typ in (("損切り+利確", round(bid - 0.2, 3), round(ask + 0.2, 3), "StopIfTraded"),
-                                  ("成行だけ", None, None, "StopIfTraded"),
-                                  ("損切りだけ (StopIfTraded)", round(bid - 0.2, 3), None, "StopIfTraded"),
-                                  ("損切りだけ (Stop)", round(bid - 0.2, 3), None, "Stop"),
-                                  ("利確だけ", None, round(ask + 0.2, 3), "StopIfTraded")):
-            b.sl_type = typ
-            print(f"事前確認 {name}:", json.dumps(b.precheck(1, amt, sl, tp, "afx:PRECHECK"), ensure_ascii=False)[:600])
-        b.sl_type = "StopIfTraded"
+        for name, side, typ in (("買い 損切り Stop", 1, "Stop"), ("買い 損切り StopIfBid", 1, "StopIfBid"),
+                                ("売り 損切り Stop", -1, "Stop"), ("売り 損切り StopIfOffered", -1, "StopIfOffered"),
+                                ("成行だけ", 1, None)):
+            time.sleep(3)
+            b.sl_type = typ or "Stop"
+            sl = (round(bid - 0.2, 3) if side == 1 else round(ask + 0.2, 3)) if typ else None
+            tp = (round(ask + 0.2, 3) if side == 1 else round(bid - 0.2, 3)) if typ else None
+            print(f"事前確認 {name}:", json.dumps(b.precheck(side, amt, sl, tp, "afx:PRECHECK"), ensure_ascii=False)[:600])
+        time.sleep(3)
+        b.sl_type = saxo.Saxo.sl_type
         pc = b.precheck(1, amt, round(bid - 0.2, 3), round(ask + 0.2, 3), "afx:PRECHECK")
         out("status", "ok" if pc["ok"] else "precheck_ng")
         return 0 if pc["ok"] else 1
