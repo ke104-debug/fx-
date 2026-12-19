@@ -95,8 +95,15 @@ class Saxo:
     def set_token(self, access_token):
         self.h["Authorization"] = f"Bearer {access_token}"
 
+    def _http(self, method, url, body=None):
+        st, res = http(method, url, headers=self.h, body=body)
+        if st == 429:            # 回数の制限 → 少し待って1回だけやり直す
+            time.sleep(3)
+            st, res = http(method, url, headers=self.h, body=body)
+        return st, res
+
     def call(self, method, path, body=None, ok=(200, 201, 202, 204)):
-        st, res = http(method, BASE_URL + path, headers=self.h, body=body)
+        st, res = self._http(method, BASE_URL + path, body)
         if st not in ok:
             raise SaxoError(st, res, f"{method} {path.split('?')[0]}")
         return res
@@ -160,7 +167,7 @@ class Saxo:
         return out
 
     # ---- 発注
-    sl_type = "StopIfTraded"
+    sl_type = "Stop"     # 2026-12-19 練習用口座の事前確認: FxSpot では StopIfTraded・StopIfBid は断られ、Stop が通った
 
     def _entry(self, side, amount, sl, tp, ref):
         body = {"AccountKey": self.account_key, "Uic": UIC_USDJPY, "AssetType": "FxSpot", "Amount": amount,
@@ -181,7 +188,7 @@ class Saxo:
         return body
 
     def precheck(self, side, amount, sl, tp, ref) -> dict:
-        st, res = http("POST", BASE_URL + "/trade/v2/orders/precheck", headers=self.h, body=self._entry(side, amount, sl, tp, ref))
+        st, res = self._http("POST", BASE_URL + "/trade/v2/orders/precheck", self._entry(side, amount, sl, tp, ref))
         kids = [o.get("ErrorInfo") or o.get("PreCheckResult") for o in (res.get("Orders") or [])]
         return {"ok": st in (200, 201) and str(res.get("PreCheckResult", "Ok")) == "Ok" and not res.get("ErrorInfo")
                 and all(k in (None, "Ok") for k in kids), "status": st,
@@ -208,7 +215,7 @@ class Saxo:
                 "BuySell": "Sell" if pos["side"] == 1 else "Buy", "OrderType": "Market",
                 "OrderDuration": {"DurationType": "DayOrder"}, "ManualOrder": False, "PositionId": pos["pos_id"],
                 "ExternalReference": ("close:" + pos.get("ref", ""))[:50]}
-        st, res = http("POST", BASE_URL + "/trade/v2/orders", headers=self.h, body=body)
+        st, res = self._http("POST", BASE_URL + "/trade/v2/orders", body)
         if st not in (200, 201):      # 建玉を指定した決済を受け付けない設定なら、指定なしの反対売買で閉じる
             body.pop("PositionId")
             res = self.call("POST", "/trade/v2/orders", body=body)

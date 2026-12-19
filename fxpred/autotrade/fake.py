@@ -32,7 +32,7 @@ class FakeBroker:
         pid = str(next(self.n))
         rel = []
         if sl is not None:
-            rel.append({"order_id": f"o{next(self.n)}", "type": "StopIfTraded", "price": round(sl, 3)})
+            rel.append({"order_id": f"o{next(self.n)}", "type": "Stop", "price": round(sl, 3)})
         if tp is not None:
             rel.append({"order_id": f"o{next(self.n)}", "type": "Limit", "price": round(tp, 3)})
         self.pos[pid] = {"pos_id": pid, "ref": ref, "side": side, "amount": amount, "open_price": px, "related": rel}

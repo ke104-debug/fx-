@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory() as tmp:
     t.step([p], {}, set())
     pos = b.positions()
     check(len(pos) == 1 and pos[0]["ref"] == "afx:TL-1", "新しい合図で1つ建てる")
-    check([o["type"] for o in pos[0]["related"]] == ["StopIfTraded"], "+50円の仮の利確は置かず、損切りだけ置く")
+    check([o["type"] for o in pos[0]["related"]] == ["Stop"], "+50円の仮の利確は置かず、損切りだけ置く")
     t.step([p], {}, set())
     check(len(b.positions()) == 1, "同じ合図で2回建てない")
     b.tick(150.100)
