@@ -1277,6 +1277,12 @@ def main():
     except Exception as e:
         import traceback; traceback.print_exc()
         print("(お題) エラー:", e)
+    try:   # スキャルピング (2026-12-19 利用者『週末研究所にスキャルピングで勝てる方法探させといて』。コストを引いて判定。fxpred/scalp_lab.py)
+        from . import scalp_lab
+        scalp_lab.run(minutes=float(os.environ.get("SCALP_MINUTES", "60")))
+    except Exception as e:
+        import traceback; traceback.print_exc()
+        print("(スキャルピング) エラー:", e)
     nr = {"time_utc": f"{now:%Y-%m-%d %H:%M}", "trials": len(res), "candidates": int(res.candidate.fillna(False).astype(bool).sum()),
           "papers": len(papers), "deep": len(deep_rows), "strong": sum(bool(r.get("strong")) for r in deep_rows),
           "learn": json.dumps(learn, ensure_ascii=False)[:3000]}

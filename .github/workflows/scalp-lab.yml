@@ -1,0 +1,61 @@
+name: AI_FX 週末の研究所 スキャルピング (手動)
+# 2026-12-19 利用者『週末研究所にスキャルピングで勝てる方法探させといて』。週末の研究所の各回でも少しずつ進む (fxpred/weekend_lab.py)。
+# これは一度にまとめて進めたい時に Claude が起動する。3ペアを同時に計算し、最後に journal/scalp_trials.csv にまとめる。
+# 通知・売買の決まりは変えない。費用: 公開リポジトリの Actions だけ (AI は使わない)
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "1ペアあたりの計算時間 (分)"
+        default: "80"
+permissions:
+  contents: write
+concurrency:
+  group: weekend-lab
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix:
+        pair: [USDJPY, EURUSD, EURJPY]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -r requirements.txt numba
+      - name: 23年分の1分足
+        run: |
+          b=data-m1; [ "${{ matrix.pair }}" != USDJPY ] && b=data-m1-${{ matrix.pair }}
+          git fetch -q --depth 1 origin $b
+          mkdir -p data && git archive FETCH_HEAD m1 | tar -x -C data
+          ls data/m1 | wc -l
+      - name: スキャルピング (コストを引いて判定)
+        run: python -m fxpred.scalp_lab --pair ${{ matrix.pair }} --minutes "${{ inputs.minutes || '80' }}" --max 2000 --out scalp_${{ matrix.pair }}.csv
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scalp-${{ matrix.pair }}
+          path: scalp_${{ matrix.pair }}.csv
+          if-no-files-found: ignore
+  merge:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: { path: parts, pattern: scalp-*, merge-multiple: true }
+      - name: まとめる
+        run: |
+          ls parts || true
+          python -m fxpred.scalp_lab --merge parts/*.csv
+      - name: 記録を保存
+        run: |
+          git config user.name "ai-fx-bot"; git config user.email "ai-fx-bot@users.noreply.github.com"
+          bash tools/save.sh "週末の研究所 スキャルピング $(date -u +%Y-%m-%dT%H:%MZ)" journal/scalp_trials.csv reports/scalp_lab.md

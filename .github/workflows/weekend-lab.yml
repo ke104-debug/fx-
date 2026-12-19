@@ -35,6 +35,8 @@ jobs:
         run: |
           git fetch -q --depth 1 origin data-m1
           mkdir -p data && git archive FETCH_HEAD m1 | tar -x -C data
+          # スキャルピング (fxpred/scalp_lab.py) はユーロのペアも使う
+          for b in data-m1-EURUSD data-m1-EURJPY; do git fetch -q --depth 1 origin $b && git archive FETCH_HEAD m1 | tar -x -C data || echo "$b が無い"; done
       - name: 週末の研究所 (論文 → 提案 → 23年で確かめる → 学びのまとめ)
         run: python -m fxpred.weekend_lab --trials "${{ inputs.trials || '200' }}" --papers "${{ inputs.papers || '12' }}" --deep 5 ${{ github.event_name == 'workflow_dispatch' && '--notify' || '' }}
         env:
@@ -46,7 +48,7 @@ jobs:
         if: always()
         run: |
           git config user.name "ai-fx-bot"; git config user.email "ai-fx-bot@users.noreply.github.com"
-          bash tools/save.sh "週末の研究所 $(date -u +%Y-%m-%dT%H:%MZ)" journal/lab_papers.csv journal/weekend_trials.csv journal/weekend_notes.csv journal/weekend_deep.csv journal/weekend_events.csv journal/lab_recheck.csv journal/lab_review.csv journal/ta_usage.csv journal/ta_exit.csv journal/lab_ideas.csv journal/lab_topics.csv journal/new_ta.csv journal/new_ta_paper.csv journal/lab_ai_tasks.csv journal/lab_memory.csv config/news_importance_suggest.json reports/lab_topics.md journal/ai_review.csv journal/groq_usage.csv journal/gemini_usage.csv reports/weekend_lab.md
+          bash tools/save.sh "週末の研究所 $(date -u +%Y-%m-%dT%H:%MZ)" journal/lab_papers.csv journal/weekend_trials.csv journal/weekend_notes.csv journal/weekend_deep.csv journal/weekend_events.csv journal/lab_recheck.csv journal/lab_review.csv journal/ta_usage.csv journal/ta_exit.csv journal/lab_ideas.csv journal/lab_topics.csv journal/new_ta.csv journal/new_ta_paper.csv journal/lab_ai_tasks.csv journal/lab_memory.csv config/news_importance_suggest.json reports/lab_topics.md journal/ai_review.csv journal/groq_usage.csv journal/gemini_usage.csv reports/weekend_lab.md journal/scalp_trials.csv reports/scalp_lab.md
       - name: 失敗したら Discord に知らせる
         if: failure()
         run: |
