@@ -9,7 +9,3 @@ data/m1/
 journal/trades*.csv
 data/private/
 
-# Saxo 練習用口座の鍵と試運転のログ (鍵は絶対にコミットしない)
-tools/saxo_sim_tokens.json
-tools/saxo_sim_test_log_*.json
-journal/auto_orders_dry.csv

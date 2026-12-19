@@ -9,6 +9,10 @@
 - コストは SBI証券・サクソバンク証券の公式ページの原則固定スプレッド (両社とも ドル円0.2銭・ユーロ米ドル0.4pips・ユーロ円0.5銭) + 滑り0.1pips。入るのは両社が固定の 日本時間9:00〜翌0:59 だけ。コストなし・2倍の成績も記録する
 - 週末の研究所の各回の最後に最大60分 (`SCALP_MINUTES`) 進む。まとめて進める時は `.github/workflows/scalp-lab.yml` (手動・3ペア同時)。結果は `journal/scalp_trials.csv`・`reports/scalp_lab.md`
 
+## 2026-12-19 練習用口座 (Saxo SIM) への自動発注を取り除く
+- 利用者の指示で、同じ日に足した Saxo の練習用口座への自動発注をすべて消した: `fxpred/autotrade/`・`config/autotrade.json`・`.github/workflows/saxo-sim.yml`・`tools/saxo_sim_auth.py`・`tools/saxo_sim_test.py`・`tools/autotrade_selftest.py`・`docs/saxo_sim.md`。暗号化した鍵を置いていた saxo-state ブランチも消した。これで Saxo に繋ぐものは無い
+- 合図・通知・週末の研究所は変えていない。GitHub の Secret と Saxo のアプリは利用者が消す
+
 ## 2026-12-19 練習用口座 (Saxo SIM) への自動発注を追加
 - 利用者『aifxをこの2日で自動売買まで持っていけるようにして』。練習用口座だけ。本番には繋がない (切り替えは利用者の承認が出てから)
 - `fxpred/autotrade/` と `.github/workflows/saxo-sim.yml`: システムの保有中を1分ごとに練習用口座へ写す (1,000通貨・損切りは合図と同じ・システムの決済で閉じる)。止める決まりと手順は `docs/saxo_sim.md`
