@@ -59,7 +59,7 @@ class Session:
         if self.state.get("refresh_token"):
             cands.append(("saxo-state", self.state["refresh_token"]))
         fp = tokens.fingerprint(self.secret_token)
-        if self.secret_token and fp not in self.state.get("bad_fps2", []):
+        if self.secret_token and fp not in self.state.get("bad_fps3", []):
             cands.append(("Secret", self.secret_token))
         for src, rt in cands:
             try:
@@ -77,8 +77,8 @@ class Session:
                     self.app_rejected = True
                     continue
                 if src == "Secret":
-                    self.state.setdefault("bad_fps2", []).append(fp)
-                    self.state["bad_fps2"] = self.state["bad_fps2"][-5:]
+                    self.state.setdefault("bad_fps3", []).append(fp)
+                    self.state["bad_fps3"] = self.state["bad_fps3"][-5:]
                 else:
                     self.state.pop("refresh_token", None)
         if self.app_rejected:

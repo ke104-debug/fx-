@@ -59,7 +59,7 @@ def refresh(app_key, secret, refresh_token) -> dict:
     """リフレッシュトークンで新しい鍵の組を得る。返す dict には obtained_at を足す。失敗は SaxoError"""
     st, res = http("POST", TOKEN_URL, headers={"Authorization": _basic(app_key, secret)},
                    form={"grant_type": "refresh_token", "refresh_token": refresh_token})
-    if st != 200 or "access_token" not in res:
+    if st not in (200, 201) or "access_token" not in res:
         raise SaxoError(st, _brief(res), "token refresh")
     res.setdefault("refresh_token", refresh_token)
     res["obtained_at"] = time.time()
@@ -69,7 +69,7 @@ def refresh(app_key, secret, refresh_token) -> dict:
 def exchange_code(app_key, secret, code, redirect_uri) -> dict:
     st, res = http("POST", TOKEN_URL, headers={"Authorization": _basic(app_key, secret)},
                    form={"grant_type": "authorization_code", "code": code, "redirect_uri": redirect_uri})
-    if st != 200 or "access_token" not in res:
+    if st not in (200, 201) or "access_token" not in res:
         raise SaxoError(st, _brief(res), "code exchange")
     res["obtained_at"] = time.time()
     return res
