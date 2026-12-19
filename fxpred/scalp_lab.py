@@ -35,6 +35,7 @@ SLIP = 0.1          # 滑り (pips、研究所の他と同じ)
 # サクソバンク証券『スプレッドと手数料』(ドル円は5万通貨以下・ユーロ米ドルとユーロ円は10万通貨以下)。両社同じ値
 COSTS = {"USDJPY": 0.2, "EURUSD": 0.4, "EURJPY": 0.5}
 PIP = {"USDJPY": 0.01, "EURUSD": 0.0001, "EURJPY": 0.01}
+N_FAMS = 11         # families() の入り方の数
 CORE = (9, 1)       # 入るのは日本時間 9:00〜翌0:59 (両社の原則固定の時間の中)
 
 TFS = {"1min": 1440, "5min": 288}
@@ -184,6 +185,8 @@ def run(minutes: float = 60, max_n: int = 400, dry=False, pairs=None, out=None) 
     now = pd.Timestamp.now(tz="UTC")
     rows = []
     for pair in pairs or COSTS:
+        if sum(k.startswith(f"スキャ:{pair}|") for k in done) >= N_FAMS * len(TFS) * len(WINS) * len(EXITS):
+            continue           # このペアは全部試した (1分足を読み込まない)
         m1 = m1data.load(pair=pair)
         if m1.empty:
             print(f"(スキャルピング) {pair} の1分足が無い", flush=True)
@@ -246,7 +249,7 @@ def write_report():
     a = a[a.ver == VER] if "ver" in a else a
     a = a.drop_duplicates("key", keep="last")
     t_cut = t_cut_now(a)
-    total = len(COSTS) * len(TFS) * len(WINS) * len(EXITS) * 11
+    total = len(COSTS) * len(TFS) * len(WINS) * len(EXITS) * N_FAMS
     ok = a.dropna(subset=["R"]) if "R" in a else a.iloc[0:0]
     ok = ok[~ok.get("dup", pd.Series(False, index=ok.index)).fillna(False).astype(bool)]
     if "p_rand" not in ok:
