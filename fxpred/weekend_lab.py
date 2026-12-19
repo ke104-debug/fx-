@@ -1309,10 +1309,6 @@ def main():
     body.append("候補は本番の見張りで確かめるまで通知に使わない。詳細: reports/weekend_lab.md")
     notify.send("🧪 週末の研究所のまとめ" if last_run else "🧪 週末の研究所 (途中経過)", "\n".join(body), color=3447003)
 
-if __name__ == "__main__":
-    main()
-
-
 def _triangle_fams(d, n: int = 36) -> dict:
     """三角持ち合いの抜け (2026-12-15 利用者『上昇三角・対称三角どおりに動いた。チャートパターンは週末研究の対象に』)。
     直前 n 本の高値・安値にそれぞれ直線を当てはめ (最小二乗。抜く足は含めない)、値幅が始めの6割以下に縮んだ時を持ち合いとみる。
@@ -1339,3 +1335,7 @@ def _triangle_fams(d, n: int = 36) -> dict:
     bu, bd = inside & (c > u), inside & (c < l)
     return {"三角持ち合い(上昇・下降)の抜け": np.where(asc & bu, 1, np.where(desc & bd, -1, 0)),
             "三角持ち合い(対称)の抜け": np.where(sym & bu, 1, np.where(sym & bd, -1, 0))}
+
+
+if __name__ == "__main__":
+    main()
