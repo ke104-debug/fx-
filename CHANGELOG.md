@@ -10,7 +10,7 @@
 - 週末の研究所の各回の最後に最大60分 (`SCALP_MINUTES`) 進む。まとめて進める時は `.github/workflows/scalp-lab.yml` (手動・3ペア同時)。結果は `journal/scalp_trials.csv`・`reports/scalp_lab.md`
 
 ## 2026-12-19 練習用口座 (Saxo SIM) への自動発注を取り除く
-- 利用者の指示で、同じ日に足した Saxo の練習用口座への自動発注をすべて消した: `fxpred/autotrade/`・`config/autotrade.json`・`.github/workflows/saxo-sim.yml`・`tools/saxo_sim_auth.py`・`tools/saxo_sim_test.py`・`tools/autotrade_selftest.py`・`docs/saxo_sim.md`。暗号化した鍵を置いていた saxo-state ブランチも消した。これで Saxo に繋ぐものは無い
+- 利用者の指示で、同じ日に足した Saxo の練習用口座への自動発注をすべて消した: `fxpred/autotrade/`・`config/autotrade.json`・`.github/workflows/saxo-sim.yml`・`tools/saxo_sim_auth.py`・`tools/saxo_sim_test.py`・`tools/autotrade_selftest.py`・`docs/saxo_sim.md`。暗号化した鍵を置いていた saxo-state ブランチは中身を空にした (ブランチ自体は利用者が消せる)。これで Saxo に繋ぐものは無い
 - 合図・通知・週末の研究所は変えていない。GitHub の Secret と Saxo のアプリは利用者が消す
 
 ## 2026-12-19 練習用口座 (Saxo SIM) への自動発注を追加
