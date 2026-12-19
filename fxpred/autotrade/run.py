@@ -190,8 +190,16 @@ def main():
         out("status", "ok")
         return 0
     if a.mode == "precheck":
-        pc = b.precheck(1, int(cfg.get("amount", 1000)), round(bid - 0.2, 3), round(bid + 0.2, 3), "afx:PRECHECK")
-        print("事前確認:", pc)
+        amt = int(cfg.get("amount", 1000))
+        for name, sl, tp, typ in (("損切り+利確", round(bid - 0.2, 3), round(ask + 0.2, 3), "StopIfTraded"),
+                                  ("成行だけ", None, None, "StopIfTraded"),
+                                  ("損切りだけ (StopIfTraded)", round(bid - 0.2, 3), None, "StopIfTraded"),
+                                  ("損切りだけ (Stop)", round(bid - 0.2, 3), None, "Stop"),
+                                  ("利確だけ", None, round(ask + 0.2, 3), "StopIfTraded")):
+            b.sl_type = typ
+            print(f"事前確認 {name}:", json.dumps(b.precheck(1, amt, sl, tp, "afx:PRECHECK"), ensure_ascii=False)[:600])
+        b.sl_type = "StopIfTraded"
+        pc = b.precheck(1, amt, round(bid - 0.2, 3), round(ask + 0.2, 3), "afx:PRECHECK")
         out("status", "ok" if pc["ok"] else "precheck_ng")
         return 0 if pc["ok"] else 1
     if a.mode == "roundtrip":

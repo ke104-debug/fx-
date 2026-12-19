@@ -160,6 +160,8 @@ class Saxo:
         return out
 
     # ---- 発注
+    sl_type = "StopIfTraded"
+
     def _entry(self, side, amount, sl, tp, ref):
         body = {"AccountKey": self.account_key, "Uic": UIC_USDJPY, "AssetType": "FxSpot", "Amount": amount,
                 "BuySell": "Buy" if side == 1 else "Sell", "OrderType": "Market",
@@ -168,7 +170,7 @@ class Saxo:
         exit_bs = "Sell" if side == 1 else "Buy"
         if sl is not None:
             kids.append({"AccountKey": self.account_key, "Uic": UIC_USDJPY, "AssetType": "FxSpot", "Amount": amount, "BuySell": exit_bs,
-                         "OrderType": "StopIfTraded", "OrderPrice": r3(sl), "ManualOrder": False,
+                         "OrderType": self.sl_type, "OrderPrice": r3(sl), "ManualOrder": False,
                          "OrderDuration": {"DurationType": "GoodTillCancel"}})
         if tp is not None:
             kids.append({"AccountKey": self.account_key, "Uic": UIC_USDJPY, "AssetType": "FxSpot", "Amount": amount, "BuySell": exit_bs,
@@ -180,8 +182,10 @@ class Saxo:
 
     def precheck(self, side, amount, sl, tp, ref) -> dict:
         st, res = http("POST", BASE_URL + "/trade/v2/orders/precheck", headers=self.h, body=self._entry(side, amount, sl, tp, ref))
-        return {"ok": st in (200, 201) and str(res.get("PreCheckResult", "Ok")) == "Ok", "status": st,
-                "detail": res.get("ErrorInfo") or res.get("PreCheckResult") or ""}
+        kids = [o.get("ErrorInfo") or o.get("PreCheckResult") for o in (res.get("Orders") or [])]
+        return {"ok": st in (200, 201) and str(res.get("PreCheckResult", "Ok")) == "Ok" and not res.get("ErrorInfo")
+                and all(k in (None, "Ok") for k in kids), "status": st,
+                "detail": res.get("ErrorInfo") or res.get("PreCheckResult") or "", "related": kids}
 
     def open(self, side, amount, sl, tp, ref) -> dict:
         res = self.call("POST", "/trade/v2/orders", body=self._entry(side, amount, sl, tp, ref))
