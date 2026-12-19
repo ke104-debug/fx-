@@ -11439,3 +11439,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-19 01:53,見出しの分類,3,qwen/qwen3.8-27b,ok,55
 2026-12-19 01:53,見出しの分類,3,openai/gpt-oss-20b,fail,
 2026-12-19 01:53,見出しの分類,3,openai/gpt-oss-120b,ok,41
+2026-12-19 01:54,見出しの分類,3,allam-2-7b,ok,0
