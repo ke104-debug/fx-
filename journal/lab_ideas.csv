@@ -143,3 +143,6 @@ time_utc,name,how,from,url,by,status
 2026-12-12 20:32,レンジ相場向け決済変更の検証,3日流れ効率がレンジ判定（下位2/3）の時、損切幅を1.5にし追っかけを3に抑える決済を適用して、戻りによる建値撤退を防ぎ利益を残す計算。,お題10 (システムが考えた課題),,AI,未実装
 2026-12-13 00:18,ニュース直後の15分ボラ急増追随,15分足の値幅が直近20本の平均値幅の3倍以上となった際、その足の終値方向に順張りでエントリーする。損切り幅を1Rとし、利幅が2Rに達した時点で建値ストップに移行して4Rまでトレールを行う。速報遅れ時のボラ上昇局面への追随性能を検証する。,お題10 (システムが考えた課題),,AI,未実装
 2026-12-13 03:02,ニュース直後の急変動順張りエントリー,重要ニュース受信後15分間で直近平均の2倍以上の動意が発生した際、その方向への5分足転換線を抜ける発生を検知して順張りでエントリーする。過熱感を避けつつ初動の波を捉える計算手法。,お題10 (システムが考えた課題),,AI,未実装
+2026-12-19 07:52,USDJPYインプライドボラティリティRSI,USDJPYオプションのIVを時系列で取得し、14期間RSIを算出。RSIが30以下でロング、70以上でショートのシグナルとし、1日ポジションを保有する,Timing Volatility with RSI – A Potential Crisis Hedge for Equities,https://quantpedia.com/timing-volatility-with-rsi-a-potential-crisis-hedge-for-equities/,論文・記事,未実装
+2026-12-19 07:53,同一バー曖昧性除外,1分足で開始レンジの上限と下限を設定し、同一足で高値が上限を、低値が下限を同時に超えた場合はその足を除外またはエントリーを遅延させ、ティックリプレイで実際の順序を再現する,Opening-Range Breakouts Across 29 Markets: Out-of-Sample Evidence and the Same-Bar Ambiguity Bias in Intraday Backtests,https://openalex.org/W7252390970,論文・記事,未実装
+2026-12-19 07:53,1分足SMAクロス,1分足で5期間SMAと20期間SMAを算出し、5SMAが20SMAを上抜けたら買い、下抜けたら売り。,Trend following with momentum versus moving averages: a tale of differences,https://openalex.org/W2920306588,論文・記事,未実装
