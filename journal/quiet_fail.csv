@@ -667,3 +667,4 @@ time_utc,where,count,sample
 2026-12-19 02:24,org.groq:52,5,FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json
 2026-12-19 02:39,org.groq:52,5,FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json
 2026-12-19 02:43,org.groq:52,5,FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json
+2026-12-19 02:54,org.groq:52,5,FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json
