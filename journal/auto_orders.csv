@@ -1,0 +1,2 @@
+time_utc,env,id,event,side,amount,signal_price,send_price,fill_price,slip_pips,slip_send_pips,stop,target,exit_price,sys_exit,R,note
+2026-12-19 12:27:36,sim,TF-1794794400,skip,1,,159.679,,,,,157.79,,,,,写さない作戦 (TF)
