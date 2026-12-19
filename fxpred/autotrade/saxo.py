@@ -42,6 +42,15 @@ def http(method, url, headers=None, body=None, form=None, timeout=30):
             return e.code, {"raw": raw[:500]}
 
 
+def _brief(res: dict) -> dict:
+    """鍵を含まない形で、断られた理由だけを残す (HTML の時は題名と本文の頭)"""
+    if "raw" in res:
+        import re
+        t = re.sub(r"<[^>]+>", " ", res["raw"])
+        return {"raw": " ".join(t.split())[:300]}
+    return {k: v for k, v in res.items() if "token" not in k}
+
+
 def _basic(app_key, secret):
     return "Basic " + base64.b64encode(f"{app_key}:{secret}".encode()).decode()
 
@@ -51,7 +60,7 @@ def refresh(app_key, secret, refresh_token) -> dict:
     st, res = http("POST", TOKEN_URL, headers={"Authorization": _basic(app_key, secret)},
                    form={"grant_type": "refresh_token", "refresh_token": refresh_token})
     if st != 200 or "access_token" not in res:
-        raise SaxoError(st, {k: v for k, v in res.items() if "token" not in k}, "token refresh")
+        raise SaxoError(st, _brief(res), "token refresh")
     res.setdefault("refresh_token", refresh_token)
     res["obtained_at"] = time.time()
     return res
@@ -61,7 +70,7 @@ def exchange_code(app_key, secret, code, redirect_uri) -> dict:
     st, res = http("POST", TOKEN_URL, headers={"Authorization": _basic(app_key, secret)},
                    form={"grant_type": "authorization_code", "code": code, "redirect_uri": redirect_uri})
     if st != 200 or "access_token" not in res:
-        raise SaxoError(st, {k: v for k, v in res.items() if "token" not in k}, "code exchange")
+        raise SaxoError(st, _brief(res), "code exchange")
     res["obtained_at"] = time.time()
     return res
 

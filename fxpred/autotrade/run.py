@@ -52,13 +52,14 @@ class Session:
         self.store, self.app_key, self.secret, self.secret_token = store, app_key, secret, secret_token
         self.state = store.load() or {}
         self.tok = None
+        self.app_rejected = False
 
     def start(self) -> bool:
         cands = []
         if self.state.get("refresh_token"):
             cands.append(("saxo-state", self.state["refresh_token"]))
         fp = tokens.fingerprint(self.secret_token)
-        if self.secret_token and fp not in self.state.get("bad_fps", []):
+        if self.secret_token and fp not in self.state.get("bad_fps2", []):
             cands.append(("Secret", self.secret_token))
         for src, rt in cands:
             try:
@@ -71,11 +72,21 @@ class Session:
                 return True
             except Exception as e:
                 print(f"{src} の鍵では取り直せない: {str(e)[:200]}")
+                if isinstance(e, saxo.SaxoError) and e.status == 401 and isinstance(e.body, dict) and "raw" in e.body:
+                    # 鍵ではなくアプリの番号・AppSecret が断られた (Saxo は HTML の 401 を返す)。鍵は悪くないので印を付けない
+                    self.app_rejected = True
+                    continue
                 if src == "Secret":
-                    self.state.setdefault("bad_fps", []).append(fp)
-                    self.state["bad_fps"] = self.state["bad_fps"][-5:]
+                    self.state.setdefault("bad_fps2", []).append(fp)
+                    self.state["bad_fps2"] = self.state["bad_fps2"][-5:]
                 else:
                     self.state.pop("refresh_token", None)
+        if self.app_rejected:
+            notify("🔑 練習用口座: AppSecret が合いません",
+                   "Saxo がアプリの番号と AppSecret の組を断りました (自動発注は止まっています。お金は動いていません)。\n"
+                   "Saxo の開発者ページの AppSecret と、GitHub の Secret `SAXO_SIM_APP_SECRET` が同じか確かめてください。"
+                   "AppSecret を作り直した時は Secret も登録し直し、鍵も `tools/saxo_sim_auth.py` で取り直します")
+            return False
         if not self.state.get("alerted"):
             notify("🔑 練習用口座: 再ログインが必要です",
                    "Saxo の練習用口座の鍵が切れました (自動発注は止まっています。お金は動いていません)。\n"
@@ -153,13 +164,17 @@ def main():
         print(tr.step(ps, closed, sk, market_open=True))
         return 0
 
-    secret = os.environ.get("SAXO_SIM_APP_SECRET", "")
+    raw_secret = os.environ.get("SAXO_SIM_APP_SECRET", "")
+    raw_rt = os.environ.get("SAXO_SIM_REFRESH_TOKEN", "")
+    secret, rt0 = raw_secret.strip(), raw_rt.strip()
+    print(f"Secret の長さ: AppSecret {len(secret)}文字" + (" (前後の空白・改行を除いた)" if secret != raw_secret else "")
+          + f" / 鍵 {len(rt0)}文字" + (" (前後の空白・改行を除いた)" if rt0 != raw_rt else ""))
     if not secret:
         print("Secret の SAXO_SIM_APP_SECRET が未登録。何もせず終わる")
         out("status", "no_secret")
         return 0
     s = Session(tokens.BranchStore(secret, cwd=ROOT), os.environ.get("SAXO_SIM_APP_KEY") or DEFAULT_APP_KEY, secret,
-                os.environ.get("SAXO_SIM_REFRESH_TOKEN", ""))
+                rt0)
     if not s.start():
         out("status", "need_auth")
         return 0
