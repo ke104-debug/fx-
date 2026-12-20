@@ -2576,3 +2576,5 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-20 22:50,買い派売り派の議論,openai/gpt-oss-120b,1436,1211,2647
 2026-12-20 22:50,調査,openai/gpt-oss-20b,412,1096,1508
 2026-12-20 22:50,調査,qwen/qwen3.8-27b,635,68,703
+2026-12-20 23:00,見出しの分類,qwen/qwen3.8-27b,167,91,258
+2026-12-20 23:00,ニュース速報,openai/gpt-oss-120b,837,522,1359
