@@ -809,3 +809,4 @@ time_utc,where,count,sample
 2026-12-20 16:25,specialists:34,6,HTTPError HTTP Error 503: Service Unavailable
 2026-12-20 16:55,org.groq:52,5,FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json
 2026-12-20 17:11,specialists:34,1,HTTPError HTTP Error 429: Too Many Requests
+2026-12-20 17:24,org.groq:52,5,FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json
