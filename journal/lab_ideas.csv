@@ -146,3 +146,7 @@ time_utc,name,how,from,url,by,status
 2026-12-19 07:52,USDJPYインプライドボラティリティRSI,USDJPYオプションのIVを時系列で取得し、14期間RSIを算出。RSIが30以下でロング、70以上でショートのシグナルとし、1日ポジションを保有する,Timing Volatility with RSI – A Potential Crisis Hedge for Equities,https://quantpedia.com/timing-volatility-with-rsi-a-potential-crisis-hedge-for-equities/,論文・記事,未実装
 2026-12-19 07:53,同一バー曖昧性除外,1分足で開始レンジの上限と下限を設定し、同一足で高値が上限を、低値が下限を同時に超えた場合はその足を除外またはエントリーを遅延させ、ティックリプレイで実際の順序を再現する,Opening-Range Breakouts Across 29 Markets: Out-of-Sample Evidence and the Same-Bar Ambiguity Bias in Intraday Backtests,https://openalex.org/W7252390970,論文・記事,未実装
 2026-12-19 07:53,1分足SMAクロス,1分足で5期間SMAと20期間SMAを算出し、5SMAが20SMAを上抜けたら買い、下抜けたら売り。,Trend following with momentum versus moving averages: a tale of differences,https://openalex.org/W2920306588,論文・記事,未実装
+2026-12-20 17:55,大台00/50外側ストップ集積ブレイク,24時間高安が大台±5pip内にある時、その大台の外側へ抜けた瞬間順張りエントリー。利確1.5R、損切1R。,"Osler(2000, 2003)のオーダーブック研究。大台外側には顧客の損切り・追随逆指値が集積しブレイクが加速するため。",,研究の点検 Gemini (gemini-3.1-pro-preview を優先),未実装
+2026-12-20 17:55,FOMC発表12時間後ドリフト回帰,FOMC発表後2時間で20日ATRの2倍以上動いた場合、発表12時間後にトレンド反転方向へ逆張りし24時間保有。,学術文献にある「重要指標後の過剰反応と12〜24時間後の価格回帰現象」を統計的に収益化するため。,,研究の点検 Gemini (gemini-3.1-pro-preview を優先),未実装
+2026-12-20 17:55,スプレッド狭小化後のレンジブレイク,直近20本の平均スプレッドが過去5日同時刻の70%以下へ縮小後、20本高安抜けで順張りエントリー。,スプレッド縮小は主要市場参加者の注文集中と流動性向上を示し、直後のブレイクアウト成功率が高まるため。,,研究の点検 Gemini (gemini-3.1-pro-preview を優先),未実装
+2026-12-20 17:55,実現ボラティリティ標準化モメンタム,5分足から日次実現ボラティリティ(RV)を算出。直近リターンをRVで除算し2σを超えた方向へ順張りエントリー。,Andersen(2000)に基づきボラで正規化することで、単なる高ボラ時の騙しを除外した真のモメンタムを抽出できるため。,,研究の点検 Gemini (gemini-3.1-pro-preview を優先),未実装
