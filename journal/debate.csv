@@ -82,3 +82,4 @@ time_utc,price,meeting,judge,winner,why,bull_conf,bull_key,bull,bear_conf,bear_k
 2026-12-18 07:00,161.119,-0.341,-0.2,売り派,日銀金利引き上げとドル高冷却が強い。介入警戒は短期的だが、金利動向が優勢。,0.7,介入警戒,日銀介入警戒で円弱、ドル高継続。FRB高官の金利懸念でドル高。50本平均が200本平均上で上昇トレンド。,0.7,金利引き上げ,日銀金利引き上げ示唆で円強。米国10年金利上昇でドル高が一服。前日勢い-104pipsでドル円下落。
 2026-12-18 08:00,161.142,-0.341,-0.2,売り派,BOJ rate hikes and 24h dip outweigh US yield rise.,0.7,US yields 5%,US Treasury yields near 5% and FRB remarks support dollar strength; 50/200 MA bullish.,0.65,BOJ hikes,"BOJ rate hikes and yen pressure, 24h dip of 102 pips, 20‑day yield fall weaken dollar."
 2026-12-20 20:00,161.779,0.0,-0.2,売り派,介入警戒と米債利回り低下が円高を支える,0.7,BOJ利上げ継続,BOJが政策金利を1.5%に引き上げ、追加利上げ示唆で円金利上昇、円安が加速しUSD/JPYは上昇。,0.75,米債利回り低下,米10年債利回り低下とUSDの弱含み、介入警戒が円高期待を呼び、USD/JPYは下落。
+2026-12-20 21:00,161.779,0.0,-0.2,売り派,介入警戒と米債利回り低下がドル安を上回る,0.7,円安継続宣言,BOJが金利を1.5%に引き上げたが、総裁は円安が続くと述べ、ドル円は161-162円台と上昇基調。,0.75,介入警戒,ドル円161円台で介入警戒とFRB利上げ観測が交錯し、円高介入リスクと米10年債利回り低下がドル安要因。
