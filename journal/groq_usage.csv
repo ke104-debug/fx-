@@ -11661,3 +11661,5 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-20 05:43,作戦の提案,2,-,fail,
 2026-12-20 05:46,週末のまとめ,2,openai/gpt-oss-120b,ok,61
 2026-12-20 05:46,研究の点検,2,-,fail,
+2026-12-20 06:09,見出しの分類,3,allam-2-7b,ok,3
+2026-12-20 06:09,ニュース速報,1,openai/gpt-oss-120b,ok,61
