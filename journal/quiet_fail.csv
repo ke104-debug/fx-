@@ -818,3 +818,4 @@ time_utc,where,count,sample
 2026-12-20 19:39,org.groq:52,5,FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json
 2026-12-20 19:50,org.groq:52,5,FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json
 2026-12-20 20:25,org.data:79,2,HTTPError HTTP Error 403: Forbidden
+2026-12-20 22:51,specialists:34,1,HTTPError HTTP Error 429: Too Many Requests
