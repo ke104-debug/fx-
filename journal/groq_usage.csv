@@ -11975,3 +11975,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-21 04:50,ニュースの読み取り,1,-,fail,
 2026-12-21 04:55,ニュース速報,1,qwen/qwen3.8-27b,ok,57
 2026-12-21 05:05,ニュース速報,1,qwen/qwen3.8-27b,ok,56
+2026-12-21 05:10,ニュース速報,1,qwen/qwen3.8-27b,ok,55
