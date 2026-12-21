@@ -3355,3 +3355,10 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-20 23:20,FX/為替「ドル/円今日の見通し｜日銀利上げでも円買い続かず 162円再挑戦へ」 外為どっとコム トゥデイ 2026年12月21日号,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,解説,今日,市場,ドル円見通し,2,1,両方
 2026-12-21 00:05,米国、コアPCEと第3四半期GDP確定値がクリスマス短縮取引週の焦点に,FRB OR パウエル OR FOMC OR 米利下げ,予定,今日,米政府,PCE・GDP焦点,2,0,ドル
 2026-12-21 00:01,"US Stock Market prediction: S&P 500, Dow Jones, Nasdaq set for positive trading on Monday as Wall Street i",Fed Powell OR FOMC OR Treasury yields surge,解説,今日,市場,米国株予測,1,0,ドル
+2026-12-20 23:30,今日の為替市場ポイント：薄商いの中で値が振れやすい点には注意したい,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,解説,今日,市場,薄商いの中での値動き注意,1,0,両方
+2026-12-21 00:04,東京為替：ドル・円は161円69銭付近、日銀利上げ後も円買い限定的 執筆 Fisco - Investing.com,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,今日,日銀,日銀利上げ後も円買い限定的,2,-1,両方
+2026-12-21 00:04,東京為替：ドル・円は161円69銭付近、日銀利上げ後も円買い限定的,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,今日,日銀,日銀利上げ後も円買い限定的,2,-1,両方
+2026-12-20 23:55,"ドル指数が6週連続で上昇…ウォン・ドル相場、1,350ウォンの抵抗線が試される",FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,市場,ドル指数上昇とウォン抵抗線,1,1,ドル
+2026-12-20 23:25,Dollar-Yen Lacks Direction in Thin Year-End Trade; Intervention Watch Persists in Upper 161 Range,Bank of Japan OR Ueda OR yen intervention,解説,今日,市場,年末薄商いと介入警戒,2,0,両方
+2026-12-21 00:10,Fidelity Freedom Retirement Fund Q3 2026 Commentary (FYTKX),Fed Powell OR FOMC OR Treasury yields surge,過去,それ以前,企業,FidelityファンドQ3コメント,0,0,他
+2026-12-20 23:36,Gold price today (December 21): Stable,Fed Powell OR FOMC OR Treasury yields surge,速報,今日,市場,金価格が安定,0,0,他
