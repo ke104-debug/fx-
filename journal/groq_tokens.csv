@@ -2869,3 +2869,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-21 11:50,ニュースの読み取り,qwen/qwen3.8-27b,2832,524,3356
 2026-12-21 12:00,ニュース速報,qwen/qwen3.8-27b,633,203,836
 2026-12-21 12:05,ニュース速報,qwen/qwen3.8-27b,637,10,647
+2026-12-21 12:15,ニュース速報,qwen/qwen3.8-27b,628,10,638
