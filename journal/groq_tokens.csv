@@ -2842,3 +2842,5 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-21 10:20,調査,openai/gpt-oss-20b,960,1280,2240
 2026-12-21 10:21,調査,allam-2-7b,2147,132,2279
 2026-12-21 10:21,調査,openai/gpt-oss-20b,853,1546,2399
+2026-12-21 10:23,点検の全体の見直し,openai/gpt-oss-20b,2351,2048,4399
+2026-12-21 10:24,点検の全体の見直し,openai/gpt-oss-20b,1899,877,2776
