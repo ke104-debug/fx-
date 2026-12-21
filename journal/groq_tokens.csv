@@ -2612,3 +2612,5 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-20 23:55,見出しの分類,qwen/qwen3.8-27b,220,165,385
 2026-12-20 23:55,ニュース速報,openai/gpt-oss-120b,892,319,1211
 2026-12-21 00:05,見出しの分類,allam-2-7b,438,164,602
+2026-12-21 00:10,見出しの分類,openai/gpt-oss-120b,426,1498,1924
+2026-12-21 00:10,ニュース速報,openai/gpt-oss-120b,987,924,1911
