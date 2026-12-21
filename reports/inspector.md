@@ -1,14 +1,14 @@
-# 点検部隊 (2026-12-21 11:36 日本時間・毎時の点検)
+# 点検部隊 (2026-12-21 11:42 日本時間・毎時の点検)
 
 - ✅ **指標のレポートの通し試験**: 作った指標の予定・急変で、指標の前後・急変の15分後のレポートと指標のシミュレーションが最後まで作られた
 - ✅ **黙った失敗**: 黙った失敗 24時間で 3か所・続けて失敗している場所なし
 - ❌ **外からの取得先の全部**: 見張られていない取得先 (コードにあるのに一覧に無い): claude.ai (fxpred/pnlcal.py) | 正常 9件
 - ✅ **5分監視の通知の通し試験**: 作った急騰・急落で、5分監視が急変の通知を作って最後まで終わった
 - ✅ **コードの書き間違い**: コード 149個に書き間違い (読めない・『+ +』) なし
-- ❌ **全部の記録の増え方**: positions_log.csv: 最後の行から 66.4時間 (この記録のいつもの最大の間隔の2倍 28.5時間を超えた) | 記録 70個を確認 (いつも増える 24・たまに増える 35・時刻の列なし 11: issues.csv, lab_papers.csv, lessons.csv, muse_trial.csv, new_ta.csv, org234_debate.csv, papers.csv, release_log.csv, ta_exit.csv, ta_usage.csv, weekend_events.csv)
+- ❌ **全部の記録の増え方**: positions_log.csv: 最後の行から 66.5時間 (この記録のいつもの最大の間隔の2倍 28.5時間を超えた) | 記録 70個を確認 (いつも増える 24・たまに増える 35・時刻の列なし 11: issues.csv, lab_papers.csv, lessons.csv, muse_trial.csv, new_ta.csv, org234_debate.csv, papers.csv, release_log.csv, ta_exit.csv, ta_usage.csv, weekend_events.csv)
 - ✅ **全部の定期の仕事**: 定期の仕事 7個を確認 (手で起動する仕事 14個は失敗だけを毎晩のログの点検で見る)
 - ✅ **点検そのものが動いているか**: 点検 30項目がすべて決まった間隔で動いている
-- ❌ **AI の全体の見直し (問題探し)**: 要確認 (AI Groq): positions_log.csv typo in event field [根拠 positions_log.csv:2026-12-18 08:00,OP-1797580841,registe] / 要確認 (AI Groq): OP-1797580841 registered but no close record [根拠 positions_log.csv:2026-12-18 08:00,OP-1797580841,registe (no close)]
+- ❌ **AI の全体の見直し (問題探し)**: 要確認 (AI Groq): Duplicate "新しい問題" notifications [根拠 notify_log.csv: lines 2,4,6]
 - ✅ **記録の消え方**: 記録の消え方に異常なし (行を足すだけの記録は減っていない・取引は決済の記録とともに閉じている)
 - ✅ **合図・見張り・決済の突き合わせ**: 送った合図・見張り・決済の記録はつながっている (二重の決済・通知もない)
 - ✅ **見張りの通し試験**: 試験用の取引で、引き上げ・決済の通知と決済の記録が出た
