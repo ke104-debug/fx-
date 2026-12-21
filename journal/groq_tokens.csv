@@ -2925,3 +2925,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-21 19:52,調査,allam-2-7b,663,100,763
 2026-12-21 19:52,調査,allam-2-7b,908,133,1041
 2026-12-21 19:52,調査,allam-2-7b,958,111,1069
+2026-12-21 20:20,調査,allam-2-7b,542,94,636
