@@ -2658,3 +2658,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-21 01:21,調査,qwen/qwen3.8-27b,772,84,856
 2026-12-21 01:25,ニュース速報,openai/gpt-oss-120b,850,627,1477
 2026-12-21 01:30,ニュース速報,openai/gpt-oss-120b,866,234,1100
+2026-12-21 01:31,ニュース速報,openai/gpt-oss-120b,857,514,1371
