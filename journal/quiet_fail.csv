@@ -825,3 +825,4 @@ time_utc,where,count,sample
 2026-12-21 18:28,hunt:285,1,FileNotFoundError [Errno 2] No such file or directory: 'state/hunt.json'
 2026-12-21 18:28,inspector:370,1,FileNotFoundError [Errno 2] No such file or directory: 'state/inspector.json'
 2026-12-21 18:28,org.groq:52,3,FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json
+2026-12-21 18:52,specialists:34,5,HTTPError HTTP Error 503: Service Unavailable
