@@ -12229,3 +12229,15 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-21 17:51,調査,2,allam-2-7b,ok,16
 2026-12-21 17:52,調査,2,allam-2-7b,ok,15
 2026-12-21 17:55,ニュース速報,1,-,fail,
+2026-12-21 18:20,点検の全体の見直し,2,openai/gpt-oss-120b,ok,60
+2026-12-21 18:20,点検の全体の見直し,2,openai/gpt-oss-120b,ok,59
+2026-12-21 18:24,点検の補助,2,openai/gpt-oss-120b,ok,58
+2026-12-21 18:25,点検の補助,2,openai/gpt-oss-120b,ok,57
+2026-12-21 18:25,点検の補助,2,openai/gpt-oss-120b,ok,56
+2026-12-21 18:25,点検の補助,2,openai/gpt-oss-120b,ok,55
+2026-12-21 18:26,点検の補助,2,openai/gpt-oss-120b,ok,54
+2026-12-21 18:26,点検の補助,2,openai/gpt-oss-120b,ok,53
+2026-12-21 18:27,点検の補助,2,openai/gpt-oss-120b,ok,52
+2026-12-21 18:27,点検の補助,2,openai/gpt-oss-120b,ok,51
+2026-12-21 18:27,点検の補助,2,openai/gpt-oss-120b,ok,50
+2026-12-21 18:28,点検の補助,2,openai/gpt-oss-120b,ok,49
