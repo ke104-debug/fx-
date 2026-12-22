@@ -12595,3 +12595,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-22 10:01,調査,2,allam-2-7b,ok,9
 2026-12-22 10:05,ニュース速報,1,qwen/qwen3.8-27b,ok,2
 2026-12-22 10:10,ニュース速報,1,qwen/qwen3.8-27b,ok,1
+2026-12-22 10:15,ニュース速報,1,qwen/qwen3.8-27b,ok,0
