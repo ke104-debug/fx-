@@ -927,3 +927,5 @@ time_utc,job,model,outcome,code,tokens,secs
 2026-12-21 15:50:24,ニュースの読み取り (予備),gemma-4-31b-it,fail,503,0,2.2
 2026-12-22 11:51:49,ニュースの読み取り (予備),gemma-4-26b-a4b-it,fail,TimeoutError,0,60.0
 2026-12-22 11:52:49,ニュースの読み取り (予備),gemma-4-31b-it,fail,TimeoutError,0,60.1
+2026-12-22 11:58:23,ニュースの読み取り (予備),gemma-4-26b-a4b-it,fail,TimeoutError,0,60.1
+2026-12-22 11:59:23,ニュースの読み取り (予備),gemma-4-31b-it,fail,TimeoutError,0,60.1
