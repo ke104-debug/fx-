@@ -12520,3 +12520,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-22 05:33,点検の全体の見直し,2,qwen/qwen3.8-27b,ok,37
 2026-12-22 05:33,点検の全体の見直し,2,qwen/qwen3.8-27b,ok,36
 2026-12-22 05:33,買い派売り派の議論,2,qwen/qwen3.8-27b,ok,35
+2026-12-22 05:45,ニュース速報,1,qwen/qwen3.8-27b,ok,34
