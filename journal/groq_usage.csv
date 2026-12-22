@@ -12622,3 +12622,6 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-22 11:21,調査,2,-,fail,
 2026-12-22 11:25,ニュース速報,1,openai/gpt-oss-20b,ok,4
 2026-12-22 11:35,ニュース速報,1,openai/gpt-oss-20b,ok,3
+2026-12-22 11:45,ニュース速報,1,openai/gpt-oss-20b,ok,2
+2026-12-22 11:45,速報の確認,1,-,fail,
+2026-12-22 11:45,速報の確認,1,-,fail,
