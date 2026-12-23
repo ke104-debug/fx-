@@ -134,6 +134,8 @@ def _leg(st, now_epoch, bars, dry, key, side, t0, t1, sk):
         blk, notes = signal_audit.gate(side, key=key)
         if blk:
             send, why = False, "関門: " + " / ".join(notes)[:80]
+            if not dry:
+                signal_audit.stopped_notice(notes)
     if send:      # どの組織でも、同じ向きの取引を見張り中なら新しい通知は送らない (2026-12-04 利用者の指示)
         uc = positions._user_closed()
         held = [p for p in positions.load() if p["side"] == side and not p.get("silent") and p.get("key") != "TF" and p["id"] not in uc]

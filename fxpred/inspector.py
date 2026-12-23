@@ -63,9 +63,13 @@ def c_signal_geometry(h):
             bad.append(f"{r.time_utc} 利確が逆側 ({r.entry}→{r.target})")
         t = pd.Timestamp(r.time_utc, tz="UTC")
         if h.index[0] <= t:
-            px = h.Close.asof(t)
-            if pd.notna(px) and abs(px - r.entry) > 0.5:
-                bad.append(f"{r.time_utc} 入る値段 {r.entry} がその時の値段 {px:.3f} から50pips以上離れている")
+            # h は1時間足 (時刻は足の始まり)。終値は最大1時間後の値段なので、急変の時に正しい合図を誤って NG にしていた (2026-12-17 12:45)。
+            # 合図の時刻を含む足の高値〜安値から50pips以上外れている時だけ NG にする
+            i = h.index.searchsorted(t, side="right") - 1
+            if t < h.index[i] + pd.Timedelta(hours=1):
+                lo, hi = float(h.Low.iat[i]), float(h.High.iat[i])
+                if r.entry < lo - 0.5 or r.entry > hi + 0.5:
+                    bad.append(f"{r.time_utc} 入る値段 {r.entry} がその時の値動き {lo:.3f}〜{hi:.3f} から50pips以上離れている")
     return not bad, " / ".join(bad[:5]) or "損切り・利確・入る値段の向きはすべて正しい"
 
 

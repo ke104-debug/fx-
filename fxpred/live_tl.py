@@ -263,6 +263,8 @@ def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, 
         print(f"({o['name']}) 止めた:", notes if blk else ct)
         if not dry:
             scan.log_signal(now.floor("min"), key, {"side": s, "entry": price, "stop": stop, "target": None}, 0, "見送り(関門)", sent=False, conditions="関門")
+            if blk:
+                signal_audit.stopped_notice(notes)
         return []
     from .org import infodesk
     reasons = [f"流れ: {ft.words(f)}", reason or "押し目 (戻り) のトレンド転換ラインを15分足で抜けた", infodesk.fundamentals_note(s, "TL" if flow_key else key)]

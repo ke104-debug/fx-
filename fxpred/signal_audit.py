@@ -146,6 +146,28 @@ def gate(side: int, key: str | None = None) -> tuple[bool, list[str]]:
     return False, notes
 
 
+def stopped_notice(notes: list[str]) -> None:
+    """点検部隊の問題で合図を止めた時、相場のチャンネルに1日1回 (日本時間) 知らせる (2026-12-23: 点検の誤りで6日間 合図が止まり、
+    督促は別のチャンネルに出ていて利用者が気づけなかった)。他の理由 (リスク統括・損失の上限) で止めた時は送らない。失敗しても本体は止めない"""
+    if not notes or not notes[0].startswith("点検部隊が問題を検出中"):
+        return
+    try:
+        import os
+        from . import notify
+        title = "⚠️ チャンス通知が止まっています"
+        now = pd.Timestamp.now(tz="UTC")
+        p = os.path.join(os.path.dirname(__file__), "..", "journal", "notify_log.csv")
+        if os.path.exists(p):
+            d = pd.read_csv(p, dtype=str, on_bad_lines="skip")
+            d = d[d.title.astype(str).str.startswith(title)]
+            if (pd.to_datetime(d.time_utc, utc=True).dt.tz_convert("Asia/Tokyo").dt.date == now.tz_convert("Asia/Tokyo").date()).any():
+                return
+        notify.send(title, "合図は出ましたが、システムの点検の問題で送りませんでした。直るまで新しい合図は届きません。\n"
+                    f"理由: {notes[0][:300]}\n今日はこの知らせをもう送りません。Claude に修正を頼んでください", 16776960, ops=False)
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("signal_audit:stopped_notice", _qe)
+
+
 def cost_gate(entry: float, stop: float) -> tuple[bool, str]:
     """手数料の確認 (利用者の指摘 K001): 手数料が損切り幅の2割以上なら送らない、1割以上なら注意。重要指標の5分以内は広がると見る"""
     from . import costs
