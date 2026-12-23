@@ -789,3 +789,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-23 00:00,2026-12-22 23:59,BOJ minutes: many members said central bank must communicate to markets to avoid sparking worry it might reconsider pace,1,0,多くのメンバーが市場への説明強化を要請,161.598,Groq,速報,今日,BOJ minutes,False,,FinancialJuice
 2026-12-23 00:00,2026-12-22 23:55,BOJ minutes: one member says neutral rate probably well above 1%,2,-1,中立金利は1%以上と見込む発言,161.598,Groq,速報,今日,BOJ neutral rate,False,,FinancialJuice
 2026-12-23 00:00,2026-12-22 23:55,BOJ minutes: one member said Bank of Japan's estimated neutral rate band may have a downward bias,1,1,中立金利帯に下方バイアスがあると指摘,161.598,Groq,速報,今日,BOJ neutral rate,False,,FinancialJuice
+2026-12-23 00:05,2026-12-23 00:00,BoJ Minutes: Members agree central bank should keep raising interest rates,2,-1,BoJ議事録で利上げ継続の意向が示された,161.597,Groq,速報,今日,BoJ利上げ継続示唆,False,,www.tmgm.com
