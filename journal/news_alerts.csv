@@ -791,3 +791,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-23 00:00,2026-12-22 23:55,BOJ minutes: one member said Bank of Japan's estimated neutral rate band may have a downward bias,1,1,中立金利帯に下方バイアスがあると指摘,161.598,Groq,速報,今日,BOJ neutral rate,False,,FinancialJuice
 2026-12-23 00:05,2026-12-23 00:00,BoJ Minutes: Members agree central bank should keep raising interest rates,2,-1,BoJ議事録で利上げ継続の意向が示された,161.597,Groq,速報,今日,BoJ利上げ継続示唆,False,,www.tmgm.com
 2026-12-23 00:35,2026-12-23 00:23,複数の日銀委員から早期利上げ求める声,1,-1,複数の日銀委員が早期利上げを求める声を表明,161.589,Groq,速報,今日,早期利上げ呼びかけ,False,,徳島新聞デジタル
+2026-12-23 00:40,2026-12-23 00:23,【速報】複数の日銀委員から早期利上げ求める声,2,1,複数の日銀委員が早期利上げを求め、円安期待が高まる,161.613,Groq,速報,今日,日銀委員早期利上げ要請,False,,47NEWS
