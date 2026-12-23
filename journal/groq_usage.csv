@@ -13106,3 +13106,10 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-23 06:05,速報の確認,1,qwen/qwen3.8-27b,ok,30
 2026-12-23 06:10,ニュース速報,1,qwen/qwen3.8-27b,ok,29
 2026-12-23 06:20,ニュース速報,1,openai/gpt-oss-20b,ok,14
+2026-12-23 06:20,点検の全体の見直し,2,qwen/qwen3.8-27b,ok,28
+2026-12-23 06:20,点検の全体の見直し,2,openai/gpt-oss-20b,ok,16
+2026-12-23 06:20,調査,2,openai/gpt-oss-20b,ok,15
+2026-12-23 06:20,調査,2,allam-2-7b,ok,15
+2026-12-23 06:20,調査,2,openai/gpt-oss-20b,ok,13
+2026-12-23 06:21,調査,2,openai/gpt-oss-20b,ok,12
+2026-12-23 06:21,調査,2,openai/gpt-oss-20b,ok,11
