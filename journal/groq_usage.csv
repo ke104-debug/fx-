@@ -13091,3 +13091,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-23 05:21,調査,2,openai/gpt-oss-20b,ok,20
 2026-12-23 05:21,調査,2,openai/gpt-oss-20b,ok,19
 2026-12-23 05:25,ニュース速報,1,qwen/qwen3.8-27b,ok,40
+2026-12-23 05:30,ニュース速報,1,qwen/qwen3.8-27b,ok,39
