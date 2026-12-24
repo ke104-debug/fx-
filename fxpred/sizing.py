@@ -58,7 +58,7 @@ def estimate() -> dict | None:
         return None
     if "v" in _EST and _EST.get("bal0") == bal0:
         return _EST["v"]
-    out = {"bal": bal0, "bal0": bal0, "n": 0, "pnl": 0.0, "since": None}
+    out = {"bal": bal0, "bal0": bal0, "n": 0, "pnl": 0.0, "since": None, "path": []}      # path = (決済の時刻, その後の見積もり)。メモリーの中だけ
     try:
         import pandas as pd
         from .org import money
@@ -82,12 +82,32 @@ def estimate() -> dict | None:
                 units = int(bal * money.USER_RISK[0] / 100 / (rp / 100) // STEP * STEP)
             bal += pips / 100 * units
             out["n"] += 1
+            out["path"].append((str(r.closed), bal))
         out["pnl"] = bal - bal0
         out["bal"] = max(bal, 1.0)
+        out["ok"] = True
     except Exception as e:
         print("(口座の見積もり) エラー:", type(e).__name__)
     _EST.update({"v": out, "bal0": bal0})
     return out
+
+
+def account_drawdown(since: str | None = None) -> dict | None:
+    """口座の見積もりの、最高からの下落 (%)。since (UTC) より後の決済だけで数える。見積もれない時は None。
+    返すのは % だけで、金額は返さない・書かない (2026-12-24 見直し1: 全停止の安全装置が、利用者の実際の量を見ていなかった)"""
+    e = estimate()
+    if not e or not e.get("ok"):
+        return None
+    since = str(since or "")[:16].replace("T", " ")
+    before = [b for t, b in e["path"] if since and t < since]
+    eq = before[-1] if before else e["bal0"]
+    peak, dds = eq, [0.0]
+    for t, b in e["path"]:
+        if since and t < since:
+            continue
+        peak = max(peak, b)
+        dds.append(max(0.0, 1 - max(b, 0.0) / peak) * 100)
+    return {"ok": True, "dd_pct": round(dds[-1], 2), "max_dd_pct": round(max(dds), 2), "n": len(dds) - 1}
 
 
 def _balance() -> float | None:

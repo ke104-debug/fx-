@@ -102,6 +102,50 @@ def test_7_summary_leaves_a_trace():
     assert got == ["A", "(送れず) B"]
 
 
+def test_1_brake_sees_real_size():
+    """全停止の判定が、利用者の実際の量 (口座の見積もり) を見る。見積もれない時は1回2%と仮定して大きめに数える"""
+    from fxpred import sizing
+    from fxpred.org import riskauto as ra
+    d = tempfile.mkdtemp()
+    os.makedirs(os.path.join(d, "journal"))
+    n = 20            # 10pips の負けが20回。普段の3万通貨で1回 3,000円 = 見本の口座10万円の3%
+    pd.DataFrame([{"id": f"U-{i}", "side": 1, "entry": 160.0, "exit": 159.9, "pips": -10.0, "result": "損切り", "opened": f"2027-01-{i + 1:02d} 01:00",
+                   "closed": f"2027-01-{i + 1:02d} 02:00", "risk_pips": 10.0} for i in range(n)]).to_csv(os.path.join(d, "journal", "closed.csv"), index=False)
+    keep = (sizing.ROOT, sizing._since, ra.LATCH, ra._state, ra.user_results)
+    sizing.ROOT, sizing._since = d, lambda b: "2026-12-31 00:00"
+    ra.LATCH = os.path.join(d, "latch.json")
+    state = {"reset_utc": ""}
+    ra._state = lambda: state
+    env = {k: os.environ.pop(k, None) for k in ("ACCOUNT_BALANCE", "USUAL_UNITS")}
+    sig = {"ok": True, "dd_pct": 0.0, "max_dd_pct": 0.0}
+    try:
+        os.environ.update(ACCOUNT_BALANCE="100000", USUAL_UNITS="30000")
+        sizing._EST.clear()
+        lv = ra.level(sig)
+        assert lv["level"] == "stopped" and abs(lv["dd"]["user_dd_pct"] - 60) < 0.1, lv      # 直す前は 4.8% で normal
+        assert "60" not in ra.stop_message(lv)                                                # 公開のログに % を出さない
+        assert set(json.load(open(ra.LATCH))) == {"note", "level", "since_utc"}
+        os.environ["ACCOUNT_BALANCE"] = "40000"; sizing._EST.clear()                          # 金額を書き換えても段階は下がらない
+        sizing._since = lambda b: "2027-02-01 00:00"
+        assert ra.level(sig)["level"] == "stopped"
+        state["reset_utc"] = f"{pd.Timestamp.now(tz='UTC') + pd.Timedelta(minutes=2):%Y-%m-%d %H:%M}"      # 人が解除した
+        assert ra.level(sig)["level"] == "normal"
+        state["reset_utc"] = ""; os.remove(ra.LATCH)
+        del os.environ["ACCOUNT_BALANCE"]; sizing._EST.clear()                                # 見積もれない時
+        ra.user_results = lambda: pd.DataFrame({"t": pd.date_range("2027-01-01", periods=n, freq="D", tz="UTC"), "R": -1.0})
+        lv = ra.level(sig)
+        assert abs(lv["dd"]["user_dd_pct"] - 33.2) < 0.1 and lv["level"] == "stopped" and "仮定" in ra.describe(lv)
+    finally:
+        sizing.ROOT, sizing._since, ra.LATCH, ra._state, ra.user_results = keep
+        sizing._EST.clear()
+        for k, v in env.items():
+            os.environ.pop(k, None)
+            if v is not None:
+                os.environ[k] = v
+    ev = pd.DataFrame({"t": pd.date_range("2027-01-01", periods=10, freq="h", tz="UTC"), "R": -1.0, "key": "TL"})
+    assert abs(ra.drawdown(ev)["dd_pct"] - (1 - (1 - ra.base_pct("TL") / 100) ** 10) * 100) < 0.02      # 合図は作戦ごとの張りで
+
+
 if __name__ == "__main__":
     import sys
     bad = 0
