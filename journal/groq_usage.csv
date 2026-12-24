@@ -13596,3 +13596,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-24 01:21,調査,2,allam-2-7b,ok,27
 2026-12-24 01:21,調査,2,openai/gpt-oss-20b,ok,44
 2026-12-24 01:30,ニュース速報,1,openai/gpt-oss-120b,ok,55
+2026-12-24 01:40,ニュース速報,1,openai/gpt-oss-120b,ok,54
