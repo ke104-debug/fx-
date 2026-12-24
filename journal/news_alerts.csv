@@ -831,3 +831,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-24 00:15,2026-12-24 00:06,Gold Holds Gain as Inflation Data Offers Clues to Fed Rate Path,2,1,米国インフレデータが公表、ドル円上昇材料,161.771,Groq,速報,今日,米国インフレデータ,False,,Bloomberg
 2026-12-24 00:25,2026-12-24 00:21,Japan's key services inflation stays elevated in November,2,1,サービス業のインフレ率が11月も高止まり、予想上回り,161.79,Groq,速報,今日,日本サービスインフレ11月,False,,www.marketscreener.com
 2026-12-24 00:45,2026-12-24 00:25,東京為替、ドル円161円80銭台に回復 米インフレ再加速でFRB利上げ観測,2,2,米インフレ再加速でFRB利上げ観測、ドル円161.80台に回復,161.74,Groq,速報,今日,米インフレ再加速,False,,BigGo ファイナンス
+2026-12-24 02:10,2026-12-24 02:05,米11月コアPCE物価指数が前年比3.4％上昇で予想超え、FRB追加利上げ観測と不動産投資への影響,2,1,11月コアPCEが前年比3.4%で予想超え、利上げ観測強まる,161.732,Groq,速報,今日,11月コアPCE,False,,リヴプラス
