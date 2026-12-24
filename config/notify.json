@@ -19,5 +19,9 @@
   ],
   "_early_a": "利用者が朝から起きている日 (日本時間の日付)。この日は組織A (流れ×タイミング) だけ8時から送る (8〜10時は23年でプラス、1〜8時は全組織マイナスなので送らない)",
   "discord_bot": false,
-  "_discord_bot": "Discord のボット (コメントに統括AIが返事) を動かすか。2026-12-10 利用者『discordbot は動かさなくていい』→ false。動かすなら true にして DISCORD_BOT_TOKEN を正しい鍵に"
+  "_discord_bot": "Discord のボット (コメントに統括AIが返事) を動かすか。2026-12-10 利用者『discordbot は動かさなくていい』→ false。動かすなら true にして DISCORD_BOT_TOKEN を正しい鍵に",
+  "records_only": [],
+  "_records_only": "案 (2026-12-24、利用者の返事待ち): 通知せず記録だけにする組織の鍵。例 [\"MC\", \"MC4\", \"D1\"]。空なら何も変わらない",
+  "limit_first": false,
+  "_limit_first": "案 (2026-12-24、利用者の返事待ち): true にすると、通知の注意の先頭に『合図の値段に指値・15分で取り消し』を書く"
 }

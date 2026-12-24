@@ -205,6 +205,14 @@ def momentum_exit(d: pd.DataFrame, now: pd.Timestamp, price: float, dry: bool) -
     return out
 
 
+def _trial(name: str, default):
+    """採用を利用者に聞いている案の切り替え (config/notify.json)。入れるまでは何も変えない (2026-12-24)"""
+    try:
+        return json.load(open(os.path.join(os.path.dirname(__file__), "..", "config", "notify.json"))).get(name, default)
+    except Exception:
+        return default
+
+
 def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, active: bool, dry: bool, silent: bool = False,
            sig=None, reason: str | None = None) -> list:
     """入る合図 (最後に確定した15分足)。組織ごとに同じ手順・同じ関門。sig を渡すと流れ×タイミング以外の作戦 (MACD の組織C)"""
@@ -248,6 +256,13 @@ def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, 
             if not ((pd.Timestamp.now(tz="UTC") - now) > pd.Timedelta(minutes=15)):
                 positions.add(s, price, stop, price + s * 50.0, key, int(now.timestamp()), atr=a, silent=True)
         return []
+    if key in _trial("records_only", []):          # 案1: 通知せず、紙の上の記録だけ続ける組織 (今は空 = 何も変えない)
+        print(f"({o['name']}) 記録だけの組織 → 通知しない")
+        if not dry:
+            scan.log_signal(now.floor("min"), key, {"side": s, "entry": price, "stop": stop, "target": None}, 0, "記録のみ(紙の上)", sent=False, conditions="紙の上")
+            if not ((pd.Timestamp.now(tz="UTC") - now) > pd.Timedelta(minutes=15)):
+                positions.add(s, price, stop, price + s * 50.0, key, int(now.timestamp()), atr=a, silent=True)
+        return []
     holding = 0
     try:
         import os as _os
@@ -288,6 +303,8 @@ def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, 
     if lim and not late_note:   # 15分以内に入れない時の指値 (2026-12-08 組織の問題②。23年・作る/確かめるの両方でプラス)
         lp = c - s * lim[0] * a
         cautions = [f"⏰ 遅れる時は指値 {lp:.3f} (有効{lim[1]}時間)・損切り {lp - (price - stop):.3f} ({lim[2]})"] + cautions
+    if _trial("limit_first", False) and not late_note:      # 案2: 追いかけず、合図の値段に指値を置く (今は False = 何も変えない)
+        cautions = [f"📌 成行で追わず 指値 {price:.3f}・15分で取り消し (23年 約定87%)"] + cautions
     if late_note:
         cautions = [late_note] + cautions
     if holding:
