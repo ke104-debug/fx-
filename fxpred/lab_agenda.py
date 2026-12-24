@@ -292,7 +292,7 @@ class Runner:
         self.tr = tr[tr.time_utc.notna()] if len(tr) else tr
         self.past = sum(lt.n_past().values())
         self.seen = dict(zip(tr.sig_id, tr.key)) if len(tr) else {}
-        self.near = lt.old_near() | {lt.near(lt.parse(k)) for k in (tr.key if len(tr) else [])}
+        self.near = lt.old_near() | {lt.near(lt.parse(k)) for k in [*(tr.key if len(tr) else []), *(t for q in qs for t in (q.get("計算") or {}).get("試し", []))]}      # 試したものと、列で待っているもの
         self.run_n = 0
 
     left = property(lambda s: s.end - time.time())
