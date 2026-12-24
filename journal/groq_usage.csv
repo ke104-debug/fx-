@@ -13956,3 +13956,7 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-24 22:20,ニュースの読み取り,1,openai/gpt-oss-20b,fail,
 2026-12-24 22:20,ニュースの読み取り,1,-,fail,
 2026-12-24 23:00,ニュース速報,1,openai/gpt-oss-20b,ok,3
+2026-12-24 23:03,点検の全体の見直し,2,openai/gpt-oss-120b,ok,59
+2026-12-24 23:04,点検の全体の見直し,2,qwen/qwen3.8-27b,ok,32
+2026-12-24 23:05,点検の補助,2,openai/gpt-oss-20b,ok,2
+2026-12-24 23:05,点検の補助,2,allam-2-7b,ok,17
