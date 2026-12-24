@@ -64,6 +64,8 @@ def parse(k: str) -> dict:
     ax = [COND[x] for x in c]
     if len(ax) != len(set(ax)):
         raise ValueError("同じ種類の場面を2つ重ねている")
+    if s["flt"] != "なし" and "流れ" in ax:
+        raise ValueError("流れの絞り込みと、流れの場面が重なっている")
     if s["with"] and not 1 <= s["bars"] <= 48:
         raise ValueError("直前の本数は1〜48")
     return s

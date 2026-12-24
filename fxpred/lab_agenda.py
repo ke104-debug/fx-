@@ -9,7 +9,7 @@
 
 数の決まり: 計算時間ではなく『試す数』に上限を置く (設定の行)。試すほど合格の線が上がり、同じ23年からまぐれを拾いやすくなるため。
 見せかけを防ぐ決まり・封印した期間は fxpred/lab_tests.py。記録から答える課題は fxpred/lab_records.py。スキャルピングの研究は fxpred/scalp_weekly.py (ここは結果を読むだけ)。
-使い方: python -m fxpred.lab_agenda run --minutes 40 / add "..." / section / check"""
+使い方: python -m fxpred.lab_agenda run --minutes 40 / plan (試さずに課題だけ足す) / add "..." / section / check"""
 import argparse
 import json
 import os
@@ -111,6 +111,9 @@ def _log() -> pd.DataFrame:
     return pd.read_csv(LOG) if os.path.exists(LOG) else pd.DataFrame(columns=["time_utc", "week", "id", "owner", "field", "question", "verdict", "answer", "tests"])
 
 
+NOT_PRICE = ("ニュース", "金利", "出来高", "注文", "指標の結果", "指標の予想", "発言", "介入", "ドルインデックス", "株")      # 値段の足だけでは答えられない言葉
+
+
 # ------------------------------------------------------------------ AI (Gemini → Groq の無料枠。1回の実行で多くて2回)
 RULE = """使ってよい試しは文字1行: 入り方|足|時間帯|流れ|決済|場面
 足: 5分 / 15分 / 1時間。時間帯: {win}。流れ: {flt}
@@ -174,7 +177,10 @@ def translate(qs, ctx) -> None:
         if not x:
             continue
         ok, bad = _valid(x.get("試し"), ctx)
-        if len(ok) >= 2:
+        no = next((w for w in NOT_PRICE if w in q["問い"]), None)
+        if no:                              # AI が無理に近い形へ置き換えても、答えたことにしない
+            q.update(状態="作る必要あり", メモ=str(x.get("できない理由") or f"『{no}』は値段の足だけでは調べられない")[:120], 更新=_stamp())
+        elif len(ok) >= 2:
             q["計算"] = {"試し": ok}; q.pop("メモ", None)
         elif x.get("できない理由"):
             q.update(状態="作る必要あり", メモ=str(x["できない理由"])[:120], 更新=_stamp())
@@ -194,7 +200,7 @@ def ai_topics(qs, ctx, near, cf, week) -> int:
     if not done:
         return 0
     r = _ask("ドル円の研究者。下は今までに答えが出た問い。続きとして確かめる価値のある問いを4つ考え、それぞれ4〜8個の試しで答えを出せる形にする。\n"
-             "決まり: なぜそうなるかの理由を先に考える。数字だけを少しずつ変える試しは出さない。答えが『いいえ』でも役に立つ問いにする。\n" + _rule(ctx)
+             "決まり: なぜそうなるかの理由を先に考える。数字だけを少しずつ変える試しは出さない。試しは問いにそのまま答えるものにし、比べたい2つ (例: 静かと荒い) を両方入れる。答えが『いいえ』でも役に立つ問いにする。\n" + _rule(ctx)
              + "\n分野: K3 負けと取り逃し / K4 レンジ相場 / K5 AIとニュース\n答えが出た問い:\n" + "\n".join(f"- [{q['分野']}] {q['問い']} → {str(q.get('答え'))[:110]}" for q in done)
              + '\nこの形で計算できない大事な問いは "試し" を空にして "作り方" を60字で書く。\nJSON だけ: {"課題": [{"分野": "K4", "問い": "40字以内の疑問文", "理由": "40字", "試し": ["..."], "作り方": ""}]}')
     n, have = 0, {_norm(q["問い"]) for q in qs}
@@ -204,7 +210,10 @@ def ai_topics(qs, ctx, near, cf, week) -> int:
         ok, bad = _valid(x.get("試し"), ctx, near)
         q = {"id": _new_id({z["id"] for z in qs}, "A"), "持ち主": "AI", "分野": x.get("分野") if x.get("分野") in FIELDS else "", "問い": str(x["問い"])[:80],
              "理由": str(x.get("理由", ""))[:80], "週": week, "更新": _stamp(), "答えの条件": "決めた通り数を全部試し、合格の線を越えるものがあるかが分かったら"}
-        if len(ok) >= 3:
+        no = next((w for w in NOT_PRICE if w in q["問い"]), None)
+        if no:
+            q.update(状態="作る必要あり", メモ=str(x.get("作り方") or f"『{no}』は値段の足だけでは調べられない")[:120])
+        elif len(ok) >= 3:
             q.update(状態="未着手", 計算={"試し": ok}); near |= {lt.near(lt.parse(t)) for t in ok}
         elif x.get("作り方") and not x.get("試し") and sum(z["状態"] == "作る必要あり" and z["持ち主"] == "AI" for z in qs) < 15:
             q.update(状態="作る必要あり", メモ=str(x["作り方"])[:120])
@@ -422,7 +431,7 @@ class Runner:
         asked, dry = False, 0
         while self.left > 90:
             ql = self.queue()
-            if len([q for q in ql if q["持ち主"] in ("AI", "Claude", "固定", "利用者", "やり直し")]) < 2 and not asked and self.ai:
+            if sum(q["状態"] in OPEN and "試し" in (q.get("計算") or {}) and q["持ち主"] != "機械" for q in qs) < 4 and not asked and self.ai:
                 asked = True
                 if ai_topics(qs, self.ctx, self.near, self.cf, self.week):
                     self.checkpoint(); continue
@@ -538,7 +547,7 @@ def check() -> int:
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("cmd", choices=["run", "add", "section", "check", "report"]); ap.add_argument("text", nargs="?")
+    ap = argparse.ArgumentParser(); ap.add_argument("cmd", choices=["run", "plan", "add", "section", "check", "report"]); ap.add_argument("text", nargs="?")
     ap.add_argument("--minutes", type=float, default=40); ap.add_argument("--owner", default="利用者"); ap.add_argument("--field", default="")
     ap.add_argument("--no-ai", action="store_true"); ap.add_argument("--push", action="store_true", help="10分ごとに途中の記録を保存する (Actions 用)"); ap.add_argument("--notify", action="store_true")
     a = ap.parse_args()
@@ -553,7 +562,10 @@ def main():
         return write_report(cf, qs)
     from . import m1data
     m1 = m1data.load(); assert len(m1), "1分足が無い"
-    Runner(m1, a.minutes, cf, qs, ai=not a.no_ai, push=a.push).run()
+    r = Runner(m1, a.minutes, cf, qs, ai=not a.no_ai, push=a.push)
+    if a.cmd == "plan":                 # 試さずに、言葉の課題を計算できる形に直し、AI に続きの課題を考えさせるだけ
+        translate(qs, r.ctx); ai_topics(qs, r.ctx, r.near, cf, r.week); write_report(cf, qs); return save(cf, qs)
+    r.run()
 
 
 if __name__ == "__main__":

@@ -12,6 +12,9 @@ on:
       minutes:
         description: "計算する分数"
         default: "40"
+      cmd:
+        description: "run = 順に答える / plan = 試さずに課題だけ足す"
+        default: "run"
 permissions:
   contents: write
 concurrency:
@@ -35,8 +38,9 @@ jobs:
           git config user.name "ai-fx-bot"; git config user.email "ai-fx-bot@users.noreply.github.com"
       - name: 課題を順に答える
         timeout-minutes: 75
-        run: python -m fxpred.lab_agenda run --push --minutes "$MINUTES"
+        run: python -m fxpred.lab_agenda "$CMD" --push --minutes "$MINUTES"
         env:
+          CMD: ${{ inputs.cmd || 'run' }}
           MINUTES: ${{ inputs.minutes || '40' }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
