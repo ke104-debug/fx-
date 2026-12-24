@@ -3544,3 +3544,27 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-23 05:13,政策金利「早く」中立に　「過度に慎重にならず利上げを」　日銀、10月会合の議事要旨,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,過去,数日前,日銀,10月会合議事要旨公開,3,1,円
 2026-12-23 06:05,米ウォール街ストラテジスト、AI懸念の後退とFRBのタカ派緩和で2027年の上昇相場を予想,FRB OR パウエル OR FOMC OR 米利下げ,解説,それ以前,FRB,2027年上昇相場予想,1,1,ドル
 2026-12-23 06:03,東京為替：ドル・円は変わらず、クロス円は軟調,ドル円 急,速報,今日,市場,ドル円変わらず、クロス円軟調,2,0,両方
+2026-12-23 06:01,外為：1ドル161円71銭前後とドル高・円安で推移(株探ニュース),ドル円 急,速報,今日,市場,ドル高・円安推移,3,1,両方
+2026-12-23 06:06,Bank of Korea: U.S. Long-Term Yields Stuck in Upper 4% Range; Stock Market Volatility Could Widen on AI Investment Concerns,Fed Powell OR FOMC OR Treasury yields surge,速報,今日,海外,米長期金利上昇,1,1,ドル
+2026-12-23 05:31,日銀 10月会合議事要旨 物価2％安定が重要 利上げについては前向き・慎重な意見,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,今日,日銀,日銀利上げ前向き,2,-1,円
+2026-12-23 06:14,Iron ore rebounds from four-year low on China restocking hopes,Bank of Japan OR Ueda OR yen intervention,速報,今日,海外,鉄鉱石価格回復,0,0,他
+2026-12-23 06:15,"Gold Risks Retesting Year's Low of $3,400 Mark Ahead of US November PCE Data",Fed Powell OR FOMC OR Treasury yields surge,速報,今日,市場,金価格低下リスク,0,0,ドル
+2026-12-23 06:16,"Gold rate on December 23: Check how much 22k gold prices cost at Malabar Gold, Kalyan Jewellers, Tanishq across cities",Fed Powell OR FOMC OR Treasury yields surge,速報,今日,市場,金価格確認,0,0,ドル
+2026-12-23 06:22,Yen Watchers Divided on Prospect for Currency to Rebound in 2027: JPY/USD,Bank of Japan OR Ueda OR yen intervention,解説,不明,市場,円再上昇予想,1,0,両方
+2026-12-23 06:32,東京為替：ドル・円は横ばい、ドル買い継続,ドル円 急,速報,今日,市場,ドル円横ばい,2,0,両方
+2026-12-23 06:03,東京為替：ドル・円は変わらず、クロス円は軟調 執筆 Fisco - Investing.com,ドル円 急,速報,今日,市場,ドル円変わらず,2,0,両方
+2026-12-23 06:33,BoJ Interest Rate Probabilities,速い入手先,速報,今日,日銀,日銀金利確率,1,-1,円
+2026-12-23 06:42,FRBの議決権ローテーション、タカ派寄りのドットプロットは後退か？3月の利上げピークへの賭け,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,FRB利上げ賭け,2,1,ドル
+2026-12-23 06:33,IXIC: Nasdaq Slips 1.1% as Fresh Chip Export Restrictions Threaten Christmas Rally,Fed Powell OR FOMC OR Treasury yields surge,速報,今日,市場,NASDAQ下落,0,0,他
+2026-12-23 06:47,フィジカルＡＩの基盤モデル開発予算8577億円を了承、財務相,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,財務省,AI基盤モデル開発予算8577億円を了承,2,0,円
+2026-12-23 06:47,ドル・円は伸び悩みか、米インフレ指標を見極め｜FX・為替ニュース,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,解説,今日,市場,米インフレ指標を見極めドル円は伸び悩みか,2,0,両方
+2026-12-23 06:52,Yen Weakness Keeps Carry Trade Alive as Intervention Looms,Bank of Japan OR Ueda OR yen intervention,解説,今日,市場,円安でキャリートレード継続、介入懸念,3,1,両方
+2026-12-23 06:47,Yen Weakness Raises Risk of Dollar Reaching 165,Bank of Japan OR Ueda OR yen intervention,解説,今日,市場,円安でドル165円到達リスク高まる,3,2,両方
+2026-12-23 06:55,"Japan Lifts FY2027 Growth Forecast to 1.4% as Food Tax Cut, Investment Drive Take Hold",Bank of Japan OR Ueda OR yen intervention,速報,今日,日本政府,27年度成長率見通し1.4%へ上方修正,2,1,円
+2026-12-23 06:52,Yen Weakness Raises Prospect of Japanese Intervention,Bank of Japan OR Ueda OR yen intervention,解説,今日,市場,円安で日本当局の介入見通し高まる,3,-1,両方
+2026-12-23 07:01,外為：1ドル161円63銭前後とドル高・円安で推移,ドル円 急,速報,今日,市場,1ドル161円63銭前後でドル高円安推移,2,1,両方
+2026-12-23 06:50,Weak Yen Sustains Carry Trade Risks and Hurts Caterham Sales,Bank of Japan OR Ueda OR yen intervention,解説,今日,企業,円安でキャリートレードリスク、Caterham販売悪化,1,1,円
+2026-12-23 07:17,27年度市中国債「長期・超長期債」据え置きへ、来月から2年債減額＝関係筋,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,日本政府,27年度国債長期・超長期債据え置き、2年債減額,2,-1,円
+2026-12-23 07:17,27年度市中国債「長期・超長期債」据え置きへ、来月から2年債減額＝関係筋(ロイター),為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,日本政府,27年度国債長期・超長期債据え置き、2年債減額,2,-1,円
+2026-12-23 07:13,東京為替：ドル・円は伸び悩み、クロス円は軟調,ドル円 急,速報,今日,市場,ドル円は伸び悩み、クロス円は軟調,2,0,両方
+2026-12-23 07:07,ビットコイン（BTC）相場分析｜BTCは一時800万円に迫る 急反発の持続性は？,ドル円 急,解説,今日,市場,BTC一時800万円に迫る急反発の持続性は,1,0,他
