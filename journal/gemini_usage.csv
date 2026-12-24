@@ -3628,3 +3628,6 @@ time_utc,pt_day,job,model,outcome,code,tokens
 2026-12-24 18:26:24,2026-12-24,点検の補助,gemini-3.6-flash,ok,,1681
 2026-12-24 18:27:15,2026-12-24,点検の補助,gemini-3.6-flash,ok,,1649
 2026-12-24 18:25:57,2026-12-24,ニュース速報,gemini-3.6-flash,ok,,1175
+2026-12-24 19:27:14,2026-12-24,調査の確認,gemini-3.6-flash,fail,429day,0
+2026-12-24 19:27:54,2026-12-24,調査の確認,gemini-3.5-flash,fail,TimeoutError,0
+2026-12-24 19:27:54,2026-12-24,調査の確認,gemini-2.5-flash,fail,404,0
