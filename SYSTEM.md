@@ -155,11 +155,11 @@ Claude のセッション内の進み具合の通知は `discord-notify` コマ�
 
 - 組織2〜4 (記録だけ・AI なし。5分監視のあと5分ごとに org2plus が動かす。成績は journal/org2plus.csv)
   - 組織2 (N2): 数字の議論型 (`fxpred/org/numeric.py`)。23年 +0.03R は適当に入るのと同じ程度。議論の記録は journal/org234_debate.csv
-  - 組織3 (N3): 押し目と戻りの専門。2026-12-24 に旧3 (買い専門)・旧4 (売り専門) を統合。23年 +0.056R だが、流れの向きに適当に入るのと差は無い
+  - 組織3 (N3): あらゆる場面で買い・売りを探す (`fxpred/org/allround.py`・2026-12-24 に旧3 買い専門・旧4 売り専門を統合)。96の形を全部稽古し (journal/org3_forms.csv)、毎週 代表を選び直す (journal/org3_pick.csv)。23年 後知恵なしで +0.024R (`reports/org3_allround.md`)
   - 組織4 (N4T・N4W): スキャルピング専門 (`fxpred/org/scalper.py`・2026-12-24〜)。5分足・最長2時間。東京の型 +0.117R・欧米の型 +0.079R (`reports/scalp_org.md`)。続きの研究は週末の `scalp_lab.py`
 
 ## 4.75 名前 (2026-12-08)
-- 通知の題は【組織1・A部】〜【組織1・F部】(config/orgs.json の label)。中の記録・設定の name (組織A など) は互換のため残す。組織2〜4 は新しい組織 (議論型・押し目と戻りの専門・スキャルピング) が使う
+- 通知の題は【組織1・A部】〜【組織1・F部】(config/orgs.json の label)。中の記録・設定の name (組織A など) は互換のため残す。組織2〜4 は新しい組織 (議論型・あらゆる場面・スキャルピング) が使う
 
 ## 4.76 無料サービスへの依存 (2026-12-08)
 - 値段: Yahoo (query1 → query2・yfinance → 直接 API の順に取り直す)。2026-12-10 から、Yahoo が全部だめな時は Twelve Data (利用者が登録・無料 1日800回) に切り替える。どちらが検証のデータに近いかは reports/feed_compare*.md

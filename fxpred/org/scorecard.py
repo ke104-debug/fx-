@@ -79,6 +79,8 @@ def report() -> list[str]:
             rest = f"判断まで あと{MIN_JUDGE - n}回" if n < MIN_JUDGE else (f"相談まで あと{MIN_SWAP - n}回" if n < MIN_SWAP else "判断できる回数")
             label = "研究室の作戦 (旧組織2)" if r.org == "組織2" else r.name
             L.append(f"{label} (記録だけ): {n}回 合計 {r.合計R:+.2f}R・平均 {r.平均R:+.2f}R・{rest}")
+        from . import allround
+        L += allround.report()
     except Exception as e:
         L.append(f"組織2〜4: 成績を作れず ({str(e)[:40]})")
     try:

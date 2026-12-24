@@ -41,7 +41,7 @@ N_START = pd.Timestamp("2026-12-08 10:00", tz="UTC")   # 組織2 はこの時刻
 
 
 def _nu(d: pd.DataFrame, k: str) -> np.ndarray:
-    """組織2・3 (数字の議論型・押し目と戻りの専門。fxpred/org/numeric.py)。同じ足の表で1回だけ計算"""
+    """組織2 (数字の議論型。fxpred/org/numeric.py)。同じ足の表で1回だけ計算"""
     from .org import numeric
     if _NU.get("id") != (len(d), d.index[-1]):
         _NU.clear(); _NU.update(id=(len(d), d.index[-1]), r=numeric.decide(d))
@@ -56,13 +56,12 @@ def _sc(d: pd.DataFrame, k: str) -> np.ndarray:
 # 2026-12-08 組織2 (利用者『2の無料で数値の形いいね。2と3と4も一度動かしてみよう』)。記録の org 列は 組織2 (旧・研究室の作戦) と重ならないよう N2〜
 #  23年: 組織2 平均 +0.028R (作る +0.001 / 確かめ +0.058)・1日2.2回、適当に入る場合と差が無い。優位性は確認できず、紙の上で確かめる
 # 2026-12-24 利用者『組織3と4をいい感じに統合して、組織4をスキャルピングを極める組織にして』:
-#  N3 = 旧3 (買い専門)・旧4 (売り専門) を統合した押し目と戻りの専門 / N4T・N4W = 組織4 スキャルピング (5分足。東京の型・欧米の型)
+#  N3 = 旧3 (買い専門)・旧4 (売り専門) を統合し、あらゆる場面で売買のタイミングを探す組織 (fxpred/org/allround.py。下の run から呼ぶ) / N4T・N4W = 組織4 スキャルピング (5分足。東京の型・欧米の型)
 #  旧の記録 (N3『組織3 買い専門』1回・N4 0回) は名前が違うので成績は混ざらない
 NEW_START = pd.Timestamp("2026-12-24 03:00", tz="UTC")
 _SC = dict(sl=3.0, tp=0.0, trail=0.0, be=0.0, hold=24, cost=0.003, tf="5min", start=NEW_START)     # scalper.EXIT・COST と同じ (下で確かめる)
 ORGS = {"組織2": dict(name="前日の高値・安値抜け (流れの方向)", signal=_org2, sl=2.0, tp=0.0, trail=4.0, be=1.0, hold=96),
         "N2": dict(name="組織2 数字の議論型", signal=lambda d: _nu(d, "O2"), sl=1.0, tp=0.0, trail=4.0, be=2.0, hold=96, swap=True, start=N_START),
-        "N3": dict(name="組織3 押し目と戻りの専門", signal=lambda d: _nu(d, "O3"), sl=2.0, tp=0.0, trail=4.0, be=0.0, hold=96, swap=True, start=NEW_START),
         "N4T": dict(name="組織4 スキャルピング・東京の型", signal=lambda d: _sc(d, "tokyo"), **_SC),
         "N4W": dict(name="組織4 スキャルピング・欧米の型", signal=lambda d: _sc(d, "west"), **_SC)}
 SWAP_SELL = 1.5    # 売りが払うスワップ (pips/日)。買いの受け取りは0とみなす (控えめ)
@@ -120,10 +119,16 @@ def run(now: pd.Timestamp | None = None) -> list[dict]:
             new.append({"org": org, "name": o["name"], "time_utc": key[1], "side": int(sd), "exit_utc": f"{r.exit_time:%Y-%m-%d %H:%M}",
                         "R": round(R, 3), "risk_pips": round(float(r.risk_pips), 1), "price": round(float(r.price), 3),
                         "recorded_utc": f"{now:%Y-%m-%d %H:%M}"})
+    try:      # 組織3: 96の形を全部稽古し、代表の取引だけを成績にする
+        from .org import allround
+        new += allround.record(d15, now, NEW_START, SWAP_SELL)
+    except Exception as e:
+        print("(組織3) エラー:", type(e).__name__, e)
+        __import__("fxpred.quiet", fromlist=["note"]).note("org2plus:allround", e)
     try:
         debate_log(d15, now)
     except Exception as e:
-        print("(組織2・3) 議論の記録のエラー:", e)
+        print("(組織2) 議論の記録のエラー:", e)
     if new:
         pd.concat([old, pd.DataFrame(new)], ignore_index=True)[COLS].to_csv(LOG, index=False)
     print(f"(組織2以降) 新しく記録 {len(new)}件")
@@ -135,21 +140,21 @@ DLOG = os.path.join(ROOT, "journal", "org234_debate.csv")
 
 
 def debate_log(d: pd.DataFrame, now: pd.Timestamp) -> None:
-    """組織2・3 の最後の確定足の議論 (すべての派の主張)。足ごとに1行。合図があった足は必ず残す。
-    org4・conflict の列は 2026-12-24 の統合より前の記録との互換のため残し、空にする。
+    """組織2 の最後の確定足の議論 (すべての派の主張)。足ごとに1行。合図があった足は必ず残す。
+    org3・org4・conflict の列は 2026-12-24 の統合より前の記録との互換のため残し、空にする。
     何も起きない足は 日本時間10〜25時の1時間に1行だけ (記録が大きくなりすぎないよう)"""
     from .org import numeric
     _nu(d, "O2")
     r = _NU["r"]
     t = d.index[-1]
-    s2, s3 = int(r["O2"][-1]), int(r["O3"][-1])
-    if not (s2 or s3) and t.minute != 0:
+    s2 = int(r["O2"][-1])
+    if not s2 and t.minute != 0:
         return
     old = pd.read_csv(DLOG, dtype=str) if os.path.exists(DLOG) else None
     if old is not None and (old.bar_utc == f"{t:%Y-%m-%d %H:%M}").any():
         return
     x = numeric.debate_text(d, r)
-    row = {"bar_utc": f"{t:%Y-%m-%d %H:%M}", "price": round(float(d.Close.iat[-1]), 3), "org2": s2, "org3": s3, "org4": "",
+    row = {"bar_utc": f"{t:%Y-%m-%d %H:%M}", "price": round(float(d.Close.iat[-1]), 3), "org2": s2, "org3": "", "org4": "",
            "conflict": "", "buy_n": int(r["buy"][-1]), "sell_n": int(r["sell"][-1]),
            "hold_buy": int(r["hb"][-1]), "hold_sell": int(r["hs"][-1]), **x}
     pd.DataFrame([row]).to_csv(DLOG, mode="a", header=old is None, index=False)
