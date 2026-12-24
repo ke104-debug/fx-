@@ -3651,3 +3651,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-24 08:25,ニュース速報,qwen/qwen3.8-27b,676,115,791
 2026-12-24 08:30,ニュース速報,qwen/qwen3.8-27b,724,10,734
 2026-12-24 08:40,ニュース速報,qwen/qwen3.8-27b,702,209,911
+2026-12-24 08:45,ニュース速報,qwen/qwen3.8-27b,663,109,772
