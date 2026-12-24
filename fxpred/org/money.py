@@ -27,13 +27,15 @@ def size(capital_yen: float, entry: float, stop: float, conf: int, risk_pct=RISK
 def results(h: pd.DataFrame) -> pd.DataFrame:
     """送った合図の結果を R (損切り幅=1) で"""
     from ..periodic import evaluate_signals
-    ev = evaluate_signals(h)
+    ev = evaluate_signals(h, sent_only=True)
     if ev.empty:
         return ev
     ev = ev[(ev.sent.astype(str) == "True") & ev.pips.notna()].copy()
     risk = (ev.entry.astype(float) - ev.stop.astype(float)).abs() * 100
     ev["R"] = ev.pips / risk.replace(0, np.nan)
-    ev["t"] = pd.to_datetime(ev.time_utc, utc=True)
+    ev["t"] = pd.to_datetime(ev.time_utc, utc=True)              # 合図の時刻
+    ev["tc"] = pd.to_datetime(ev.closed_utc, utc=True)           # 決済の時刻 (口座の下落の順番に使う)
+    # 損失の上限は合図の時刻 (t) で区切ったまま: 決済の時刻で区切る案は23年で 1日 +0.197R → +0.172R・最大下落 -172R → -239R と悪い (2026-12-24)
     # 同じ時刻・同じ向き・同じ値段の合図 (組織A・B が同時に出し、1通にまとめて送ったもの) は1回の取引として数える
     # (2026-12-02 M028: 1回の損切りを -2R と数え、1日の上限で一日中合図を止めていた)
     ev = ev.drop_duplicates(subset=["time_utc", "side", "entry"])

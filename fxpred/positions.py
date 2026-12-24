@@ -127,17 +127,23 @@ def _next_midnight_jst(t_epoch: int, hour: int = 0) -> int:
     return int(nxt.timestamp())
 
 
-def add(side: int, entry: float, stop: float, target: float, key: str, t_epoch: int, atr: float | None = None, silent: bool = False, extra: dict | None = None):
-    ps = load()
+def make(side: int, entry: float, stop: float, target: float, key: str, t_epoch: int, atr: float | None = None, silent: bool = False, extra: dict | None = None) -> dict:
+    """見張りに入れる取引の形 (期限・追いかけ方・手じまいの時刻)。見張りと、送らなかった合図の採点 (periodic) で同じものを使う"""
     tr = TRAIL.get(key) if atr else None
-    ps.append({"id": f"{key}-{t_epoch}", "side": side, "entry": round(entry, 3), "stop": round(stop, 3), "target": round(target, 3),
+    p = ({"id": f"{key}-{t_epoch}", "side": side, "entry": round(entry, 3), "stop": round(stop, 3), "target": round(target, 3),
                "key": key, "opened": t_epoch, "expire": t_epoch + HOLD_H.get(key, 48) * 3600 * (tr["hold_x"] if tr else 1),
                "half_sent": False, "risk0": round(abs(entry - stop), 4), **({"mode": "trail", "atr": round(atr, 4), "best": round(entry, 3), "risk": abs(entry - stop)} if tr else {}),
                **({"silent": True} if silent else {}), **(extra or {})})   # silent: 別の組織と同じ合図をまとめて通知した時の片方 (記録だけ)
     if key in MIDNIGHT:
-        ps[-1]["expire"] = min(ps[-1]["expire"], _next_midnight_jst(t_epoch, MIDNIGHT[key]))
-        ps[-1]["midnight"] = True
-        ps[-1]["midnight_h"] = MIDNIGHT[key]
+        p["expire"] = min(p["expire"], _next_midnight_jst(t_epoch, MIDNIGHT[key]))
+        p["midnight"] = True
+        p["midnight_h"] = MIDNIGHT[key]
+    return p
+
+
+def add(side: int, entry: float, stop: float, target: float, key: str, t_epoch: int, atr: float | None = None, silent: bool = False, extra: dict | None = None):
+    ps = load()
+    ps.append(make(side, entry, stop, target, key, t_epoch, atr=atr, silent=silent, extra=extra))
     save(ps)
     _u_register("register", ps[-1])     # 全部の取引 (2026-12-01: 11:30 の流れ×タイミングの買いも上書きで消えていた)
 
@@ -347,6 +353,42 @@ def _reentry(p: dict, c: float, now: int, out: list, skipped: set) -> None:
         __import__("fxpred.quiet", fromlist=["note"]).note("positions.reentry_log", _qe)
 
 
+def walk(p: dict, bars: list[tuple]) -> tuple[tuple | None, float | None]:
+    """足 (t, o, h, l, c) をたどって、決済 (値, 理由, 時刻) と、引き上げた損切りを返す。p の stop・best は書き換える。
+    見張り (check) と、送らなかった合図の採点 (periodic.evaluate_signals) で同じものを使う (2026-12-24 見直し2)"""
+    side, e, stop, tgt, now = p["side"], p["entry"], p["stop"], p["target"], bars[-1][0]
+    done = None
+    trail = p.get("mode") == "trail"
+    moved = None
+    for t, o, h, l, c in bars:
+        if t < p.get("checked", p["opened"]):
+            continue
+        if t >= p["expire"]:          # 2026-12-05 期限の後の足では判定しない (期限の時刻の値段で手じまう)
+            break
+        # 損切りを引き上げた足は、引き上げる前の損切りでは決済されていないので、もう一度は判定しない
+        if t > p.get("moved_t", -1) and ((side == 1 and l <= stop) or (side == -1 and h >= stop)):
+            # 2026-12-24 見直し6: 足の始まりが損切りをもう越えていたら (週明けの窓・急変)、始まりの値で決済したと記録する
+            # (それまでは損切りの値で記録し、飛んだ分の損が消えていた。23年の検証 explore.run は前から始値で計算している)
+            px = o if o is not None and side * (o - stop) < 0 else stop
+            done = (px, "損切り" if side * (stop - e) < 0 else "追いかけの決済", t); break
+        if not trail and ((side == 1 and h >= tgt) or (side == -1 and l <= tgt)):
+            done = (tgt, "利確", t); break
+        if trail:
+            p["best"] = max(p["best"], h) if side == 1 else min(p["best"], l)
+            cfg = TRAIL[p["key"]]
+            if side * (p["best"] - e) >= cfg["after_r"] * p["risk"]:
+                ns = round(p["best"] - side * cfg["atr"] * p["atr"], 3)
+                ns = max(ns, e) if side == 1 else min(ns, e)          # after_r 進んだら少なくとも建値
+                if side * (ns - stop) >= 0.5 * p["atr"] or (side * (stop - e) < 0 <= side * (ns - e)):
+                    stop = ns; p["stop"] = ns; moved = ns; p["moved_t"] = t
+    c = bars[-1][4]
+    if not done and now >= p["expire"]:
+        # 期限の時刻に始まる1分足の始値で手じまう (2026-12-05: それまでは監視が動いた時の値段で、検証より数分遅れていた)
+        at = [b_ for b_ in bars if b_[0] >= p["expire"] and b_[1] is not None]
+        done = (at[0][1], "期限で決済", at[0][0]) if at and at[0][0] - p["expire"] <= 600 else (c, "期限で決済", now)
+    return done, moved
+
+
 def check(bars: list[tuple], save_state: bool = True) -> list[tuple[str, str, int]]:
     """1分足 (t, o, h, l, c) で保有中を確認し、決済などの通知 (タイトル, 本文, 色) を返す"""
     ps, keep, out = load(), [], []
@@ -355,35 +397,9 @@ def check(bars: list[tuple], save_state: bool = True) -> list[tuple[str, str, in
     def _one(p):
         side, e, stop, tgt = p["side"], p["entry"], p["stop"], p["target"]
         word = "買い" if side == 1 else "売り"
-        done = None
         trail = p.get("mode") == "trail"
-        moved = None
-        for t, o, h, l, c in bars:
-            if t < p.get("checked", p["opened"]):
-                continue
-            if t >= p["expire"]:          # 2026-12-05 期限の後の足では判定しない (期限の時刻の値段で手じまう)
-                break
-            # 損切りを引き上げた足は、引き上げる前の損切りでは決済されていないので、もう一度は判定しない
-            if t > p.get("moved_t", -1) and ((side == 1 and l <= stop) or (side == -1 and h >= stop)):
-                # 2026-12-24 見直し6: 足の始まりが損切りをもう越えていたら (週明けの窓・急変)、始まりの値で決済したと記録する
-                # (それまでは損切りの値で記録し、飛んだ分の損が消えていた。23年の検証 explore.run は前から始値で計算している)
-                px = o if o is not None and side * (o - stop) < 0 else stop
-                done = (px, "損切り" if side * (stop - e) < 0 else "追いかけの決済", t); break
-            if not trail and ((side == 1 and h >= tgt) or (side == -1 and l <= tgt)):
-                done = (tgt, "利確", t); break
-            if trail:
-                p["best"] = max(p["best"], h) if side == 1 else min(p["best"], l)
-                cfg = TRAIL[p["key"]]
-                if side * (p["best"] - e) >= cfg["after_r"] * p["risk"]:
-                    ns = round(p["best"] - side * cfg["atr"] * p["atr"], 3)
-                    ns = max(ns, e) if side == 1 else min(ns, e)          # after_r 進んだら少なくとも建値
-                    if side * (ns - stop) >= 0.5 * p["atr"] or (side * (stop - e) < 0 <= side * (ns - e)):
-                        stop = ns; p["stop"] = ns; moved = ns; p["moved_t"] = t
-        c = bars[-1][4]
-        if not done and now >= p["expire"]:
-            # 期限の時刻に始まる1分足の始値で手じまう (2026-12-05: それまでは監視が動いた時の値段で、検証より数分遅れていた)
-            at = [b_ for b_ in bars if b_[0] >= p["expire"] and b_[1] is not None]
-            done = (at[0][1], "期限で決済", at[0][0]) if at and at[0][0] - p["expire"] <= 600 else (c, "期限で決済", now)
+        done, moved = walk(p, bars)
+        stop, c = p["stop"], bars[-1][4]
         if done:
             px, why, t = done
             pips = side * (px - e) * 100

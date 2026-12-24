@@ -17,36 +17,122 @@ from . import dailyplan as dp
 from . import edge
 
 SIGNALS = os.path.join(dp.J, "signals.csv")
-HOLD_H = {"H3": 14, "H4": 48, "H5": 24, "S": 72, "SF": 24, "TF": 24 * 30, "TL": 24, "TLB": 24, "MC": 24, "MC4": 24, "D1": 24}
+SAME_SLOT = ("TL", "TLB", "MC", "MC4", "D1")        # 15分足の確定の直後に出る合図 (合図の時刻を含む15分足から先を見る)
+_FINE: dict = {}
 
 
-def evaluate_signals(h: pd.DataFrame) -> pd.DataFrame:
-    """記録したシグナルを、実際の値動きで判定 (利確 / 損切り / 期限切れ)"""
+def fine_bars() -> pd.DataFrame | None:
+    """採点に使う15分足 (Yahoo 60日)。5分監視が書き出した新しいものがあればそれを使い、5分間は使い回す"""
+    import time as _t
+    if _FINE.get("t") and _t.time() - _FINE["t"] < 300:
+        return _FINE["d"]
+    d = None
+    try:
+        p = "state/shared/bars15.pkl"
+        if os.path.exists(p) and _t.time() - os.path.getmtime(p) < 20 * 60:
+            d = pd.read_pickle(p)[["Open", "High", "Low", "Close"]]
+        if d is None:
+            from . import live_tl
+            d = live_tl._bars15()
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("periodic:fine_bars", _qe)
+    _FINE.update(t=_t.time(), d=d)
+    return d
+
+
+def _atr14(d: pd.DataFrame) -> pd.Series:
+    c = d.Close
+    return pd.concat([d.High - d.Low, (d.High - c.shift()).abs(), (d.Low - c.shift()).abs()], axis=1).max(axis=1).rolling(14).mean()
+
+
+def _score(key: str, side: int, e: float, stop: float, tgt: float | None, t: pd.Timestamp, m15: pd.DataFrame, a15: pd.Series, h: pd.DataFrame, a1: pd.Series):
+    """記録だけの合図・送らなかった合図を、本番の見張りと同じ決まり (positions.make → positions.walk。損切り・建値・追いかけ・期限・時刻の手じまい) で
+    15分足に通す。戻り値 (理由, pips, 決済の時刻)。まだ終わっていない・足が無い・利確も追いかけも無い作戦は None"""
+    from . import positions
+    if tgt is None and key not in positions.TRAIL:
+        return None
+    if key in SAME_SLOT:
+        from . import live_tl
+        t0 = t.floor("15min")
+        j = a15.index.searchsorted(t0) - 1                 # 合図の時に確定していた最後の15分足の ATR
+        atr = max(float(a15.iat[j]), live_tl.MIN_ATR.get(key, 0.0)) if j >= 0 else None
+    else:
+        t0 = t.ceil("15min")
+        k = a1.index.searchsorted(t - pd.Timedelta(hours=1), side="right") - 1
+        atr = (float(a1.iat[k]) if k >= 0 else None) if key in ("S", "H3") else abs(e - stop)
+    if key in positions.TRAIL and not (atr and atr == atr):
+        return None
+    i = m15.index.searchsorted(t0)
+    if i >= len(m15) or m15.index[0] > t0 or m15.index[i] - t0 > pd.Timedelta(hours=1):
+        return None
+    p = positions.make(side, e, stop, tgt if tgt is not None else e + side * 50.0, key, int(t.timestamp()), atr=atr)
+    w = m15.iloc[i:]
+    ep = w.index.as_unit("s").asi8
+    n = int(np.searchsorted(ep, p["expire"])) + 1         # 期限の足まで
+    w, ep = w.iloc[:n], ep[:n]
+    p["checked"] = int(ep[0])
+    done, _ = positions.walk(p, list(zip(ep.tolist(), w.Open.tolist(), w.High.tolist(), w.Low.tolist(), w.Close.tolist())))
+    if not done:
+        return None
+    px, why, ct = done
+    return why, round(side * (px - e) * 100, 1), f"{pd.Timestamp(ct, unit='s'):%Y-%m-%d %H:%M}"
+
+
+def _open_now() -> set:
+    """見張り中 (登録したがまだ決済していない) の取引の (作戦, 入った時刻の分)"""
+    from . import positions
+    import csv
+    reg, closed = {}, set()
+    try:
+        if os.path.exists(positions.UREG):
+            for r in csv.DictReader(open(positions.UREG)):
+                if r["event"] == "register":
+                    reg[r["id"]] = json.loads(r["data"])
+                elif r["event"] == "close":
+                    closed.add(r["id"])
+        for q in (json.load(open(positions.PATH)) if os.path.exists(positions.PATH) else []):
+            reg[q["id"]] = q
+        if os.path.exists(positions.CLOSED):
+            closed |= {ln.split(",", 1)[0] for ln in open(positions.CLOSED)}
+    except Exception as _qe:
+        __import__("fxpred.quiet", fromlist=["note"]).note("periodic:open_now", _qe)
+    return {(q.get("key"), f"{pd.Timestamp(q['opened'], unit='s'):%Y-%m-%d %H:%M}") for i, q in reg.items() if i not in closed}
+
+
+def evaluate_signals(h: pd.DataFrame, sent_only: bool = False, fine: pd.DataFrame | None = None) -> pd.DataFrame:
+    """記録したシグナルの結果 (利確 / 損切り / 追いかけの決済 / 期限)。closed_utc = 決済の時刻。
+    - 見張りで決済した記録があれば、それが結果
+    - 見張り中の取引は『判定待ち』(2026-12-24 見直し2: それまでは仮の2R利確で勝ちに数え、1日の損失の上限を甘くしていた)
+    - 記録の無い合図 (送らなかったもの) は、本番と同じ決まりで15分足に通す (同: それまでは最初の1時間を見ず、2R の利確を仮に置いて1時間足で数え、
+      組織Cの平均が約2倍に見えていた)。足が無い・決まりが分からないものは『判定待ち』"""
     if not os.path.exists(SIGNALS):
         return pd.DataFrame()
     s = pd.read_csv(SIGNALS)
-    # 見張りで実際に決済した記録 (取り消し・利確・損切り) があれば、それを結果にする (通知した内容そのもの)
+    if sent_only:
+        s = s[s.sent.astype(str) == "True"]
     cp = os.path.join(dp.J, "closed.csv")
-    closed = pd.read_csv(cp, dtype=str) if os.path.exists(cp) else pd.DataFrame(columns=["id", "opened", "result", "pips"])
-    out = []
+    closed = pd.read_csv(cp, dtype=str) if os.path.exists(cp) else pd.DataFrame(columns=["id", "opened", "closed", "result", "pips"])
+    by = {}
+    for c in closed.itertuples():
+        by[(str(c.id).split("-")[0], c.opened)] = c
+    opened = _open_now()
+    out, m15, a15, a1 = [], None, None, None
     for r in s.itertuples():
-        hit = closed[(closed.opened == r.time_utc) & closed.id.str.startswith(f"{getattr(r, 'key', '')}-")]
-        if len(hit):
-            c = hit.iloc[-1]
-            out.append({**r._asdict(), "result": str(c.result), "pips": float(c.pips)}); continue
-        t0 = pd.Timestamp(r.time_utc, tz="UTC") + timedelta(hours=1)
-        side, e, stop = int(r.side), float(r.entry), float(r.stop)
-        tgt = float(r.target) if str(r.target) not in ("", "nan") else e + side * 2 * abs(e - stop)
-        w = h[h.index >= t0].iloc[:HOLD_H.get(getattr(r, "key", "H4"), 48)]
-        if len(w) == 0:
-            out.append({**r._asdict(), "result": "判定待ち", "pips": np.nan}); continue
-        res, px = None, w.Close.iat[-1]
-        for b in w.itertuples():
-            if (side == 1 and b.Low <= stop) or (side == -1 and b.High >= stop): res, px = "損切り", stop; break
-            if (side == 1 and b.High >= tgt) or (side == -1 and b.Low <= tgt): res, px = "利確", tgt; break
-        if res is None:
-            res = "期限切れ" if len(w) >= HOLD_H.get(getattr(r, "key", "H4"), 48) else "判定待ち"
-        out.append({**r._asdict(), "result": res, "pips": round(side * (px - e) * 100, 1) if res != "判定待ち" else np.nan})
+        key = str(getattr(r, "key", ""))
+        c = by.get((key, r.time_utc))
+        if c is not None:
+            out.append({**r._asdict(), "result": str(c.result), "pips": float(c.pips), "closed_utc": c.closed}); continue
+        got = None
+        if (key, r.time_utc) not in opened:
+            if m15 is None:
+                m15 = fine if fine is not None else fine_bars()
+                m15 = m15 if m15 is not None else pd.DataFrame(columns=["Open", "High", "Low", "Close"], index=pd.DatetimeIndex([], tz="UTC"))
+                a15, a1 = _atr14(m15), _atr14(h)
+            if len(m15):
+                tgt = float(r.target) if str(r.target) not in ("", "nan") else None
+                got = _score(key, int(r.side), float(r.entry), float(r.stop), tgt, pd.Timestamp(r.time_utc, tz="UTC"), m15, a15, h, a1)
+        res, pips, ct = got or ("判定待ち", np.nan, None)
+        out.append({**r._asdict(), "result": res, "pips": pips, "closed_utc": ct})
     return pd.DataFrame(out)
 
 

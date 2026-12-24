@@ -146,6 +146,45 @@ def test_1_brake_sees_real_size():
     assert abs(ra.drawdown(ev)["dd_pct"] - (1 - (1 - ra.base_pct("TL") / 100) ** 10) * 100) < 0.02      # 合図は作戦ごとの張りで
 
 
+def _score_env(sig, positions_=(), closed=()):
+    """採点の試験用の記録 (signals・positions・closed) を置き、periodic を返す"""
+    from fxpred import dailyplan as dp, periodic as pe
+    p = _tmp_positions(list(positions_))
+    d = os.path.dirname(p.PATH)
+    pd.DataFrame(sig).to_csv(os.path.join(d, "signals.csv"), index=False)
+    if closed:
+        pd.DataFrame(closed).to_csv(p.CLOSED, index=False)
+    pe.SIGNALS, dp.J = os.path.join(d, "signals.csv"), d
+    return pe
+
+
+def test_2_scoring_same_as_live():
+    """送らなかった合図の採点: 最初の1時間の損切りを見る・見張り中の取引を勝ちに数えない・追いかけの決済を本番と同じに数える"""
+    from fxpred import positions
+    ix = pd.date_range("2026-12-14 00:00", periods=400, freq="15min", tz="UTC")
+    m = pd.DataFrame({"Open": 160.0, "High": 160.05, "Low": 159.95, "Close": 160.0}, index=ix)       # ATR 0.10
+    t = pd.Timestamp("2026-12-15 02:00", tz="UTC")
+    row = dict(time_utc=f"{t:%Y-%m-%d %H:%M}", strategy="x", side=1, entry=160.0, stop=159.9, target=np.nan, confidence=0, verdict="見送り(関門)", key="TL", sent=False)
+    a = m.copy(); a.loc[t, "Low"] = 159.85                                    # 入って15分で損切り、その後は大きく上がる
+    a.loc[t + pd.Timedelta(hours=2):, ["Open", "High", "Low", "Close"]] += 1.0
+    h = a.resample("1h").agg({"Open": "first", "High": "max", "Low": "min", "Close": "last"})
+    r = _score_env([row]).evaluate_signals(h, fine=a).iloc[0]
+    assert r.result == "損切り" and abs(r.pips + 10) < 0.2                     # 直す前は 利確 +20pips
+    b = m.copy(); k = t + pd.Timedelta(hours=1)                                # 5R 伸びて、4ATR 下がって追いかけの決済
+    b.loc[k, ["High", "Close"]] = [160.5, 160.45]
+    b.loc[k + pd.Timedelta(minutes=15), ["Open", "High", "Low", "Close"]] = [160.45, 160.46, 160.0, 160.0]
+    r = _score_env([row]).evaluate_signals(h, fine=b).iloc[0]
+    assert r.result == "追いかけの決済" and abs(r.pips - 10) < 0.2, r           # 160.5 - 4 x 0.10
+    op = positions.make(1, 160.0, 159.9, 210.0, "TL", int(t.timestamp()), atr=.1)
+    for ps, want in ((), "追いかけの決済"), ([op], "判定待ち"):                 # 見張り中 (建玉がある) なら採点しない
+        r = _score_env([{**row, "sent": True}], ps).evaluate_signals(h, fine=b).iloc[0]
+        assert r.result == want, (r.result, want)
+    from fxpred.org import money
+    _score_env([{**row, "sent": True}], [op])
+    ev = money.results(h)
+    assert not len(ev), ev                                                     # 1日の損失の上限に、まだ終わっていない勝ちが入らない
+
+
 if __name__ == "__main__":
     import sys
     bad = 0
