@@ -3605,3 +3605,7 @@ time_utc,pt_day,job,model,outcome,code,tokens
 2026-12-24 14:22:38,2026-12-24,調査の確認,gemini-3.8-flash,fail,429day,0
 2026-12-24 14:22:41,2026-12-24,調査の確認,gemini-3.7-flash,fail,503,0
 2026-12-24 14:22:50,2026-12-24,調査の確認,gemini-3.6-flash,ok,,3484
+2026-12-24 14:50:53,2026-12-24,点検の全体の見直し,gemini-3.6-flash,fail,TimeoutError,0
+2026-12-24 14:51:33,2026-12-24,点検の全体の見直し,gemini-3.7-flash,fail,TimeoutError,0
+2026-12-24 14:51:38,2026-12-24,ニュース,gemini-3.7-flash,fail,429day,0
+2026-12-24 14:52:10,2026-12-24,ニュース,gemini-3.6-flash,ok,,6207
