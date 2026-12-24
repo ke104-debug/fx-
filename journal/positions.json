@@ -9,7 +9,7 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1798155332,
+  "checked": 1798155632,
   "alerts": [
    "shock"
   ]
@@ -29,7 +29,7 @@
   "atr": 0.0589,
   "best": 162.03399658203125,
   "risk": 0.05592128208704139,
-  "checked": 1798155332,
+  "checked": 1798155632,
   "moved_t": 1798093920
  },
  {
@@ -43,7 +43,7 @@
   "expire": 1798160100.0,
   "half_sent": false,
   "risk0": 0.15,
-  "checked": 1798155332,
+  "checked": 1798155632,
   "reentry_sent": 1798154135
  }
 ]

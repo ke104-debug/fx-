@@ -871,3 +871,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-24 19:35,2026-12-24 19:31,US Treasury Secretary Bessent: The Strait of Hormuz is open for all except Iran.,2,1,米財務長官がストレート・オブ・ホルムズを開放と発表,161.921,Groq,速報,今日,Hormuz Strait Statement,False,,FinancialJuice
 2026-12-24 20:05,2026-12-24 20:00,日銀が年3回利上げ、栃木県内企業や家計にどんな影響？ 専門家に聞く,3,-2,日銀が年3回利上げを決定、円高圧力強化,161.925,Groq,速報,今日,日銀年3回利上げ,True,○出来事の速報・日銀・引き締め・利上げの方向 (日銀が年3回利上げ) / ×解説・分析・日銀・引き締め・利上げの方向 (どんな影響？ 専門家に聞く),47NEWS
 2026-12-24 21:40,2026-12-24 21:37,トランプ氏、利上げ巡り「最大の問題は中国でなくFRB」と痛烈批判,3,1,トランプ氏がFRBを最大障害と批判,161.935,Groq,速報,今日,トランプFRB批判,False,,Bitcoin News
+2026-12-24 23:40,2026-12-24 23:31,12月の東京消費者物価は3.1%上昇、伸び拡大－日銀利上げ路線サポート,1,1,12月の東京CPIは3.1%上昇と伸び拡大、日銀の利上げ路線をサポート。,161.919,Gemini,速報,今日,12月東京CPI,False,,Bloomberg.com
