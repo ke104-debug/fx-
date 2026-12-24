@@ -866,3 +866,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-24 15:20,2026-12-24 15:14,US Treasury sells $90 billion in 4-week bills at 4.165% rate as auction attracts 2.89 times demand,0,0,米財務省が4週物国債900億ドルを4.165%で落札、応札倍率は2.89倍。,161.896,Gemini,速報,今日,米4週間物国債入札,False,,Business Upturn
 2026-12-24 15:50,2026-12-24 15:46,Atlanta Fed lowers Q4 GDPNow estimate to 0-handle territory (US10Y),1,-1,Atlanta Fed Q4 GDPNow estimate cut to 0%,161.968,Groq,速報,今日,Atlanta Fed GDPNow,False,,Seeking Alpha
 2026-12-24 17:40,2026-12-24 17:22,Freddie Mac data shows mortgage rates stayed above 7% for 13 weeks,2,2,Freddie Mac rates >7% for 13 weeks,161.869,Groq,速報,今日,Freddie Mac rates >7% for 13 weeks,False,,qz.com
+2026-12-24 19:20,2026-12-24 19:14,Inside the Treasury yield shock that rocked non-QM lending,2,2,米国財務省金利上昇が非QM貸付に衝撃、米ドル上昇,161.905,Groq,速報,今日,Treasury yield shock,False,,Scotsman Guide
