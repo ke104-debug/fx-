@@ -1,0 +1,54 @@
+name: AI_FX スキャルピングの毎週の研究
+# 2026-12-24 利用者『週末研究に追加。スキャルピングでの利益を徹底研究。これは毎週やろう』『見込みがある作戦は紙の上での採用をできるだけする』。
+# 毎週、新しい組み合わせを23年の1分足で確かめ、見込みのあるものを紙の運用に載せ、決めた週に合格・終了を判定する (fxpred/scalp_weekly.py)。
+# 紙の取引の記録は5分監視 (fx-quick.yml) が続ける。結果は週末の研究所のまとめ (weekend_lab.py) に載る。
+# 通知の合図・売買の決まりは変えない。注文は出さない。AI は使わない。費用: 公開リポジトリの Actions だけ (1回 約15分)
+on:
+  schedule:
+    - cron: "43 0 * * 6"     # 土曜 (UTC) 0:43 = 日本時間 9:43。市場が閉まった後
+    - cron: "43 8 * * 6"     # 1回目が動かなかった・途中で終わった時の続き。済んでいれば判定と記録だけですぐ終わる
+    - cron: "43 8 * * 0"     # 同じ。日曜の最後のまとめ (17:13) より前
+  workflow_dispatch:
+    inputs:
+      trials:
+        description: "この週に確かめる数の合計 (空なら config/scalp_paper.json)"
+        default: ""
+permissions:
+  contents: write
+concurrency:
+  group: scalp-weekly
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -r requirements.txt numba
+      - name: ドル円の1分足 (data-m1 ブランチ)
+        run: |
+          git fetch -q --depth 1 origin data-m1
+          mkdir -p data && git archive FETCH_HEAD m1 | tar -x -C data
+      - name: 研究 → 紙に載せる → 判定
+        run: python -m fxpred.scalp_weekly weekly --minutes 60 ${{ inputs.trials && format('--trials {0}', inputs.trials) || '' }}
+      - name: 記録を保存
+        if: always()
+        run: |
+          git config user.name "ai-fx-bot"; git config user.email "ai-fx-bot@users.noreply.github.com"
+          bash tools/save.sh "スキャルピングの毎週の研究 $(date -u +%Y-%m-%dT%H:%MZ)" journal/scalp_weekly_trials.csv journal/scalp_paper_book.csv journal/scalp_weekly.csv reports/scalp_weekly.md
+      - name: 失敗したら Discord に知らせる
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          url = os.environ.get("DISCORD_WEBHOOK_URL_OPS") or os.environ.get("DISCORD_WEBHOOK_URL")
+          if url:
+              run = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+              body = {"embeds": [{"title": "❌ AI_FX: スキャルピングの毎週の研究が失敗しました", "color": 15548997, "description": f"詳細: {run}\n(監視・通知には影響しません)"}]}
+              urllib.request.urlopen(urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", "User-Agent": "fxpred"}), timeout=15)
+          PY
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL_OPS: ${{ secrets.DISCORD_WEBHOOK_URL_OPS }}

@@ -24,6 +24,7 @@ GitHub (リポジトリ `ke104-debug/fx-`、公開) の Actions で自動運用�
 | `fx-quick.yml` | 5分ごと (3,8,13…分) | `python -m fxpred.quick`: 1分足で急変検知 (時間外も)、保有中の決済判定、下値・上値で5分足の反発を確認したら AI の詳しい分析 → 通知 |
 | `fx-auto.yml` | 毎時17・47分、土曜10:17 | `python -m fxpred auto`: 毎時の分析 (相場状態・担当AI・作戦シグナル)、平日10時台に朝の予想・振り返り、土曜に週次 (月初は月次) の見直し |
 | `weekend-lab.yml` | 土日 2時間ごと (日本時間 土曜 10:13〜月曜 02:13)・Claude から起動 | `python -m fxpred.weekend_lab`: 週末の研究所。論文・記事を読む (arXiv・OpenAlex・RSS、config/lab_sources.json。メニューに無い考えは journal/lab_ideas.csv) → 作戦の提案 → 23年で確かめる → 有望なものを深く確かめる (手数料2倍・遅れ・偽物の相場) → 時刻で決まる取引 (仲値・月末のロンドン16時、journal/weekend_events.csv) → テクニカル分析の使い方 (fxpred/ta_usage.py、journal/ta_usage.csv) → 研究の点検 (Gemini の上位モデル・Groq の最大モデルが試し方の漏れを指摘、journal/lab_review.csv) → 学びのまとめ (reports/weekend_lab.md) → **9つのお題** (fxpred/lab_topics.py・config/lab_topics.json・reports/lab_topics.md・journal/lab_topics.csv。2026-12-11 利用者の指示。新テクニカルは見つかっても journal/new_ta.csv で記録だけ。お題10 でシステムが次の課題を考え、その場で確かめる・journal/lab_ai_tasks.csv) 。Discord は日曜の最後の回だけ。通知・売買の決まりは変えない |
+| `scalp-weekly.yml` | 土曜 9:43 (日本時間)。続きの回 土曜・日曜 17:43 | `python -m fxpred.scalp_weekly weekly`: スキャルピングの毎週の研究。新しい2000個を23年で確かめ、見込みのあるものを紙の運用に載せ、合格・終了を判定 (決まりは `config/scalp_paper.json`、結果は `reports/scalp_weekly.md`)。紙の記録は fx-quick の中の `scalp_weekly record`。AI は使わない |
 
 通知先: Discord。AI_FX 用の Webhook は GitHub の Secret `DISCORD_WEBHOOK_URL` (利用者が設定。Claude は値を知らない)。
 Claude のセッション内の進み具合の通知は `discord-notify` コマンド (別チャンネル、`~/.config/discord-notify/webhook_url`)。
@@ -157,6 +158,7 @@ Claude のセッション内の進み具合の通知は `discord-notify` コマ�
   - 組織2 (N2): 数字の議論型 (`fxpred/org/numeric.py`)。23年 +0.03R は適当に入るのと同じ程度。議論の記録は journal/org234_debate.csv
   - 組織3 (N3): あらゆる場面で買い・売りを探す (`fxpred/org/allround.py`・2026-12-24 に旧3 買い専門・旧4 売り専門を統合)。96の形を全部稽古し (journal/org3_forms.csv)、毎週 代表を選び直す (journal/org3_pick.csv)。23年 後知恵なしで +0.024R (`reports/org3_allround.md`)
   - 組織4 (N4T・N4W): スキャルピング専門 (`fxpred/org/scalper.py`・2026-12-24〜)。5分足・最長2時間。東京の型 +0.117R・欧米の型 +0.079R (`reports/scalp_org.md`)。続きの研究は週末の `scalp_lab.py`
+  - スキャルピングの紙の運用 (SP001〜・2026-12-24〜): 組織4 とは別の枠。最大12個・週4個まで。合格したら週末のまとめで利用者に聞く。**採用は利用者の返事があってから** (合格しても通知・売買には自動でつながらない)
 
 ## 4.75 名前 (2026-12-08)
 - 通知の題は【組織1・A部】〜【組織1・F部】(config/orgs.json の label)。中の記録・設定の name (組織A など) は互換のため残す。組織2〜4 は新しい組織 (議論型・あらゆる場面・スキャルピング) が使う

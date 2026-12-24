@@ -1312,6 +1312,11 @@ def main():
         body.append("⏰ 時刻で決まる取引の有望なもの: " + "・".join(f"{r['作戦']} [{r['日']}] {r['平均pips']:+.2f}pips" for _, r in events[events["有望"].astype(bool)].iterrows()))
     if topics_md or os.path.exists(J("reports", "lab_topics.md")):
         body.append("📚 9つのお題 (相場ごとのテクニカル・AIの精度・ニュースの影響・環境分析・ニュース/通知の速さ・新テクニカル・勝ち方・取れた相場) の結果: reports/lab_topics.md")
+    try:      # 2026-12-24 スキャルピングの毎週の研究と紙の運用 (fxpred/scalp_weekly.py)。合格したものはここで利用者に聞く
+        from . import scalp_weekly
+        body += scalp_weekly.section(now)
+    except Exception as e:
+        print("(スキャルピングの毎週の研究) エラー:", e)
     body.append("候補は本番の見張りで確かめるまで通知に使わない。詳細: reports/weekend_lab.md")
     notify.send("🧪 週末の研究所のまとめ" if last_run else "🧪 週末の研究所 (途中経過)", "\n".join(body), color=3447003)
 
