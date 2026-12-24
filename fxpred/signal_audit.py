@@ -53,7 +53,11 @@ def review_open(h: pd.DataFrame, dry=False) -> list[tuple[str, str, str]]:
 
 
 # ---------------------------------------------------------------- 監査AI・点検部隊の指摘を判断に使う (2026-11-27 利用者の指摘: 意見を言うだけで参考にされていない)
-CRITICAL = ("合図と作戦の条件", "損切り・利確の向き", "見張り中の取引", "通知している作戦の根拠")   # 売買の判断に関わるものだけ (記録の遅れでは止めない)
+# 今の売買の判断に関わるものだけ (記録の遅れでは止めない)。
+# 2026-12-24 見直し5: 『合図と作戦の条件』『損切り・利確の向き』は過去の合図の記録を読み返す点検なので、NG でも新しい合図は止めない (知らせと台帳だけ)。
+# 12/17 12:45 の1行の NG で、関係のない合図が 12/23 まで全部止まった (16件)。代わりに、今送る合図そのものを this_signal_ok と rule_ok で確かめる
+CRITICAL = ("見張り中の取引", "通知している作戦の根拠")
+MAX_OFF = 1.0       # 入る値段が今の値段からこれ (円) 以上離れていれば送らない
 
 
 def inspector_block(hours=2, key: str | None = None) -> list[str]:
@@ -74,7 +78,7 @@ def inspector_block(hours=2, key: str | None = None) -> list[str]:
     bad = last[(last.check.isin(CRITICAL)) & (last.ok.astype(str) != "True")]
     import re as _re
     if key:
-        mine = lambda r: r.check in ("合図と作戦の条件", "損切り・利確の向き") or bool(_re.search(rf"(?<![A-Za-z]){_re.escape(key)}(?![A-Za-z])", str(r.detail)))
+        mine = lambda r: bool(_re.search(rf"(?<![A-Za-z]){_re.escape(key)}(?![A-Za-z])", str(r.detail)))
         bad = bad[[mine(r) for r in bad.itertuples()]]
     return [f"{r.check}: {str(r.detail)[:80]}" for r in bad.itertuples()]
 
@@ -97,10 +101,33 @@ FLOW_KEYS = ("TL", "TLB")   # 流れ×タイミング (組織A・B)
 SHOCK_KEYS = ("SF", "S")     # 荒れた動きに乗る作戦。値動きの荒さ・指標の前後を理由には止めない (利用者の指摘 K002)
 
 
-def gate(side: int, key: str | None = None) -> tuple[bool, list[str]]:
+def this_signal_ok(side: int, entry: float | None, stop: float | None, target: float | None = None, price: float | None = None) -> tuple[bool, str]:
+    """今送る合図そのものの点検: 損切り・利確が正しい側にあるか、入る値段が今の値段から離れすぎていないか。数字が読めない時も止める"""
+    num = lambda x: x is not None and float(x) == float(x) and abs(float(x)) != float("inf")
+    if side not in (1, -1):
+        return False, f"向きが読めない ({side})"
+    if entry is None and stop is None:
+        return True, ""
+    if not num(entry) or not num(stop):
+        return False, f"入る値段か損切りが読めない ({entry}→{stop})"
+    if side * (float(entry) - float(stop)) <= 0:
+        return False, f"損切りが逆側 ({float(entry):.3f}→{float(stop):.3f})"
+    if target not in (None, "") and num(target) and side * (float(target) - float(entry)) <= 0:
+        return False, f"利確が逆側 ({float(entry):.3f}→{float(target):.3f})"
+    if price is not None and num(price) and abs(float(entry) - float(price)) > MAX_OFF:
+        return False, f"入る値段 {float(entry):.3f} が今の値段 {float(price):.3f} から{MAX_OFF * 100:.0f}pips以上離れている"
+    return True, ""
+
+
+def gate(side: int, key: str | None = None, entry: float | None = None, stop: float | None = None, target: float | None = None,
+         price: float | None = None) -> tuple[bool, list[str]]:
     """合図を送る前の最終関門。(止める?, 通知に書く注意)。
+    - 今送る合図そのものの向き・値段がおかしい → 止める (2026-12-24 見直し5)
     - 点検部隊が売買の判断に関わる問題を見つけたまま → 止める
     - 監査AIの指摘 → 通知の注意に必ず書く。『1人の意見でほぼ決まっている』会議の向きと逆の合図は注意を強める"""
+    ok, why = this_signal_ok(side, entry, stop, target, price)
+    if not ok:
+        return True, [f"この合図の点検で止めた: {why}"]
     blk = inspector_block(key=key)
     if blk:
         return True, ["点検部隊が問題を検出中のため送らない: " + " / ".join(blk)]
@@ -149,7 +176,7 @@ def gate(side: int, key: str | None = None) -> tuple[bool, list[str]]:
 def stopped_notice(notes: list[str]) -> None:
     """点検部隊の問題で合図を止めた時、相場のチャンネルに1日1回 (日本時間) 知らせる (2026-12-23: 点検の誤りで6日間 合図が止まり、
     督促は別のチャンネルに出ていて利用者が気づけなかった)。他の理由 (リスク統括・損失の上限) で止めた時は送らない。失敗しても本体は止めない"""
-    if not notes or not notes[0].startswith("点検部隊が問題を検出中"):
+    if not notes or not notes[0].startswith(("点検部隊が問題を検出中", "この合図の点検で止めた")):
         return
     try:
         import os

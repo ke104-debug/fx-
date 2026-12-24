@@ -35,6 +35,29 @@ def test_6_gap_stop_uses_open():
     assert abs(pd.read_csv(p.CLOSED).pips.iat[0] + 40) < 0.2
 
 
+def test_5_old_row_does_not_stop_new_signals():
+    """過去の合図の点検の NG では新しい合図を止めない。今送る合図そのものがおかしい時は止める"""
+    from fxpred import signal_audit as sa
+    from fxpred.org import money
+    now = f"{pd.Timestamp.now(tz='UTC'):%Y-%m-%d %H:%M}"
+    real, stop0 = pd.read_csv, money.day_stop
+    ng = pd.DataFrame([{"time_utc": now, "check": "損切り・利確の向き", "ok": False, "detail": "2026-12-17 12:45 入る値段 161.718 が…"},
+                       {"time_utc": now, "check": "合図と作戦の条件", "ok": False, "detail": "2026-12-01 01:00 H4: …"}])
+    boss = pd.DataFrame([{"time_utc": now, "boss": "承認", "direction": 0, "overrides": "", "risk_names": ""}])
+    money.day_stop = lambda *a, **k: None
+    pd.read_csv = lambda p, *a, **k: ng if str(p).endswith("inspector.csv") else boss if str(p).endswith("boss.csv") else real(p, *a, **k)
+    try:
+        assert sa.gate(1, "TL", entry=160.0, stop=159.9, price=160.0)[0] is False      # 直す前は True (12/17〜12/23 の停止)
+        assert sa.gate(1, "TL", entry=160.0, stop=160.1, price=160.0)[0] is True       # 損切りが逆側
+        assert sa.gate(-1, "SF", entry=160.0, stop=160.1, target=160.5)[0] is True     # 利確が逆側
+        assert sa.gate(1, "MC", entry=float("nan"), stop=159.9)[0] is True
+        assert sa.gate(1, "MC", entry=163.0, stop=159.9, price=160.0)[0] is True       # 値段がおかしい
+        ng.loc[0, ["check", "detail"]] = ["見張り中の取引", "TL-1 損切りが逆側"]
+        assert sa.gate(1, "TL", entry=160.0, stop=159.9)[0] is True and sa.gate(1, "MC", entry=160.0, stop=159.9)[0] is False
+    finally:
+        pd.read_csv, money.day_stop = real, stop0
+
+
 if __name__ == "__main__":
     import sys
     bad = 0

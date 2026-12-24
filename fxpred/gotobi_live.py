@@ -131,7 +131,7 @@ def _leg(st, now_epoch, bars, dry, key, side, t0, t1, sk):
     notes = []
     if send:
         from . import signal_audit
-        blk, notes = signal_audit.gate(side, key=key)
+        blk, notes = signal_audit.gate(side, key=key, entry=e, stop=stop, price=bars[-1][4])
         if blk:
             send, why = False, "関門: " + " / ".join(notes)[:80]
             if not dry:

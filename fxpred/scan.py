@@ -277,7 +277,7 @@ def quick_chance(trigger, price):
     except Exception as e:
         print("5分監視のAIの読みを確かめられませんでした:", e)
     reasons = [why] + [x for x in ok if not x.startswith(("相場状態", "価格帯"))]
-    _blk, _notes = signal_audit.gate(side)
+    _blk, _notes = signal_audit.gate(side, entry=price, stop=stop, target=tgt)
     _cb, _ct = signal_audit.cost_gate(price, stop)
     _notes = [_ct] + _notes
     if _cb:
@@ -527,7 +527,7 @@ def run(dry=False):
             continue
         try:   # 最終関門: 点検部隊の問題があれば止める。監査AIの指摘は注意に必ず書く
             from . import signal_audit as _sa
-            _blk, _notes = _sa.gate(s["side"], key=key)
+            _blk, _notes = _sa.gate(s["side"], key=key, entry=s["entry"], stop=s["stop"], target=s.get("target"))
             _cb, _ct = _sa.cost_gate(s["entry"], s["stop"])
             _notes = [_ct] + _notes
             if _cb:

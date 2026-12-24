@@ -257,7 +257,7 @@ def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, 
             return []
     except Exception as _qe:
         __import__("fxpred.quiet", fromlist=["note"]).note("live_tl:same_slot", _qe)
-    blk, notes = signal_audit.gate(s, key=key)
+    blk, notes = signal_audit.gate(s, key=key, entry=price, stop=stop, price=c)
     cb, ct = signal_audit.cost_gate(price, stop)
     if blk or cb:
         print(f"({o['name']}) 止めた:", notes if blk else ct)
