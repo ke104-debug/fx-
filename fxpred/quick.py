@@ -228,6 +228,13 @@ def run(dry=False):
         print("市場が閉まっているか、データが止まっています")
         _news_only(dry)
         return
+    try:   # 取った1分足を、別のプロセスの組織4 (スキャルピング・記録だけ) のために書き出すだけ (取得を増やさない。2026-12-24)
+        import pandas as _pd
+        os.makedirs("state/shared", exist_ok=True)
+        _pd.DataFrame([b[1:] for b in bars], columns=["Open", "High", "Low", "Close"],
+                      index=_pd.to_datetime([b[0] for b in bars], unit="s", utc=True)).to_pickle("state/shared/bars1.pkl")
+    except Exception as e:
+        print("1分足の書き出しに失敗:", e)
     c, sd, moves, worst, shock = check(bars)
     from . import positions
     exits = positions.check(bars, save_state=not dry)

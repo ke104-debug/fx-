@@ -35,14 +35,16 @@ SLIP = 0.1          # 滑り (pips、研究所の他と同じ)
 # サクソバンク証券『スプレッドと手数料』(ドル円は5万通貨以下・ユーロ米ドルとユーロ円は10万通貨以下)。両社同じ値
 COSTS = {"USDJPY": 0.2, "EURUSD": 0.4, "EURJPY": 0.5}
 PIP = {"USDJPY": 0.01, "EURUSD": 0.0001, "EURJPY": 0.01}
-N_FAMS = 11         # families() の入り方の数
+N_FAMS = 13         # families() の入り方の数
 CORE = (9, 1)       # 入るのは日本時間 9:00〜翌0:59 (両社の原則固定の時間の中)
 
 TFS = {"1min": 1440, "5min": 288}
 WINS = {"固定の時間 (9時〜翌1時)": None, "東京の始まり (9-11時)": "東京の始まり (9-11時)", "ロンドン+NYの始まり": "ロンドン+NYの始まり"}
 EXITS = {"損1・利1・10本": dict(sl=1.0, tp=1.0, hold=10), "損1・利1.5・20本": dict(sl=1.0, tp=1.5, hold=20),
          "損1.5・利1・10本": dict(sl=1.5, tp=1.0, hold=10), "損2・利2・30本": dict(sl=2.0, tp=2.0, hold=30),
-         "損1・追1・20本": dict(sl=1.0, trail=1.0, hold=20), "損2・5本で手じまい": dict(sl=2.0, hold=5)}
+         "損1・追1・20本": dict(sl=1.0, trail=1.0, hold=20), "損2・5本で手じまい": dict(sl=2.0, hold=5),
+         # 2026-12-24 組織4 (fxpred/org/scalper.py) の下調べで、損切りを広く・少し長く持つ形だけがコストに勝った
+         "損2・12本で手じまい": dict(sl=2.0, hold=12), "損3・24本で手じまい": dict(sl=3.0, hold=24)}
 
 
 def _bars(m1: pd.DataFrame, tf: str) -> pd.DataFrame:
@@ -86,6 +88,16 @@ def families(d: pd.DataFrame) -> dict:
     b1, b2 = np.r_[0, body[:-1]], np.r_[0, 0, body[:-2]]
     three = (body == b1) & (b1 == b2) & (body != 0)
     out["3本続けて同じ向きの後に逆張り"] = np.where(three, -body, 0)
+    macd = c.ewm(span=12).mean() - c.ewm(span=26).mean()                      # 2026-12-24 組織4 の2つの型も仲間に入れる
+    g = np.sign((macd - macd.ewm(span=9).mean()).values); pg = np.r_[0, g[:-1]]
+    out["MACDの0越え"] = np.where((pg <= 0) & (g > 0), 1, np.where((pg >= 0) & (g < 0), -1, 0))
+    from . import flowtiming as ft
+    old = ft.PER_DAY
+    try:
+        ft.PER_DAY = int(round(pd.Timedelta("1D") / pd.Series(d.index[1:] - d.index[:-1]).mode().iat[0]))
+        out["転換ライン (流れ3日+半日)"] = ft.trendline_signal(d, big=3.0, mid=0.5)
+    finally:
+        ft.PER_DAY = old
     return {k: np.nan_to_num(np.asarray(v, float)).astype(int) for k, v in out.items()}
 
 

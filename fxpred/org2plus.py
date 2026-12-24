@@ -1,6 +1,6 @@
 """組織2以降 (2026-12-03 利用者の承認: 既存のものに影響が無ければ実装)。
 組織1 (今の作戦・通知) とは違う考え方の作戦を、記録だけで動かして成績を競わせる。
-- 読むのは共有の情報だけ: state/shared/bars15.pkl (5分監視が取った15分足をそのまま書き出したもの)。
+- 読むのは共有の情報だけ: state/shared/bars15.pkl・bars1.pkl (5分監視が取った15分足・1分足をそのまま書き出したもの)。
   値段を取りに行かない・AI を呼ばない・組織1の判断の記録 (signals.csv・positions.json・boss.csv・org.csv など) を読まない
 - 通知しない。結果は journal/org2plus.csv だけ。5分監視とは別のプロセスで動き、失敗しても組織1は止まらない
 - 毎回、60日分の15分足で同じ計算をやり直し (再現)、決済まで終わった取引だけを記録に足す (状態を持たない)
@@ -17,6 +17,7 @@ import pandas as pd
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 SHARED = os.path.join(ROOT, "state", "shared", "bars15.pkl")
+SHARED1 = os.path.join(ROOT, "state", "shared", "bars1.pkl")     # 5分監視が取った1分足 (5日分)。組織4 が5分足にまとめて使う
 LOG = os.path.join(ROOT, "journal", "org2plus.csv")
 START = pd.Timestamp("2026-12-03 00:00", tz="UTC")   # この時刻より後に入った取引だけ記録 (それより前は作る時に見た期間)
 COLS = ["org", "name", "time_utc", "side", "exit_utc", "R", "risk_pips", "price", "recorded_utc"]
@@ -36,25 +37,46 @@ def _org2(d: pd.DataFrame) -> np.ndarray:
 
 
 _NU = {}
-N_START = pd.Timestamp("2026-12-08 10:00", tz="UTC")   # 組織2〜4 はこの時刻より後に入った取引だけ記録
+N_START = pd.Timestamp("2026-12-08 10:00", tz="UTC")   # 組織2 はこの時刻より後に入った取引だけ記録
 
 
 def _nu(d: pd.DataFrame, k: str) -> np.ndarray:
-    """組織2〜4 (数字の議論型・買い専門・売り専門。fxpred/org/numeric.py)。同じ足の表で1回だけ計算"""
+    """組織2・3 (数字の議論型・押し目と戻りの専門。fxpred/org/numeric.py)。同じ足の表で1回だけ計算"""
     from .org import numeric
     if _NU.get("id") != (len(d), d.index[-1]):
         _NU.clear(); _NU.update(id=(len(d), d.index[-1]), r=numeric.decide(d))
     return _NU["r"][k].copy()
 
 
-# 2026-12-08 組織2〜4 (利用者『2の無料で数値の形いいね。2と3と4も一度動かしてみよう』)。記録の org 列は 組織2 (議論型) と重ならないよう N2〜N4
-# 23年 (作る ≤2015 / 確かめ 2016-、手数料込み・売りはスワップ 1日1.5pips): 組織2 平均 +0.028R (作る +0.001 / 確かめ +0.058)・1日2.2回、
-#  適当に入る場合 (同じ向き・同じ数) も -0.03〜+0.05R で差が無い。組織3 -0.075R・組織4 -0.089R (どちらも月1回程度)。優位性は確認できず、紙の上で確かめる
+def _sc(d: pd.DataFrame, k: str) -> np.ndarray:
+    from .org import scalper
+    return getattr(scalper, k)(d)
+
+
+# 2026-12-08 組織2 (利用者『2の無料で数値の形いいね。2と3と4も一度動かしてみよう』)。記録の org 列は 組織2 (旧・研究室の作戦) と重ならないよう N2〜
+#  23年: 組織2 平均 +0.028R (作る +0.001 / 確かめ +0.058)・1日2.2回、適当に入る場合と差が無い。優位性は確認できず、紙の上で確かめる
+# 2026-12-24 利用者『組織3と4をいい感じに統合して、組織4をスキャルピングを極める組織にして』:
+#  N3 = 旧3 (買い専門)・旧4 (売り専門) を統合した押し目と戻りの専門 / N4T・N4W = 組織4 スキャルピング (5分足。東京の型・欧米の型)
+#  旧の記録 (N3『組織3 買い専門』1回・N4 0回) は名前が違うので成績は混ざらない
+NEW_START = pd.Timestamp("2026-12-24 03:00", tz="UTC")
+_SC = dict(sl=3.0, tp=0.0, trail=0.0, be=0.0, hold=24, cost=0.003, tf="5min", start=NEW_START)     # scalper.EXIT・COST と同じ (下で確かめる)
 ORGS = {"組織2": dict(name="前日の高値・安値抜け (流れの方向)", signal=_org2, sl=2.0, tp=0.0, trail=4.0, be=1.0, hold=96),
         "N2": dict(name="組織2 数字の議論型", signal=lambda d: _nu(d, "O2"), sl=1.0, tp=0.0, trail=4.0, be=2.0, hold=96, swap=True, start=N_START),
-        "N3": dict(name="組織3 買い専門", signal=lambda d: _nu(d, "O3"), sl=1.0, tp=0.0, trail=4.0, be=2.0, hold=96, swap=True, start=N_START),
-        "N4": dict(name="組織4 売り専門", signal=lambda d: _nu(d, "O4"), sl=1.0, tp=0.0, trail=4.0, be=2.0, hold=96, swap=True, start=N_START)}
+        "N3": dict(name="組織3 押し目と戻りの専門", signal=lambda d: _nu(d, "O3"), sl=2.0, tp=0.0, trail=4.0, be=0.0, hold=96, swap=True, start=NEW_START),
+        "N4T": dict(name="組織4 スキャルピング・東京の型", signal=lambda d: _sc(d, "tokyo"), **_SC),
+        "N4W": dict(name="組織4 スキャルピング・欧米の型", signal=lambda d: _sc(d, "west"), **_SC)}
 SWAP_SELL = 1.5    # 売りが払うスワップ (pips/日)。買いの受け取りは0とみなす (控えめ)
+
+
+def _bars5() -> pd.DataFrame | None:
+    """組織4 用の5分足。共有の1分足が無い・足りない・古い時は None (他の組織は続ける)"""
+    try:
+        from .org import scalper
+        d = scalper.bars5(pd.read_pickle(SHARED1))
+        return d if len(d) > scalper.WARM + 50 else None
+    except Exception as e:
+        print("(組織4) 5分足を作れない:", type(e).__name__, e)
+        return None
 
 
 def run(now: pd.Timestamp | None = None) -> list[dict]:
@@ -71,11 +93,17 @@ def run(now: pd.Timestamp | None = None) -> list[dict]:
     old = pd.read_csv(LOG, dtype=str) if os.path.exists(LOG) else pd.DataFrame(columns=COLS)
     seen = set(zip(old.org, old.time_utc))
     new = []
-    bar = pd.Timedelta(minutes=15)
+    d15, d5 = d, _bars5()
     for org, o in ORGS.items():
-        sig = o["signal"](d)
-        sig[:2000] = 0                                     # 20日平均が落ち着くまで (60日の窓の最初) は使わない
-        t = mi.trades(d, sig, org, sl=o["sl"], tp=o["tp"], trail=o["trail"], be=o["be"], hold=o["hold"], act=act)
+        five = o.get("tf") == "5min"
+        if five and d5 is None:
+            continue
+        d = d5 if five else d15
+        bar = pd.Timedelta(minutes=5 if five else 15)
+        sig = np.array(o["signal"](d))
+        sig[:900 if five else 2000] = 0                    # 流れ・20日平均が落ち着くまで (窓の最初) は使わない
+        t = mi.trades(d, sig, org, sl=o["sl"], tp=o["tp"], trail=o["trail"], be=o["be"], hold=o["hold"], cost=o.get("cost", 0.002),
+                      act=None if five else act)           # 組織4 の時間帯は合図の中で決めている
         sides = sig[d.index.get_indexer(t.time - bar)]
         mine = old[old.org == org]
         last_exit = pd.Timestamp(mine.exit_utc.max(), tz="UTC") if len(mine) else None   # 1つずつ: 前の取引の決済より後に入ったものだけ
@@ -93,9 +121,9 @@ def run(now: pd.Timestamp | None = None) -> list[dict]:
                         "R": round(R, 3), "risk_pips": round(float(r.risk_pips), 1), "price": round(float(r.price), 3),
                         "recorded_utc": f"{now:%Y-%m-%d %H:%M}"})
     try:
-        debate_log(d, now)
+        debate_log(d15, now)
     except Exception as e:
-        print("(組織2〜4) 議論の記録のエラー:", e)
+        print("(組織2・3) 議論の記録のエラー:", e)
     if new:
         pd.concat([old, pd.DataFrame(new)], ignore_index=True)[COLS].to_csv(LOG, index=False)
     print(f"(組織2以降) 新しく記録 {len(new)}件")
@@ -107,21 +135,22 @@ DLOG = os.path.join(ROOT, "journal", "org234_debate.csv")
 
 
 def debate_log(d: pd.DataFrame, now: pd.Timestamp) -> None:
-    """組織2〜4 の最後の確定足の議論 (すべての派の主張)。足ごとに1行。合図があった足と、対立 (組織3と4) は必ず残す。
+    """組織2・3 の最後の確定足の議論 (すべての派の主張)。足ごとに1行。合図があった足は必ず残す。
+    org4・conflict の列は 2026-12-24 の統合より前の記録との互換のため残し、空にする。
     何も起きない足は 日本時間10〜25時の1時間に1行だけ (記録が大きくなりすぎないよう)"""
     from .org import numeric
     _nu(d, "O2")
     r = _NU["r"]
     t = d.index[-1]
-    s2, s3, s4, cf = int(r["O2"][-1]), int(r["O3"][-1]), int(r["O4"][-1]), bool(r["conflict"][-1])
-    if not (s2 or s3 or s4 or cf) and t.minute != 0:
+    s2, s3 = int(r["O2"][-1]), int(r["O3"][-1])
+    if not (s2 or s3) and t.minute != 0:
         return
     old = pd.read_csv(DLOG, dtype=str) if os.path.exists(DLOG) else None
     if old is not None and (old.bar_utc == f"{t:%Y-%m-%d %H:%M}").any():
         return
     x = numeric.debate_text(d, r)
-    row = {"bar_utc": f"{t:%Y-%m-%d %H:%M}", "price": round(float(d.Close.iat[-1]), 3), "org2": s2, "org3": s3, "org4": s4,
-           "conflict": "対立中・見送り" if cf else "", "buy_n": int(r["buy"][-1]), "sell_n": int(r["sell"][-1]),
+    row = {"bar_utc": f"{t:%Y-%m-%d %H:%M}", "price": round(float(d.Close.iat[-1]), 3), "org2": s2, "org3": s3, "org4": "",
+           "conflict": "", "buy_n": int(r["buy"][-1]), "sell_n": int(r["sell"][-1]),
            "hold_buy": int(r["hb"][-1]), "hold_sell": int(r["hs"][-1]), **x}
     pd.DataFrame([row]).to_csv(DLOG, mode="a", header=old is None, index=False)
 

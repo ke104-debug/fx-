@@ -720,4 +720,4 @@ def c_org2_isolation(h=None):
     n = 0
     if os.path.exists(J("journal", "org2plus.csv")):
         n = len(pd.read_csv(J("journal", "org2plus.csv")))
-    return True, f"組織2以降は組織1から切り離されている (共有の15分足だけを読み、通知しない)。記録 {n}件"
+    return True, f"組織2以降は組織1から切り離されている (共有の15分足・1分足だけを読み、通知しない)。記録 {n}件"
