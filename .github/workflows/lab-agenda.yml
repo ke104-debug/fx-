@@ -1,0 +1,59 @@
+name: AI_FX 週末の研究所の課題の列
+# 2026-12-24 利用者『週末研究に毎週研究する課題を決めよう。固定された課題+俺が指定した課題やaiが決めた課題』『7個だとすぐ終わるんじゃね』。
+# config/lab_agenda.jsonl の課題を上から順に、23年の足と記録で答える (fxpred/lab_agenda.py)。1つ終わったら次へ。途中で止まっても続きから。
+# 週末に試す数には上限がある (設定の行)。使い切ったら、記録の課題と利用者の課題だけ進め、すぐ終わる。
+# 研究と記録だけ。合図・通知・売買の決まりは変えない。注文は出さない。費用: 公開リポジトリの Actions と AI の無料枠 (1回の実行で多くて2回) だけ
+on:
+  schedule:
+    - cron: "33 2,8,14,20 * * 6"     # 土曜 (UTC) = 日本時間 土曜 11:33・17:33・23:33・日曜 5:33
+    - cron: "33 2,8,14 * * 0"        # 日曜 (UTC) = 日本時間 日曜 11:33・17:33・23:33。最後のまとめ (日曜 17:13 UTC) より前に終わる
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "計算する分数"
+        default: "40"
+permissions:
+  contents: write
+concurrency:
+  group: lab-agenda
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -r requirements.txt numba
+      - name: 課題の書き方の点検
+        run: python -m fxpred.lab_agenda check
+      - name: ドル円の1分足 (data-m1 ブランチ)
+        run: |
+          git fetch -q --depth 1 origin data-m1
+          mkdir -p data && git archive FETCH_HEAD m1 | tar -x -C data
+          git config user.name "ai-fx-bot"; git config user.email "ai-fx-bot@users.noreply.github.com"
+      - name: 課題を順に答える
+        timeout-minutes: 75
+        run: python -m fxpred.lab_agenda run --push --minutes "$MINUTES"
+        env:
+          MINUTES: ${{ inputs.minutes || '40' }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - name: 記録を保存 (止まった時も、そこまでの分)
+        if: always()
+        run: bash tools/save.sh "週末の研究所の課題 $(date -u +%Y-%m-%dT%H:%MZ)" config/lab_agenda.jsonl journal/lab_agenda_trials.csv journal/lab_agenda_log.csv journal/lab_reserve.csv reports/lab_agenda.md journal/ai_review.csv journal/groq_usage.csv journal/groq_tokens.csv journal/gemini_usage.csv journal/gemma_usage.csv
+      - name: 失敗したら Discord に知らせる
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          url = os.environ.get("DISCORD_WEBHOOK_URL_OPS") or os.environ.get("DISCORD_WEBHOOK_URL")
+          if url:
+              run = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+              body = {"embeds": [{"title": "❌ AI_FX: 週末の研究所の課題の列が失敗しました", "color": 15548997, "description": f"詳細: {run}\n(監視・通知には影響しません)"}]}
+              urllib.request.urlopen(urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", "User-Agent": "fxpred"}), timeout=15)
+          PY
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL_OPS: ${{ secrets.DISCORD_WEBHOOK_URL_OPS }}

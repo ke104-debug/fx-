@@ -920,7 +920,7 @@ def systematic(k, fams, tried_keys, rng) -> list[dict]:
     out, guard = [], 0
     while len(out) < k and guard < 5000:
         guard += 1
-        tf = rng.choice(list(TFS), p=[0.5, 0.3, 0.2])
+        tf = str(rng.choice(list(TFS), p=[0.5, 0.3, 0.2]))          # np.str_ のままだと pandas が足の名前として受け取らない
         c = {"種類": rng.choice(fams), "時間足": tf, "時間帯": rng.choice(list(WINDOWS)), "絞り込み": rng.choice(FLT), "決済": rng.choice(list(EXITS)), "by": "機械", "理由": ""}
         if _key(c) not in tried_keys and _key(c) not in {_key(x) for x in out}:
             out.append(c)
@@ -1230,6 +1230,8 @@ def main():
     now = pd.Timestamp.now(tz="UTC")
     from . import m1data, zoo
     m1 = m1data.load()
+    from . import lab_tests
+    m1 = lab_tests.open_part(m1)      # 2026-12-24: 2024年からの足は封印 (AI と機械が次の組み合わせを選ぶ時に見せない。合格した作戦だけが fxpred/lab_agenda.py で1回ずつ開ける)
     miss = zoo.missing_days()
     cache = {}
     d5, f5 = _bars(m1, "5min"); cache["5min"] = (d5, f5)
@@ -1239,7 +1241,7 @@ def main():
     tried = load_trials() if os.path.exists(TRIALS) else pd.DataFrame(columns=["key", "R"])
     tried_keys = set(tried.key) if len(tried) else set()
     allp = pd.read_csv(PAPERS) if os.path.exists(PAPERS) else papers
-    combos = propose(a.trials // 2, fams, allp, tried, dry=a.dry)
+    combos = []      # AI の提案は 2026-12-24 から課題の列 (fxpred/lab_agenda.py) で行う。ここの記録は封印した期間も平均に混ざっているので、AI に次を選ばせない
     # 論文が示した確かめる形も入れる
     for r in papers.itertuples() if len(papers) else []:
         try:
@@ -1332,19 +1334,13 @@ def main():
         except Exception as e:
             print("(研究の点検) エラー:", e)
     write_report(now, res, papers, learn, len(allt), n_candidates(allt), events=events)
-    # お題 (2026-12-11 利用者の指示。config/lab_topics.json): 23年の分は版が変わった時だけ。記録の答え合わせは週末の最初の回・日曜の最後の回・Claude が起動した回
-    topics_md = ""
-    try:
-        from . import lab_topics
-        tp = pd.read_csv(lab_topics.CSV) if os.path.exists(lab_topics.CSV) else pd.DataFrame(columns=["time_utc", "topic"])
-        tp_done = ((tp.topic == 2) & (pd.to_datetime(tp.time_utc, utc=True) >= now - pd.Timedelta(hours=36))).any() if len(tp) else False
-        if a.notify or not tp_done or (now.weekday() == 6 and now.hour >= 17):
-            topics_md = lab_topics.run(cache, m1, miss)
-        else:   # お題を計算しない回も、システムが次の課題を考えて確かめる (2026-12-12 利用者『課題システムにかんがえさせてやらせといて』)
-            lab_topics.more_tasks(cache, m1, miss)
-    except Exception as e:
-        import traceback; traceback.print_exc()
-        print("(お題) エラー:", e)
+    # お題は 2026-12-24 から課題の列 (config/lab_agenda.jsonl・fxpred/lab_agenda.py・lab-agenda.yml) へ。ここでは、前に見つけた2つの紙の上の記録だけ続ける
+    if now.weekday() == 6 and now.hour >= 17:
+        try:
+            from . import lab_topics
+            lab_topics.paper_new_ta(miss)
+        except Exception as e:
+            print("(新テクニカルの紙の上の記録) エラー:", e)
     try:   # スキャルピング (2026-12-19 利用者『週末研究所にスキャルピングで勝てる方法探させといて』。コストを引いて判定。fxpred/scalp_lab.py)
         from . import scalp_lab
         scalp_lab.run(minutes=float(os.environ.get("SCALP_MINUTES", "60")))
@@ -1378,8 +1374,11 @@ def main():
             body.append(f"🔎 点検 {o['who']}: {o['総評']}")
     if events is not None and len(events) and events["有望"].astype(bool).any():
         body.append("⏰ 時刻で決まる取引の有望なもの: " + "・".join(f"{r['作戦']} [{r['日']}] {r['平均pips']:+.2f}pips" for _, r in events[events["有望"].astype(bool)].iterrows()))
-    if topics_md or os.path.exists(J("reports", "lab_topics.md")):
-        body.append("📚 9つのお題 (相場ごとのテクニカル・AIの精度・ニュースの影響・環境分析・ニュース/通知の速さ・新テクニカル・勝ち方・取れた相場) の結果: reports/lab_topics.md")
+    try:      # 2026-12-24 課題の列 (固定の5つ + 利用者の課題 + AI の課題。fxpred/lab_agenda.py)。まとめの先頭に置く
+        from . import lab_agenda
+        body = lab_agenda.section(now) + [""] + body
+    except Exception as e:
+        print("(課題の列) エラー:", e)
     try:      # 2026-12-24 スキャルピングの毎週の研究と紙の運用 (fxpred/scalp_weekly.py)。合格したものはここで利用者に聞く
         from . import scalp_weekly
         body += scalp_weekly.section(now)

@@ -523,7 +523,8 @@ def live_check(task: dict, m1, miss, cache: dict) -> dict:
         return {"n": len(t), "build": t.R[y <= 2015].mean(), "check": t.R[y >= 2016].mean(), "r22": t.R[y >= 2022].mean(),
                 "dayR": t.R.sum() / (y.nunique() * 250), "mdd": float((eq - eq.cummax()).min()), "win": (t.R > 0.05).mean(), "yr": t.groupby(y).R.sum()}
     now_, new = run(base_s, LIVE_NOW), run(s, ex)
-    c2n, c2 = run(base_s, LIVE_NOW, flat_cost=0.006)["dayR"], run(s, ex, flat_cost=0.006)["dayR"]
+    # flat_cost の単位は pips。2026-12-24 修正: 0.006 (= ほぼ手数料なし) を渡していて、『手数料2倍』の確かめになっていなかった
+    c2n, c2 = run(base_s, LIVE_NOW, flat_cost=0.6)["dayR"], run(s, ex, flat_cost=0.6)["dayR"]
     dln, dl = run(np.r_[0, base_s[:-1]], LIVE_NOW)["dayR"], run(np.r_[0, s[:-1]], ex)["dayR"]
     yb = (new["yr"].reindex(now_["yr"].index).fillna(0) - now_["yr"])
     # 止める案は平均Rではなく『1日のR (合計)』で比べる (止めた分のチャンスを数に入れる)

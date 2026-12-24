@@ -23,7 +23,8 @@ GitHub (リポジトリ `ke104-debug/fx-`、公開) の Actions で自動運用�
 |---|---|---|
 | `fx-quick.yml` | 5分ごと (3,8,13…分) | `python -m fxpred.quick`: 1分足で急変検知 (時間外も)、保有中の決済判定、下値・上値で5分足の反発を確認したら AI の詳しい分析 → 通知 |
 | `fx-auto.yml` | 毎時17・47分、土曜10:17 | `python -m fxpred auto`: 毎時の分析 (相場状態・担当AI・作戦シグナル)、平日10時台に朝の予想・振り返り、土曜に週次 (月初は月次) の見直し |
-| `weekend-lab.yml` | 土日 2時間ごと (日本時間 土曜 10:13〜月曜 02:13)・Claude から起動 | `python -m fxpred.weekend_lab`: 週末の研究所。論文・記事を読む (arXiv・OpenAlex・RSS、config/lab_sources.json。メニューに無い考えは journal/lab_ideas.csv) → 作戦の提案 → 23年で確かめる → 有望なものを深く確かめる (手数料2倍・遅れ・偽物の相場) → 時刻で決まる取引 (仲値・月末のロンドン16時、journal/weekend_events.csv) → テクニカル分析の使い方 (fxpred/ta_usage.py、journal/ta_usage.csv) → 研究の点検 (Gemini の上位モデル・Groq の最大モデルが試し方の漏れを指摘、journal/lab_review.csv) → 学びのまとめ (reports/weekend_lab.md) → **9つのお題** (fxpred/lab_topics.py・config/lab_topics.json・reports/lab_topics.md・journal/lab_topics.csv。2026-12-11 利用者の指示。新テクニカルは見つかっても journal/new_ta.csv で記録だけ。お題10 でシステムが次の課題を考え、その場で確かめる・journal/lab_ai_tasks.csv) 。Discord は日曜の最後の回だけ。通知・売買の決まりは変えない |
+| `weekend-lab.yml` | 土日 2時間ごと (日本時間 土曜 10:13〜月曜 02:13)・Claude から起動 | `python -m fxpred.weekend_lab`: 週末の研究所。論文・記事を読む (arXiv・OpenAlex・RSS、config/lab_sources.json。メニューに無い考えは journal/lab_ideas.csv) → 作戦の提案 → 23年で確かめる → 有望なものを深く確かめる (手数料2倍・遅れ・偽物の相場) → 時刻で決まる取引 (仲値・月末のロンドン16時、journal/weekend_events.csv) → テクニカル分析の使い方 (fxpred/ta_usage.py、journal/ta_usage.csv) → 研究の点検 (Gemini の上位モデル・Groq の最大モデルが試し方の漏れを指摘、journal/lab_review.csv) → 学びのまとめ (reports/weekend_lab.md) → スキャルピング (scalp_lab.py)。総当たりは1回10通りまで (2026-12-24。それまで200)。お題は課題の列 (下の lab-agenda.yml) へ移した。2024年からの足は封印して使わない。Discord は日曜の最後の回だけ。通知・売買の決まりは変えない |
+| `lab-agenda.yml` | 土日 6時間ごと (日本時間 土曜 11:33〜日曜 23:33 の7回)・手動 | `python -m fxpred.lab_agenda run`: **週末の課題の列** (2026-12-24 利用者の指示)。課題は `config/lab_agenda.jsonl` の1つだけ (1行1課題。一番下に日本語で1行書けば利用者の課題として先頭に並ぶ)。順番は 利用者 → 疑わしい古いお題のやり直し → 固定の5つ (スキャルピング・合図の答え合わせ・負けと取り逃し・レンジ相場・AIとニュース) → AI → 機械。答えが出たら次へ、途中で止まっても続きから。試しの道具と見せかけを防ぐ決まり `fxpred/lab_tests.py`、記録から答える課題 `fxpred/lab_records.py`、試しの記録 `journal/lab_agenda_trials.csv`、答えの記録 `journal/lab_agenda_log.csv`、封印を開けた記録 `journal/lab_reserve.csv`、一覧 `reports/lab_agenda.md`。週末のまとめの先頭に載る。1週末に試す数は設定の行で400まで (うち80は利用者の課題の分)。研究と記録だけ |
 | `scalp-weekly.yml` | 土曜 9:43 (日本時間)。続きの回 土曜・日曜 17:43 | `python -m fxpred.scalp_weekly weekly`: スキャルピングの毎週の研究。新しい2000個を23年で確かめ、見込みのあるものを紙の運用に載せ、合格・終了を判定 (決まりは `config/scalp_paper.json`、結果は `reports/scalp_weekly.md`)。紙の記録は fx-quick の中の `scalp_weekly record`。AI は使わない |
 
 通知先: Discord。AI_FX 用の Webhook は GitHub の Secret `DISCORD_WEBHOOK_URL` (利用者が設定。Claude は値を知らない)。
@@ -199,7 +200,7 @@ Claude のセッション内の進み具合の通知は `discord-notify` コマ�
 - Claude がこのセッションから登録・決済する時は `gh api -X POST repos/ke104-debug/fx-/actions/workflows/my-trade.yml/dispatches -f ref=main -f 'inputs[action]=登録' -f 'inputs[side]=買い' -f 'inputs[price]=…' -f 'inputs[stop]='` (gh workflow run は GraphQL が使えず失敗する)
 
 ### 引き継ぎ (2026-12-14、長くなった会話を閉じる時点)
-- 研究所 (週末研究部): お題1〜16 は `fxpred/lab_topics.py`・`lab_topics2.py`。結果は `reports/lab_topics.md`・`journal/lab_topics.csv`、AI の課題は `journal/lab_ai_tasks.csv`。採用/不採用/保留の記憶は `journal/lab_memory.csv` (研究の前に読む)
+- 研究所 (週末研究部): (2026-12-24 からは課題の列 `config/lab_agenda.jsonl`。古い19のお題の扱いもそこの『旧1〜旧19』) お題1〜16 は `fxpred/lab_topics.py`・`lab_topics2.py`。結果は `reports/lab_topics.md`・`journal/lab_topics.csv`、AI の課題は `journal/lab_ai_tasks.csv`。採用/不採用/保留の記憶は `journal/lab_memory.csv` (研究の前に読む)
 - 本番の決まりは 2026-12-13 の比較で『完全に有益』が無く、変えていない。**保留: 組織B の建値移動を 2R→3R** (1本遅れだけ不合格)。次の週末の結果で再確認する
 - 紙の上 (通知しない記録) で追っている候補: お題16『組織A 上昇トレンドだけ』、お題7 の新しいテクニカル1つ (`journal/new_ta_paper.csv`)。50回たまったら成績を見て、手数料込みでプラスなら利用者に通知の開始を相談
 - 利用者に提案して返事待ち: 1分ごとの保有の見張り / 組織改革の設計 / ニュースの重要度の見直しと遅延対策 (`config/news_importance_suggest.json` はまだ本番に入れていない) / 速報専用の見張り

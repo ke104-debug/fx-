@@ -11,7 +11,7 @@ on:
     inputs:
       trials:
         description: "確かめる組み合わせの数"
-        default: "200"
+        default: "10"
       papers:
         description: "読む論文の数 (新しいもの)"
         default: "12"
@@ -37,8 +37,9 @@ jobs:
           mkdir -p data && git archive FETCH_HEAD m1 | tar -x -C data
           # スキャルピング (fxpred/scalp_lab.py) はユーロのペアも使う
           for b in data-m1-EURUSD data-m1-EURJPY; do git fetch -q --depth 1 origin $b && git archive FETCH_HEAD m1 | tar -x -C data || echo "$b が無い"; done
+      # 2026-12-24: 総当たりは 200 → 10 (論文と AI の提案の分だけ)。12/20 の1800通りから候補は0。試す数は課題の列 (lab-agenda.yml) に回す
       - name: 週末の研究所 (論文 → 提案 → 23年で確かめる → 学びのまとめ)
-        run: python -m fxpred.weekend_lab --trials "${{ inputs.trials || '200' }}" --papers "${{ inputs.papers || '12' }}" --deep 5 ${{ github.event_name == 'workflow_dispatch' && '--notify' || '' }}
+        run: python -m fxpred.weekend_lab --trials "${{ inputs.trials || '10' }}" --papers "${{ inputs.papers || '12' }}" --deep 5 ${{ github.event_name == 'workflow_dispatch' && '--notify' || '' }}
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           DISCORD_WEBHOOK_URL_OPS: ${{ secrets.DISCORD_WEBHOOK_URL_OPS }}
