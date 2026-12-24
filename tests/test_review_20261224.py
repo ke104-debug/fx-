@@ -185,6 +185,44 @@ def test_2_scoring_same_as_live():
     assert not len(ev), ev                                                     # 1日の損失の上限に、まだ終わっていない勝ちが入らない
 
 
+def test_3_lab_release_and_random():
+    """週末の研究所: 発表の前後5分は入らない・発表で飛んだ損切りは不利な値・適当に入る比較は同じ時刻と同じ流れの向き"""
+    from fxpred import weekend_lab as wl, zoo
+    rng = np.random.default_rng(0)
+    t = pd.date_range("2024-01-01", "2024-07-01", freq="1min", tz="UTC"); t = t[t.dayofweek < 5]
+    c = 150 + np.cumsum(rng.normal(0, 0.006, len(t))); o = np.r_[150, c[:-1]]
+    m1 = pd.DataFrame({"Open": o, "High": np.maximum(o, c) + .002, "Low": np.minimum(o, c) - .002, "Close": c}, index=t)
+    ny = m1.index.tz_convert("America/New_York"); rel = (ny.hour == 8) & (ny.minute == 30)
+    m1.loc[rel, "Low"] -= 0.5                                                      # 発表の1分だけ50pips下へ飛ぶ
+    d, fams = wl._bars(m1, "5min")
+    nxt = (d.index + pd.Timedelta("5min")).tz_convert("America/New_York")
+    near = (nxt.hour == 8) & ((nxt.minute == 25) | (nxt.minute == 30))
+    assert d.ban.values[near].all() and all((np.asarray(f)[near] == 0).all() for f in fams.values())
+    # 発表の1時間前に買い、損切りは飛んだ値で決済 (直す前は損切りの値ちょうど)
+    s = np.where((nxt.hour == 7) & (nxt.minute == 30), 1, 0)
+    ex = {"sl": 5.0, "hold": 24}
+    new, old = zoo.trades(d, s, ex), zoo.trades(d.drop(columns=[x for x in d if x.startswith("ev_")]), s, ex)
+    assert len(new) == len(old) > 50 and new.R.min() < -2 and old.R.min() > -1.5
+    # 適当に入る: 合図が1つの時刻だけなら、比べる相手も同じ時刻・流れの向き
+    got = []
+    real = zoo.trades
+    zoo.trades = lambda d_, rs, *a, **k: (got.append(rs.copy()), real(d_, rs, *a, **k))[1]
+    try:
+        combo = {"絞り込み": "流れ3日+半日", "時間帯": "いつでも"}
+        s2 = np.where((nxt.hour == 7) & (nxt.minute == 0) & (np.arange(len(d)) % 7 == 0), d.flow.values, 0).astype(int)
+        wl._random_R(d, s2, combo, ex, None, 3, 1)
+    finally:
+        zoo.trades = real
+    for rs in got:
+        i = rs != 0
+        assert i.any() and set(nxt.hour[i]) == {7} and set(nxt.minute[i]) == {0} and (rs[i] == d.flow.values[i]).all()
+    # 前の決まりの行は候補にしない。計算し直した行があればそちらだけを見る
+    base = dict(key="a|b|c|d|e", n_year=100, R=.2, build=.2, check=.2, t_check=6.0, random_R=0.0, random_build=0.0, random_check=0.0, p_rand=.01, t_excess=6.0, candidate=True, sig_id="x")
+    a = pd.DataFrame([base])
+    assert len(wl.judge_all(a.assign(ver=np.nan))) == 0 and wl.n_candidates(a.assign(ver=2)) == 1
+    assert wl.n_candidates(pd.concat([a.assign(ver=2), a.assign(ver=2, t_check=1.0, candidate=False)])) == 0
+
+
 if __name__ == "__main__":
     import sys
     bad = 0

@@ -211,6 +211,27 @@ def read_papers(n: int, menu: dict, dry=False) -> pd.DataFrame:
 
 
 # ------------------------------------------------------------------ 3. 確かめる (足・合図・計算)
+RULE_VER = 2          # 約定と比べ方の決まりの版 (journal/weekend_trials.csv の ver)。1 = 2026-12-23 まで
+
+
+def _release_marks(d: pd.DataFrame, m1: pd.DataFrame, tf: str) -> tuple[np.ndarray, dict]:
+    """指標・中銀の発表がありうる時刻 (scalp_core.RELEASES。発表の無い日も含む) について、
+    その足の合図で入ると発表の前後5分になる足 と、発表から5分の1分ごとの安値・高値 (ev_lo0〜4・ev_hi0〜4) を返す (2026-12-24 見直し3)。
+    それまでは 8:30 (NY) ちょうどに入る作戦が、値が飛んでも損切りの値で約定する計算で良く見えていた (買いでも売りでも +0.17R)"""
+    from .scalp_core import RELEASES, _min_from
+    nxt = d.index[1:].append(d.index[-1:] + pd.Timedelta(tf))
+    ban = np.zeros(len(d), bool); lag = np.full(len(m1), -1)
+    for tz, h, m in RELEASES:
+        a = _min_from(nxt, tz, h, m); ban |= (a >= -5) & (a < 5)
+        b = _min_from(m1.index, tz, h, m); lag = np.where((b >= 0) & (b < 5), b, lag)
+    ev = {}
+    for q in range(5):
+        x = m1[lag == q]
+        g = x.groupby(x.index.floor(tf)).agg({"Low": "min", "High": "max"}).reindex(d.index)
+        ev[f"ev_lo{q}"], ev[f"ev_hi{q}"] = g.Low.values, g.High.values
+    return ban, ev
+
+
 def _bars(m1, tf):
     from . import zoo
     d = m1.resample(tf, label="left", closed="left").agg({"Open": "first", "High": "max", "Low": "min", "Close": "last"}).dropna()
@@ -243,6 +264,9 @@ def _bars(m1, tf):
         fams.update(_research_fams(d, tf))
     finally:
         ft.PER_DAY = old
+    ban, ev = _release_marks(d, m1, tf)
+    d = d.assign(ban=ban, **ev)
+    fams = {k: np.where(ban, 0, np.nan_to_num(np.asarray(v, dtype=float))).astype(int) for k, v in fams.items()}      # 発表の前後5分は入らない
     return d, fams
 
 
@@ -464,6 +488,7 @@ def evaluate(combo, cache, m1, miss, seen: dict | None = None, t_cut: float | No
     rr = _random_R(d, s, combo, ex, miss, 10, 11)
     st["random_R"] = round(float(np.mean(rr)), 4) if rr else None
     st["sig_id"] = sig_id
+    st["ver"] = RULE_VER
     st.update(_judge(st, lambda n: _random_R(d, s, combo, ex, miss, n, int(sig_id[:6], 16), periods=True), t_cut))
     return st
 
@@ -481,16 +506,48 @@ RECHECK = J("journal", "lab_recheck.csv")      # 前の決まりで候補にな�
 _TCUT: dict = {}
 
 
+def _side_of_filter(d, f) -> np.ndarray | None:
+    """流れの絞り込みが許す向き (+1/-1/0)。絞り込みが無ければ None"""
+    if f == "流れ3日+半日":
+        return d.flow.values.astype(int)
+    if f == "流れ20日":
+        return np.where(d.up.values, 1, -1)
+    return None
+
+
 def _random_R(d, s, combo, ex, miss, n, seed, periods=False) -> list:
-    """同じ時間帯・同じ絞り込みの中で、同じ回数・同じ向きの割合で適当に入る n回 の平均R。periods=True なら (全体, 作る, 確かめ) の組"""
+    """適当に入る n回 の平均R。periods=True なら (全体, 作る, 確かめ) の組。
+    2026-12-24 見直し3: 同じ年・同じ時刻・同じ流れの絞り込みの中から、合図と同じ数だけ適当な日に入る。向きは、流れで絞る作戦なら流れの向き、
+    そうでなければ合図の向きの割合でくじ引き。それまでは時間帯の中のばらばらの時刻に、流れで絞らず入っていたので、
+    『その時刻に入るだけ』『流れに沿うだけ』で出る得を作戦の力に数えていた"""
     from . import zoo
-    pool = np.where(_apply(d, np.where(d.flow.values != 0, d.flow.values, 1), combo["時間帯"], "なし") != 0)[0]
-    nz = s[s != 0]
+    side = _side_of_filter(d, combo["絞り込み"])
+    pool = np.where(_apply(d, np.where(d["ban"].values if "ban" in d else False, 0, 1), combo["時間帯"], "なし") != 0)[0]
+    if side is not None:
+        pool = pool[side[pool] != 0]
+    at = np.where(s != 0)[0]; nz = s[at]
+    ix = d.index if "東京" in combo["時間帯"] else d.index.tz_convert("America/New_York")      # 欧米の夏時間で1時間ずれないように
+    slot = d.index.year.values * 1440 + ix.hour.values * 60 + ix.minute.values
+    gid = lambda i: slot[i]
+    pg = gid(pool); o = np.argsort(pg, kind="stable"); pool, pg = pool[o], pg[o]
+    g, start, size = np.unique(pg, return_index=True, return_counts=True)
+    k = np.searchsorted(g, gid(at)); ok = (k < len(g)) & (g[np.minimum(k, len(g) - 1)] == gid(at))
+    k = k[ok]
+    need = np.bincount(k, minlength=len(g))
+    dense = need * 4 > size                                   # 合図がその時刻のほとんどを占める所は、重ならないように選ぶ
+    kd = np.repeat(np.arange(len(g)), size); dp = dense[kd]; pool_d, kd = pool[dp], kd[dp]
     rng = np.random.default_rng(seed)
     rr = []
     for _ in range(n):
-        ri = rng.choice(pool, size=min(len(nz), len(pool)), replace=False)
-        rs = np.zeros(len(d), int); rs[ri] = rng.permutation(nz)[:len(ri)]
+        ks = k[~dense[k]]
+        ri = pool[start[ks] + (rng.random(len(ks)) * size[ks]).astype(int)]
+        if len(kd):
+            q = np.lexsort((rng.random(len(kd)), kd)); kq = kd[q]
+            rank = np.arange(len(kq)) - np.searchsorted(kq, kq)
+            ri = np.r_[ri, pool_d[q[rank < need[kq]]]]
+        ri = np.unique(ri)
+        rs = np.zeros(len(d), int)
+        rs[ri] = side[ri] if side is not None else rng.permutation(np.resize(nz, len(ri)))
         tr_ = zoo.trades(d, rs, ex, stack=False, miss=miss)
         if len(tr_):
             if periods:
@@ -528,7 +585,7 @@ def _rand_ok(st, r, t_cut) -> list[str]:
     if st["R"] - r["random_R"] < 0.05:
         bad.append("適当に入る平均より+0.05Rに届かない")
     if r["t_excess"] < t_cut:
-        bad.append(f"多重検定で外れる (適当の分を引いた t {r['t_excess']} < 合格線 {t_cut:.2f})")
+        bad.append(f"多重検定で外れる (適当の分を引いた t {r['t_excess']}" + (f" < 合格線 {t_cut:.2f})" if np.isfinite(t_cut) else "。今の試行の数で合格線を越えるものが無い)"))
     return bad
 
 
@@ -555,6 +612,11 @@ def _uniq(allt: pd.DataFrame) -> pd.DataFrame:
     return a[a.n_year >= 30]
 
 
+def load_trials() -> pd.DataFrame:
+    """試行の記録。同じ組み合わせを計算し直したら、新しい方だけを使う (2026-12-24)"""
+    return pd.read_csv(TRIALS).drop_duplicates("key", keep="last").reset_index(drop=True)
+
+
 def _p1(t) -> float:
     from statistics import NormalDist
     return 1 - NormalDist().cdf(float(t))
@@ -577,7 +639,7 @@ def fdr_t_cut(allt: pd.DataFrame | None = None, q=FDR_Q) -> float:
     if allt is None:
         if "file" in _TCUT:
             return _TCUT["file"]
-        allt = pd.read_csv(TRIALS) if os.path.exists(TRIALS) else pd.DataFrame(columns=["key", "t_check", "R", "build", "check", "n_year"])
+        allt = load_trials() if os.path.exists(TRIALS) else pd.DataFrame(columns=["key", "t_check", "R", "build", "check", "n_year"])
     a = _uniq(allt)
     m = len(a) + 1
     keep = bh_keep(a.t_check.values, q) if len(a) else np.zeros(0, bool)
@@ -599,9 +661,11 @@ RCOLS = ("random_R", "random_build", "random_check", "random_p95", "p_rand", "n_
 
 def judge_all(allt: pd.DataFrame) -> pd.DataFrame:
     """前の決まりの候補と新しい決まりで確かめたものを、今の決まりで残るか1行ずつ出す (報告用)"""
-    c = allt.copy()
+    c = allt.drop_duplicates("key", keep="last").copy()          # 新しい決まりで計算し直したものがあれば、それだけを見る (2026-12-24)
+    if "ver" in c:
+        c = c[c.ver.fillna(1) >= RULE_VER]                          # 前の約定の決まりの成績では候補にしない
     pr = c.p_rand if "p_rand" in c else pd.Series(np.nan, index=c.index)
-    c = c[c.candidate.fillna(False).astype(bool) | pr.notna()].drop_duplicates("key", keep="last").copy()
+    c = c[c.candidate.fillna(False).astype(bool) | pr.notna()].copy()
     if c.empty:
         return c
     c = c[c.apply(_pre_ok, axis=1)].copy()
@@ -631,7 +695,7 @@ def judge_all(allt: pd.DataFrame) -> pd.DataFrame:
 def chance_lines() -> list[str]:
     """報告: 偶然の当たりの見分け (2026-12-13)"""
     try:
-        allt = pd.read_csv(TRIALS)
+        allt = load_trials()
         j = judge_all(allt)
         u = _uniq(allt)
     except Exception as e:
@@ -668,7 +732,10 @@ def n_candidates(allt: pd.DataFrame) -> int:
 def recheck_old(allt: pd.DataFrame, cache, m1, miss, n=30) -> list[dict]:
     """前の決まりで候補になったもので、適当に入る 200回 をまだ計算していないものを確かめ直す (journal/lab_recheck.csv)"""
     done = set(pd.read_csv(RECHECK).key) if os.path.exists(RECHECK) else set()
-    c = allt[allt.candidate.fillna(False).astype(bool)].drop_duplicates("key", keep="last")
+    c = allt.drop_duplicates("key", keep="last")
+    if "ver" in c:
+        c = c[c.ver.fillna(1) >= RULE_VER]
+    c = c[c.candidate.fillna(False).astype(bool)]
     if "p_rand" in c:
         c = c[c.p_rand.isna()]
     rows = []
@@ -737,7 +804,7 @@ def deep_check(key: str, cache, fake_cache, m1, miss, n_tests: int = 1, t_cut: f
         cache[tf] = _bars(m1, tf)
     d, fams = cache[tf]
     s = _apply(d, np.asarray(fams[fam]), win, flt); ex = EXITS[exn]
-    out = {"key": key}
+    out = {"key": key, "ver": RULE_VER}
     t2 = zoo.trades(d, s, ex, stack=False, miss=miss, flat_cost=0.8)
     st2 = _stats(t2) or {}
     out.update(cost2_R=st2.get("R"), cost2_build=st2.get("build"), cost2_check=st2.get("check"))
@@ -772,7 +839,8 @@ def deep_check(key: str, cache, fake_cache, m1, miss, n_tests: int = 1, t_cut: f
 
 def deep_targets(allt: pd.DataFrame, n=5) -> list[str]:
     """これまでの試行から、深く確かめる価値があるもの (まだ確かめていないもの)"""
-    done = set(pd.read_csv(DEEP).key) if os.path.exists(DEEP) else set()
+    done = pd.read_csv(DEEP) if os.path.exists(DEEP) else pd.DataFrame(columns=["key", "ver"])
+    done = set(done[done.ver >= RULE_VER].key) if "ver" in done else set()          # 前の約定の決まりで確かめたものは、もう一度確かめる
     a = allt.dropna(subset=["R", "build", "check"])
     a = a[(a.n_year >= 50) & (a.build > 0) & (a.check > 0) & (a.t_check >= 2) & ((a.R - a.random_R.fillna(0)) >= 0.03) & ~a.key.isin(done)]
     out = a.sort_values("t_check", ascending=False).drop_duplicates("key").key.head(n).tolist()
@@ -1083,7 +1151,7 @@ def write_report(now, res, papers, learn, n_total, n_cand_total, events=None, ta
               "| 作戦 | 平均R | 手数料2倍 (作る/確かめ/2022-) | 1本遅れ | 偽物 | t値 / 目安 | 強い候補 | 多重検定 |", "|---|---|---|---|---|---|---|---|"]
         g = lambda r, k: getattr(r, k, "") if pd.notna(getattr(r, k, None)) else ""
         L += [f"| {str(r.key).replace('|', ' / ')} | {r.R} | {r.cost2_R} ({r.cost2_build}/{r.cost2_check}/{g(r, 'cost2_2022')}) | {r.delay_R} | {r.fake_R} | "
-              f"{g(r, 't_check')} / {g(r, 't_needed')} | {'◎' if str(r.strong) == 'True' else ''} | {'越える' if str(g(r, 'multi_ok')) == 'True' else ''} |"
+              f"{g(r, 't_check')} / {g(r, 't_needed')} | {('◎' if g(r, 'ver') == RULE_VER else '前の計算では◎') if str(r.strong) == 'True' else ''} | {'越える' if str(g(r, 'multi_ok')) == 'True' else ''} |"
               for r in dp.itertuples()]
     if events is not None and len(events):
         L += ["", "## 時刻で決まる取引 (仲値・月末のロンドン16時。1分足・損切りなし・時刻で手じまい・手数料+滑り 往復0.4pips を引いた pips)", "",
@@ -1129,15 +1197,15 @@ def write_report(now, res, papers, learn, n_total, n_cand_total, events=None, ta
                             L.append(f"- {x}".replace("|", "／"))
                     L.append("")
     try:     # 勝率の高い場面 (利用者の方針: 勝率は大事。ただし利益が大事 → 手数料込みで両期間プラスのものだけ)
-        L += winrate_lines(pd.read_csv(TRIALS))
+        L += winrate_lines(load_trials())
     except Exception as e:
         print("(勝率) エラー:", e)
     try:     # 多重検定 (FDR): これまでの全部の試行 (年30回以上) の確かめる期間の t値から、偶然の当たりの割合を10%に抑えて残るもの
-        L += fdr_lines(pd.read_csv(TRIALS))
+        L += fdr_lines(load_trials())
     except Exception as e:
         print("(FDR) エラー:", e)
     try:     # 要素ごとの集計 (これまでの全部の試行・年30回以上)。AI のまとめではなく数字そのもの
-        ag = aggregate(pd.read_csv(TRIALS))
+        ag = aggregate(load_trials())
         if len(ag):
             L += ["", "## 要素ごとの集計 (これまでの全部の試行・年30回以上)", "", "| 要素 | 値 | 平均R | 両期間プラスの割合 | 数 |", "|---|---|---|---|---|"]
             L += [f"| {r.要素} | {r.値} | {r.平均R:+.3f} | {r.両期間プラス:.0%} | {r.数} |" for r in ag.itertuples()]
@@ -1168,7 +1236,7 @@ def main():
     fams = sorted(f5)
     menu = _menu_text(fams)
     papers = read_papers(a.papers, menu, dry=a.dry)
-    tried = pd.read_csv(TRIALS) if os.path.exists(TRIALS) else pd.DataFrame(columns=["key", "R"])
+    tried = load_trials() if os.path.exists(TRIALS) else pd.DataFrame(columns=["key", "R"])
     tried_keys = set(tried.key) if len(tried) else set()
     allp = pd.read_csv(PAPERS) if os.path.exists(PAPERS) else papers
     combos = propose(a.trials // 2, fams, allp, tried, dry=a.dry)
@@ -1211,7 +1279,7 @@ def main():
         print(res.head(20).to_string()); return
     from . import jlog
     jlog.append(TRIALS, res) if os.path.exists(TRIALS) else res.to_csv(TRIALS, index=False)
-    allt = pd.read_csv(TRIALS)
+    allt = load_trials()
     # 深く確かめる (有望なものだけ。手数料2倍・1本遅れ・偽物の相場)
     deep_rows, fake_cache = [], {}
     for key in deep_targets(allt, a.deep):

@@ -47,7 +47,7 @@ def missing_days() -> np.ndarray:
 
 # ------------------------------------------------------------------ 取引の再現 (年末に手じまい)
 @njit(cache=True)
-def gen(O, H, L, C, A, sig, cost, dead, sl, tp, trail, be, hold, stack):
+def gen(O, H, L, C, A, sig, cost, dead, sl, tp, trail, be, hold, stack, xl, xh):
     n = len(O)
     ent = np.empty(n, np.int64); ext = np.empty(n, np.int64); R = np.empty(n); rk = np.empty(n)
     m = 0; busy = -1
@@ -63,6 +63,13 @@ def gen(O, H, L, C, A, sig, cost, dead, sl, tp, trail, be, hold, stack):
                 px = stop
                 if (s == 1 and O[j] < stop) or (s == -1 and O[j] > stop):
                     px = O[j]
+                # 指標の発表から5分 (xl・xh = その1分ごとの安値・高値。無い足は NaN) に損切りに届いたら、
+                # 届いた1分の一番不利な値で決済 (2026-12-24 見直し3)
+                for q in range(xl.shape[1]):
+                    if s == 1 and xl[j, q] <= stop:
+                        px = min(px, xl[j, q]); break
+                    if s == -1 and xh[j, q] >= stop:
+                        px = max(px, xh[j, q]); break
                 break
             if tp > 0 and ((s == 1 and H[j] >= tgt) or (s == -1 and L[j] <= tgt)):
                 px = tgt; break
@@ -83,6 +90,21 @@ def gen(O, H, L, C, A, sig, cost, dead, sl, tp, trail, be, hold, stack):
     return ent[:m], ext[:m], R[:m], rk[:m]
 
 
+_EV: dict = {}
+
+
+def _ev(d) -> tuple[np.ndarray, np.ndarray]:
+    """指標の発表から5分の1分ごとの安値・高値 (weekend_lab._bars が付ける)。無ければ空。同じ表を何百回も使うので覚えておく"""
+    if "ev_lo0" not in d:
+        z = np.zeros((len(d), 0)); return z, z
+    import weakref
+    got = _EV.get(id(d))
+    if got is None or got[0]() is not d:
+        _EV.clear()
+        _EV[id(d)] = got = (weakref.ref(d), *(np.column_stack([d[f"{k}{q}"].values for q in range(5)]).astype(np.float64) for k in ("ev_lo", "ev_hi")))
+    return got[1], got[2]
+
+
 def trades(d: pd.DataFrame, sig, ex: dict, stack=False, flat_cost=None, miss=None) -> pd.DataFrame:
     """合図 → 取引の表 (entry_ns, exit_ns, R, rk = 損切り幅/値段)。rk×倍率 = 1回の損切りで失う資金の割合"""
     # 合図は +1 / -1 / 0 だけ (2026-11-30: 欠けた値 (NaN) を整数にした -9.2e18 が合図に混ざり、2004年が10の19乗円になった誤りの再発防止)
@@ -96,7 +118,8 @@ def trades(d: pd.DataFrame, sig, ex: dict, stack=False, flat_cost=None, miss=Non
     dead = last[np.searchsorted(np.unique(yr), yr)]
     O, H, L, C, A = (d[k].values.astype(np.float64) for k in ("Open", "High", "Low", "Close", "atr"))
     e, x, R, rk = gen(O, H, L, C, A, s, cost, dead, ex.get("sl", 1.0), ex.get("tp", 0.0), ex.get("trail", 0.0),
-                      ex.get("be", 0.0), ex.get("hold", 10 ** 9), stack)
+                      ex.get("be", 0.0), ex.get("hold", 10 ** 9), stack,
+                      *_ev(d))
     bar = (d.index[1:] - d.index[:-1]).to_series().mode().iat[0]
     t = pd.DataFrame({"entry": d.index[e], "exit": d.index[x] + bar, "R": R, "rk": rk})
     if miss is not None and len(miss) and len(t):                           # 欠けた平日をまたぐ取引は数えない
