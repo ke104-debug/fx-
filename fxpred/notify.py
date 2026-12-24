@@ -69,7 +69,15 @@ def send(title: str, description: str, color: int = 3447003, fields: list | None
         embed["fields"] = fields[:25]
     req = urllib.request.Request(url, data=json.dumps({"embeds": [embed]}).encode(),
                                  headers={"Content-Type": "application/json", "User-Agent": "fxpred"})
-    _post(req)
+    try:
+        _post(req)
+    except Exception:
+        _log("(送れず) " + title)      # 2026-12-24 見直し7: 送れなかったことも残す (12/21 の週末まとめが届いたかを後から確かめられなかった)
+        raise
+    _log(title)
+
+
+def _log(title: str) -> None:
     try:   # 送った通知の記録 (点検部隊の問題探し: あるはずの通知が無い・同じ通知の繰り返しを探す)
         import os as _os, time as _tm
         p = _os.path.join(_os.path.dirname(__file__), "..", "journal", "notify_log.csv")

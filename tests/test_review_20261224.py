@@ -58,6 +58,50 @@ def test_5_old_row_does_not_stop_new_signals():
         pd.read_csv, money.day_stop = real, stop0
 
 
+def test_4_readiness_counts_four_weeks():
+    """準備度の NG の数は、3日で消える点検の記録ではなく台帳から4週間分を数える。決まりを変える前の合図は数えない"""
+    from fxpred.org import readiness as r
+    now = pd.Timestamp.now(tz="UTC")
+    d = lambda days: f"{now - pd.Timedelta(days=days):%Y-%m-%d %H:%M}"
+    iss = pd.DataFrame([{"check": c, "first_utc": d(k), "last_utc": d(k), "status": s, "resolved_utc": d(k)} for c, k, s in (
+        ("記録の消え方", 20, "解決 (3回続けて OK)"), ("利用者の取引の見張り", 10, "解決 (3回続けて OK)"), ("利用者の取引の見張り", 10, "重複 (まとめた)"),
+        ("見張り中の取引", 40, "解決 (3回続けて OK)"))])
+    empty = pd.DataFrame(columns=["time_utc", "check", "ok", "title"])
+    real = pd.read_csv
+    pd.read_csv = lambda p, *a, **k: iss.copy() if str(p).endswith("issues.csv") else empty.copy() if str(p).endswith(("inspector.csv", "notify_log.csv")) else real(p, *a, **k)
+    try:
+        g = {n: (ok, v) for n, ok, v in r.stability()}
+    finally:
+        pd.read_csv = real
+    assert g["見張り・突き合わせの点検の NG 0回"] == (False, "1回") and g["記録が消えた・書き換わった 0回"] == (False, "1回")
+    assert r.rule_since("TL") > r.FREEZE and r.rule_since("SF") == r.FREEZE
+
+
+def test_7_summary_leaves_a_trace():
+    """週末の研究所が送った通知・送れなかった通知の記録が保存される"""
+    root = os.path.join(os.path.dirname(__file__), "..")
+    y = open(os.path.join(root, ".github", "workflows", "weekend-lab.yml")).read()
+    assert "journal/notify_log.csv" in [x for x in y.splitlines() if "save.sh" in x][0]
+    from fxpred import notify
+    got, post, log = [], notify._post, notify._log
+    os.environ["DISCORD_WEBHOOK_URL"] = "https://example.invalid/x"
+    try:
+        notify._log = got.append
+        notify._post = lambda req: None
+        notify.send("A", "b")
+        def ng(req):
+            raise OSError("x")
+        notify._post = ng
+        try:
+            notify.send("B", "b")
+        except OSError:
+            pass
+    finally:
+        notify._post, notify._log = post, log
+        del os.environ["DISCORD_WEBHOOK_URL"]
+    assert got == ["A", "(送れず) B"]
+
+
 if __name__ == "__main__":
     import sys
     bad = 0
