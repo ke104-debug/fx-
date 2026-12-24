@@ -365,7 +365,10 @@ def check(bars: list[tuple], save_state: bool = True) -> list[tuple[str, str, in
                 break
             # 損切りを引き上げた足は、引き上げる前の損切りでは決済されていないので、もう一度は判定しない
             if t > p.get("moved_t", -1) and ((side == 1 and l <= stop) or (side == -1 and h >= stop)):
-                done = (stop, "損切り" if side * (stop - e) < 0 else "追いかけの決済", t); break
+                # 2026-12-24 見直し6: 足の始まりが損切りをもう越えていたら (週明けの窓・急変)、始まりの値で決済したと記録する
+                # (それまでは損切りの値で記録し、飛んだ分の損が消えていた。23年の検証 explore.run は前から始値で計算している)
+                px = o if o is not None and side * (o - stop) < 0 else stop
+                done = (px, "損切り" if side * (stop - e) < 0 else "追いかけの決済", t); break
             if not trail and ((side == 1 and h >= tgt) or (side == -1 and l <= tgt)):
                 done = (tgt, "利確", t); break
             if trail:
@@ -388,6 +391,7 @@ def check(bars: list[tuple], save_state: bool = True) -> list[tuple[str, str, in
             title = f"{mark} {why} USD/JPY ({word} {e:.2f})"
             body = (f"**{why}: {px:.2f}**（{pips:+.0f} pips）\n"
                     f"エントリー {e:.2f} → 決済 {px:.2f}\n"
+                    + (f"⚠️ 値段が飛び、損切り {stop:.2f} より {abs(px - stop) * 100:.0f}pips 不利な値で記録しました\n" if why in ("損切り", "追いかけの決済") and abs(px - stop) >= 0.01 else "")
                     + ("損切りラインに到達しました。ルールどおり決済してください。" if why == "損切り" else
                        "引き上げた損切り (利益を守るライン) に到達しました。利益を確定してください。" if why == "追いかけの決済" else
                        "利確ラインに到達しました。" if why == "利確" else
