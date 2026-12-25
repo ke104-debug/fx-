@@ -3750,3 +3750,6 @@ time_utc,pt_day,job,model,outcome,code,tokens
 2026-12-25 16:38:12,2026-12-25,ニュース,gemini-omni-1.2-flash,fail,429day,0
 2026-12-25 16:38:12,2026-12-25,ニュース,gemini-omni-1.1-flash,fail,429day,0
 2026-12-25 16:38:52,2026-12-25,ニュース,gemini-flash-latest,fail,TimeoutError,0
+2026-12-25 16:50:57,2026-12-25,ニュース,gemini-3.8-flash,fail,TimeoutError,0
+2026-12-25 16:51:37,2026-12-25,ニュース,gemini-3.7-flash,fail,TimeoutError,0
+2026-12-25 16:51:40,2026-12-25,ニュース,gemini-3.5-flash-lite,fail,JSONDecodeError,0
