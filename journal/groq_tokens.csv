@@ -3827,3 +3827,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-24 23:05,点検の補助,allam-2-7b,2251,8,2259
 2026-12-24 23:17,ニュース速報,openai/gpt-oss-20b,906,276,1182
 2026-12-24 23:27,ニュース速報,openai/gpt-oss-20b,936,702,1638
+2026-12-25 00:00,見出しの分類,allam-2-7b,1224,1935,3159
