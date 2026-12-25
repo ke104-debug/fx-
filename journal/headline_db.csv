@@ -3750,3 +3750,6 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-25 01:02,東京為替：ドル・円は乱高下、クリスマスの薄商いで値動き拡大(フィスコ),ドル円 急,速報,今日,市場,クリスマス薄商いで乱高下,2,0,両方
 2026-12-25 01:01,外為：1ドル161円92銭前後と横ばい圏で推移(株探ニュース),ドル円 急,速報,今日,市場,ドル円横ばい推移,1,0,両方
 2026-12-25 00:55,"Gold's 2026 Rollercoaster: Why Historic Swings, Central Banks and Policy Shifts Redefine the Metal",Fed Powell OR FOMC OR Treasury yields surge,コラム,不明,その他,金価格の変動と政策,0,0,他
+2026-12-25 01:02,東京為替：ドル・円は乱高下、クリスマスの薄商いで値動き拡大,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,市場,クリスマス薄商いで乱高下,1,0,両方
+2026-12-25 01:16,東京CPIインフレ率、日銀利上げ後に18カ月ぶり高水準に - Investing.com,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,解説,数日前,日銀,CPI高水準で利上げ後,2,1,円
+2026-12-25 01:03,"US Stock Market Trends (December 25): U.S. equities closed higher across the board on Christmas Eve, marking a second c…",Fed Powell OR FOMC OR Treasury yields surge,速報,昨日,市場,米国株全面高で上昇,1,1,ドル
