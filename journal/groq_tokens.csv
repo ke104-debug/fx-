@@ -3971,3 +3971,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-25 23:04,点検の補助,openai/gpt-oss-120b,666,113,779
 2026-12-25 23:04,点検の補助,openai/gpt-oss-120b,1091,400,1491
 2026-12-25 23:09,見出しの分類,allam-2-7b,1300,1825,3125
+2026-12-25 23:24,見出しの分類,allam-2-7b,1300,1983,3283
