@@ -3667,3 +3667,15 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-24 07:35,日銀・植田総裁、AI需要を2027年の利上げ判断における変動要因と位置付け,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,解説,不明,日銀,AI需要利上げ変動要因,2,-1,両方
 2026-12-24 07:26,"Japan's Nikkei Stock Average Rebounds After 3 Days, Up 418 Yen to 60,615; Falling Oil Prices and Extended U.S.-China Trade Truce Support Market",Bank of Japan OR Ueda OR yen intervention,解説,不明,市場,日経回復油安貿易停戦,1,0,他
 2026-12-24 06:55,AI巡る動向、利上げ判断に重要 日銀総裁、物価の上昇圧力に,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,不明,日銀,AI利上げ判断重要,2,-1,両方
+2026-12-24 09:09,東京円、161円台後半,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,市場,東京円161円台後半,2,0,円
+2026-12-24 08:25,欧米為替見通し:ドル・円は伸び悩みか、162円台はドル買い・円売り縮小,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,解説,今日,市場,ドル円伸び悩み162円台縮小,2,-1,両方
+2026-12-24 09:16,ECB's Stournaras: ECB likely to pause rate hikes at its next meeting.,速い入手先,速報,今日,海外,ECB利上げ停止見通し,2,-1,ドル
+2026-12-24 09:31,日銀 年明け“追加利上げ”は 総裁「AIが判断のポイント」,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,解説,今日,日銀,年明け追加利上げAI判断,3,1,円
+2026-12-24 09:33,日銀・植田総裁、AI動向「重要な点検ポイント」 追加利上げ判断で,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,今日,日銀,植田総裁AI動向点検,3,1,円
+2026-12-24 10:01,外為：1ドル161円95銭前後と横ばい圏で推移,ドル円 急,速報,今日,市場,1ドル161円95銭横ばい,1,0,両方
+2026-12-24 10:06,欧州為替：ドル・円は伸び悩み、クロス円は値を戻す展開,ドル円 急,解説,今日,市場,ドル円伸び悩みクロス円戻す,2,-1,両方
+2026-12-24 09:34,Coinbase Cuts Stablecoin Forecast By 60% — Now Higher Treasury Yields Are Vying For Investors’ Dollars,Fed Powell OR FOMC OR Treasury yields surge,解説,今日,企業,ステーブルコイン予測60%減,1,1,ドル
+2026-12-24 10:01,外為：1ドル161円95銭前後と横ばい圏で推移(株探ニュース),ドル円 急,速報,今日,市場,1ドル161円95銭横ばい,1,0,両方
+2026-12-24 10:34,トランプ大統領：連邦準備制度理事会（FRB）はアメリカにとって最大の障害だ。,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,米政府,トランプFRBを障害と発言,3,-1,ドル
+2026-12-24 10:38,Bank of Japan Successfully Tests Blockchain Settlement Using Central Bank Money in Pilot With Three Megabanks,Bank of Japan OR Ueda OR yen intervention,速報,今日,日銀,ブロックチェーン決済テスト成功,2,0,円
+2026-12-24 11:12,欧州為替：ドル・円は上値が重い、節目を意識,ドル円 急,解説,今日,市場,ドル円上値重い節目意識,2,-1,両方
