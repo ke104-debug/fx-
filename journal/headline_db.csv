@@ -3691,3 +3691,15 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-24 14:30,ドル円、１６２円台をうかがう展開が続く＝ＮＹ為替序盤,ドル円 急,速報,今日,市場,ドル円162円台うかがう,2,1,両方
 2026-12-24 14:01,植田総裁、追加利上げの可能性示唆 「次回会合含め適切に政策判断」 名古屋で懇談会：ニュース,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,今日,日銀,追加利上げ可能性示唆,3,1,円
 2026-12-24 14:25,ドル円、162円目前で上値重く クリスマス薄商いの欧州市場,ドル円 急,速報,今日,市場,ドル円162円目前で上値重い,2,0,両方
+2026-12-24 14:45,Fed bids for 4-week bills total $6.9 bln.,速い入手先,速報,今日,FRB,4週物国債入札総額69億ドル,1,0,ドル
+2026-12-24 15:01,Long-shot trade eyes $700M if 10-year U.S. Treasury yield falls below 4% (US10Y),Fed Powell OR FOMC OR Treasury yields surge,解説,不明,市場,10年債利回り4%割れ時の7億ドル取引,2,-1,ドル
+2026-12-24 15:07,米国の住宅取得負担が急拡大―月々のローン返済、5年で約1000ドル増,ドル円 急,解説,数日前,米政府,住宅ローン返済負担5年で1000ドル増,1,-1,ドル
+2026-12-24 14:20,Global Shipping and Logistics Stocks Track Freight Rates and Trade Policy,Fed Powell OR FOMC OR Treasury yields surge,解説,不明,企業,海運株と運賃・貿易政策の関連,0,0,他
+2026-12-24 15:14,US Treasury sells $90 billion in 4-week bills at 4.165% rate as auction attracts 2.89 times demand,Fed Powell OR FOMC OR Treasury yields surge,速報,今日,米政府,4週物国債900億ドル発行、利回り4.165%,2,1,ドル
+2026-12-24 15:46,Atlanta Fed lowers Q4 GDPNow estimate to 0-handle territory (US10Y),Fed Powell OR FOMC OR Treasury yields surge,速報,今日,FRB,アトランタ連銀Q4 GDPNow予想を0%台に下方修正,2,-1,ドル
+2026-12-24 16:12,Japanese Yen underperforms amid wide interest rate differentials,Bank of Japan OR Ueda OR yen intervention,解説,今日,市場,金利差拡大で円がパフォーマンス劣後,2,1,円
+2026-12-24 16:10,Wide interest rate differentials leave Japanese Yen lagging,Bank of Japan OR Ueda OR yen intervention,解説,今日,市場,金利差拡大で円が後退,2,1,円
+2026-12-24 16:50,ドル高の持続 ＦＲＢと他主要中銀の金融政策の方向性次第＝ＮＹ為替,FRB OR パウエル OR FOMC OR 米利下げ,解説,今日,FRB,ドル高持続はFRBと他中銀政策次第,3,1,両方
+2026-12-24 17:05,ユーロが対ドルで反発、欧州株高が支え クリスマス前で薄商い,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,市場,欧州株高でユーロ対ドル反発、薄商い,1,0,他
+2026-12-24 17:22,Freddie Mac data shows mortgage rates stayed above 7% for 13 weeks,Fed Powell OR FOMC OR Treasury yields surge,速報,数日前,企業,住宅ローン金利7%超えが13週連続,1,1,ドル
+2026-12-24 18:02,米株は堅調、1月利上げ折込み進む｜大橋ひろこ,ドル円 急,解説,今日,市場,米株堅調、1月利上げ織り込み進行,2,1,ドル
