@@ -3932,3 +3932,5 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-25 02:50,点検の全体の見直し,openai/gpt-oss-120b,2341,1747,4088
 2026-12-25 02:50,点検の全体の見直し,openai/gpt-oss-120b,2021,488,2509
 2026-12-25 02:51,買い派売り派の議論,openai/gpt-oss-120b,1380,1045,2425
+2026-12-25 02:55,見出しの分類,openai/gpt-oss-120b,323,625,948
+2026-12-25 02:55,ニュース速報,openai/gpt-oss-120b,925,591,1516
