@@ -14554,3 +14554,5 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-26 08:54,速報の確認,1,qwen/qwen3.8-27b,ok,99
 2026-12-26 09:00,次の課題,2,openai/gpt-oss-120b,fail,
 2026-12-26 09:00,次の課題,2,qwen/qwen3.8-27b,ok,98
+2026-12-26 09:09,見出しの分類,3,allam-2-7b,ok,72
+2026-12-26 09:09,ニュース速報,1,openai/gpt-oss-120b,ok,61
