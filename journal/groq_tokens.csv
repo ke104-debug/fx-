@@ -4184,3 +4184,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-27 09:15,次の課題,openai/gpt-oss-120b,3258,3072,6330
 2026-12-27 09:15,次の課題,qwen/qwen3.8-27b,2706,862,3568
 2026-12-27 09:24,見出しの分類,allam-2-7b,1379,2514,3893
+2026-12-27 09:39,見出しの分類,allam-2-7b,1379,2395,3774
