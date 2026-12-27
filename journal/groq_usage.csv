@@ -14822,3 +14822,16 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-27 23:15,ニュース速報,1,openai/gpt-oss-120b,ok,80
 2026-12-27 23:20,見出しの分類,3,openai/gpt-oss-20b,ok,76
 2026-12-27 23:20,ニュース速報,1,openai/gpt-oss-120b,ok,77
+2026-12-27 23:20,ニュースの読み取り,1,openai/gpt-oss-120b,ok,79
+2026-12-27 23:20,点検の全体の見直し,2,openai/gpt-oss-120b,ok,78
+2026-12-27 23:21,点検の全体の見直し,2,openai/gpt-oss-120b,ok,76
+2026-12-27 23:21,調査,2,openai/gpt-oss-20b,ok,75
+2026-12-27 23:21,調査,2,qwen/qwen3.8-27b,ok,81
+2026-12-27 23:21,調査,2,openai/gpt-oss-20b,ok,74
+2026-12-27 23:21,調査,2,qwen/qwen3.8-27b,ok,80
+2026-12-27 23:21,調査,2,openai/gpt-oss-20b,ok,73
+2026-12-27 23:21,調査,2,qwen/qwen3.8-27b,ok,79
+2026-12-27 23:21,調査,2,openai/gpt-oss-20b,ok,
+2026-12-27 23:22,調査,2,qwen/qwen3.8-27b,ok,78
+2026-12-27 23:22,調査,2,openai/gpt-oss-20b,ok,70
+2026-12-27 23:22,調査,2,qwen/qwen3.8-27b,ok,77
