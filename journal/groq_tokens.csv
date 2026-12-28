@@ -4443,3 +4443,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-28 03:51,買い派売り派の議論,qwen/qwen3.8-27b,1232,238,1470
 2026-12-28 03:55,ニュース速報,openai/gpt-oss-120b,847,223,1070
 2026-12-28 04:05,ニュース速報,openai/gpt-oss-120b,852,510,1362
+2026-12-28 04:10,ニュース速報,openai/gpt-oss-120b,843,603,1446
