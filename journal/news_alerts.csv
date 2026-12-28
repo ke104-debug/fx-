@@ -939,3 +939,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-28 15:35,2026-12-28 15:31,"Dallas Fed Mfg. Bus. Index Actual -1.9 (Forecast 5, Previous 6.80)",1,0,ダラス連銀製造業指数が予想外に低下,162.553,Groq,速報,今日,ダラス連銀製造業指数,False,,FinancialJuice
 2026-12-28 16:10,2026-12-28 15:54,Gold's 2026 slide from a record high to its worst year since 2013,1,1,金価格が記録高から下落、USDJPYが上昇,162.597,Groq,速報,今日,Gold slide,False,,qz.com
 2026-12-28 16:20,2026-12-28 16:16,Fed bids for 2-year notes total $6.8 bln. Fed bids for 6-Month bills total $7.7 bln,2,1,"Fed 2yr notes $6.8B, 6m bills $7.7B",162.581,Groq,速報,今日,Fed 2yr notes auction,False,,FinancialJuice
+2026-12-28 16:35,2026-12-28 16:30,Treasury WI 2-year yield about 4.86% before $69 billion auction.,1,1,2年物米国債利回り4.86%で69億ドル入札予定,162.585,Groq,速報,今日,Treasury 2-year yield auction,False,,FinancialJuice
