@@ -14859,3 +14859,5 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-28 00:05,ニュース速報,1,openai/gpt-oss-120b,ok,67
 2026-12-28 00:10,見出しの分類,3,openai/gpt-oss-20b,ok,66
 2026-12-28 00:10,ニュース速報,1,openai/gpt-oss-120b,ok,66
+2026-12-28 00:15,見出しの分類,3,qwen/qwen3.8-27b,ok,71
+2026-12-28 00:15,ニュース速報,1,openai/gpt-oss-120b,ok,65
