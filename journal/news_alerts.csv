@@ -936,3 +936,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-28 10:50,2026-12-28 10:49,Japanese Yen dives to fresh lows near 163.00 and boosts intervention risks,3,0,円が163近辺で急落、介入リスク上昇,162.671,Groq,速報,今日,Yen fresh lows 163,False,"×相場の説明・その他・その他 (dives to fresh lows) / ×相場の説明・その他・その他 (dives to fresh lows, boo)",FXStreet
 2026-12-28 11:05,2026-12-28 10:57,米のキューバ攻撃報道受け 円安一時162円台後半に 約5か月ぶり,2,2,米攻撃報道で円安162円台後半,162.748,Groq,速報,今日,米のキューバ攻撃,False,,au Webポータル
 2026-12-28 12:25,2026-12-28 12:05,"ビットコイン、4万7,000ドル台に急落…キューバ空爆・FRB引き締めで5万ドル維持は不透明",2,1,FRBが引き締めを実施、ビットコイン急落、米ドル上昇,162.74,Groq,速報,今日,FRB引き締め,False,,BigGo ファイナンス
+2026-12-28 15:35,2026-12-28 15:31,"Dallas Fed Mfg. Bus. Index Actual -1.9 (Forecast 5, Previous 6.80)",1,0,ダラス連銀製造業指数が予想外に低下,162.553,Groq,速報,今日,ダラス連銀製造業指数,False,,FinancialJuice
