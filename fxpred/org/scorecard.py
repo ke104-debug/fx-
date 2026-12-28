@@ -21,7 +21,8 @@ DEPTS = {"TL": "組織1・A部", "TLB": "組織1・B部", "MC": "組織1・C部 
          "D1": "組織1・D部", "OP": "組織1・E部 (記録だけ)", "GT": "組織1・F部 仲値の後の売り", "GTB": "組織1・F部 仲値に向けた買い",
          "U": "あなたの取引"}
 NOTIFY = ("TL", "TLB", "MC", "MC4", "D1")
-COMBINED_DAY_R = 0.41     # 組織A・B・C を重ねて (同じ向きは1つ) -3R で止めた時の 2007年以降の1日の平均 (2026-12-04 の検証)
+COMBINED_DAY_R = 0.19     # 組織A・B (同じ向きは1つ) + F の 2004〜2026年の1日の平均。往復 0.5pips・F は 0.4pips・合図の3分後・発表の滑り込み (2026-12-29)
+#                           それまでの 0.41 は、通知しない重なりの取引まで数えた古い値
 
 
 def trades() -> pd.DataFrame:
@@ -128,8 +129,8 @@ def goal_gap() -> list[str]:
     need_lo, need_hi = 1.0 / hi, 1.0 / lo
     cap = json.load(open(os.path.join(ROOT, "config", "risk.json")))["cap_pct"]
     return [f"目標との差: 1日 資金の1% には、1回の損を資金の{lo:g}〜{hi:g}% (あなたの設定) とすると 1日 +{need_lo:.2f}〜{need_hi:.2f}R が必要。"
-            f"今の作戦の重ねた力は 23年で 1日 約 +{COMBINED_DAY_R:.2f}R (同じ向きは1つ・-3R で停止)。"
-            f"検証の上限 (A・B {cap['TL']:g}% / C・D {cap['MC']:g}%) で張ると 1日 約 {COMBINED_DAY_R * cap['TL']:.2f}% で、目標の約{COMBINED_DAY_R * cap['TL']:.0%}",
+            f"今の作戦の重ねた力は 23年で 1日 約 +{COMBINED_DAY_R:.2f}R (組織A・B・F、同じ向きは1つ・費用込み)。"
+            f"検証の上限 (A・B {cap['TL']:g}%) で張ると 1日 約 {COMBINED_DAY_R * cap['TL']:.2f}% で、目標の約{COMBINED_DAY_R * cap['TL']:.0%}",
             "差は作戦の力 (1日の期待値) を上げて埋める。量や損切り幅を広げては埋めない (利用者の方針)"]
 
 
