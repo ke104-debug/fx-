@@ -4418,3 +4418,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-28 02:25,ニュース速報,openai/gpt-oss-120b,880,610,1490
 2026-12-28 02:30,ニュース速報,openai/gpt-oss-120b,923,765,1688
 2026-12-28 02:35,ニュース速報,openai/gpt-oss-120b,945,1251,2196
+2026-12-28 02:40,ニュース速報,openai/gpt-oss-120b,879,764,1643
