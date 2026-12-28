@@ -4441,3 +4441,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-28 03:50,点検の全体の見直し,openai/gpt-oss-120b,2131,1039,3170
 2026-12-28 03:50,ニュースの読み取り,openai/gpt-oss-120b,3265,3065,6330
 2026-12-28 03:51,買い派売り派の議論,qwen/qwen3.8-27b,1232,238,1470
+2026-12-28 03:55,ニュース速報,openai/gpt-oss-120b,847,223,1070
