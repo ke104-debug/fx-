@@ -4415,3 +4415,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-28 02:21,調査,allam-2-7b,2183,1914,4097
 2026-12-28 02:21,調査,openai/gpt-oss-20b,958,540,1498
 2026-12-28 02:21,調査,openai/gpt-oss-20b,947,2005,2952
+2026-12-28 02:25,ニュース速報,openai/gpt-oss-120b,880,610,1490
