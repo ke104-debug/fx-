@@ -14946,3 +14946,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-28 03:20,点検の全体の見直し,2,openai/gpt-oss-120b,ok,20
 2026-12-28 03:21,ニュースの読み取り,1,openai/gpt-oss-120b,ok,18
 2026-12-28 03:21,調査,2,allam-2-7b,ok,98
+2026-12-28 03:25,ニュース速報,1,openai/gpt-oss-120b,ok,17
