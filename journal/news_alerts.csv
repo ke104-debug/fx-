@@ -938,3 +938,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-28 12:25,2026-12-28 12:05,"ビットコイン、4万7,000ドル台に急落…キューバ空爆・FRB引き締めで5万ドル維持は不透明",2,1,FRBが引き締めを実施、ビットコイン急落、米ドル上昇,162.74,Groq,速報,今日,FRB引き締め,False,,BigGo ファイナンス
 2026-12-28 15:35,2026-12-28 15:31,"Dallas Fed Mfg. Bus. Index Actual -1.9 (Forecast 5, Previous 6.80)",1,0,ダラス連銀製造業指数が予想外に低下,162.553,Groq,速報,今日,ダラス連銀製造業指数,False,,FinancialJuice
 2026-12-28 16:10,2026-12-28 15:54,Gold's 2026 slide from a record high to its worst year since 2013,1,1,金価格が記録高から下落、USDJPYが上昇,162.597,Groq,速報,今日,Gold slide,False,,qz.com
+2026-12-28 16:20,2026-12-28 16:16,Fed bids for 2-year notes total $6.8 bln. Fed bids for 6-Month bills total $7.7 bln,2,1,"Fed 2yr notes $6.8B, 6m bills $7.7B",162.581,Groq,速報,今日,Fed 2yr notes auction,False,,FinancialJuice
