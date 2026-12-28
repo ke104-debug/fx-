@@ -24,6 +24,8 @@ jobs:
       - id: mk
         run: |
           # 手動・時計役 (worker は市場が開いている時と週次だけ押す) の実行はそのまま動かす。GitHub の定期実行だけ市場の時間で止める
+          # 休場 (12/25・1/1) は、時計役の起動も止める (2026-12-29。12/25 は止まった値で『18時の相場』や誤った督促を送っていた)
+          if python3 fxpred/market.py holiday; then echo "open=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [ "${{ github.event_name }}" != "schedule" ] || python3 fxpred/market.py; then echo "open=true" >> "$GITHUB_OUTPUT"; else echo "open=false" >> "$GITHUB_OUTPUT"; fi
   quick:
     needs: gate

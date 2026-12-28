@@ -79,6 +79,10 @@ def next_close(now: datetime | None = None, within: float = 8) -> tuple[datetime
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["holiday"]:          # `python fxpred/market.py holiday`: 休場 (12/25・1/1) なら 0。時計役からの起動もここで止める
+        x = holiday()
+        print(f"{x}の休場" if x else "休場ではない")
+        sys.exit(0 if x else 1)
     o = is_open()
     print("市場は開いています" if o else "市場が閉まっているため、見張り・分析をしません (週末・休場の無駄な実行を止める)")
     sys.exit(0 if o else 1)
