@@ -892,3 +892,11 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-27 23:55,2026-12-27 23:54,"BOJ summary: One member said central bank shouldn’t have fixed views on timing, speed of rate hikes",1,1,メンバーが金利タイミングに固定見解なしと発言,161.913,Groq,速報,今日,BOJメンバー発言①,False,,FinancialJuice
 2026-12-27 23:55,2026-12-27 23:53,BOJ summary: one member said focus on whether global rate hike outlooks persist next year,1,1,メンバーが来年の世界利上げ見通しに注目と述べた,161.913,Groq,速報,今日,BOJメンバー発言②,False,,FinancialJuice
 2026-12-27 23:55,2026-12-27 23:52,BOJ summary: one member said still considerable gap before financial conditions turn restrictive,1,1,メンバーが金融状況が制限的になるまでギャップ大と指摘,161.913,Groq,速報,今日,BOJメンバー発言③,False,,FinancialJuice
+2026-12-28 00:00,2026-12-27 23:55,【日銀決定会合の主な意見】「次回会合以降は、利上げのタイミング・ペースに予断持たず…」(トレーダーズ・ウェブ),2,1,次回以降は利上げ予断なしと示唆,161.906,Groq,速報,今日,BOJ利上げ予断なし,False,,Yahoo!ファイナンス
+2026-12-28 00:00,2026-12-27 23:54,【日銀決定会合の主な意見】「引き締めゾーンまでにはまだ相当な距離」(トレーダーズ・ウェブ),2,1,引き締めゾーンまで距離があると指摘,161.906,Groq,速報,今日,BOJ引き締め距離,False,,Yahoo!ファイナンス
+2026-12-28 00:00,2026-12-27 23:59,BoJ summary: one member says underlying inflation not necessarily rising,1,1,基礎インフレは上昇しない可能性,161.906,Groq,速報,今日,BOJインフレ見通し,False,,FinancialJuice
+2026-12-28 00:00,2026-12-27 23:58,BOJ summary: one member said inflationary pressures to persist but must stay alert to increasing volatility in capital m,1,0,インフレ圧力は続くが市場変動に注意,161.906,Groq,速報,今日,BOJインフレ圧力,False,,FinancialJuice
+2026-12-28 00:00,2026-12-27 23:58,"BOJ summary: cabinet office rep says BOJ must consider impact of rate hike on households with mortgages, smaller firms u",1,1,利上げが世帯に与える影響を考慮,161.906,Groq,速報,今日,BOJ利上げ影響,False,,FinancialJuice
+2026-12-28 00:00,2026-12-27 23:56,"BOJ summary: one member said if economy’s momentum changes, central bank must act swiftly including rate cuts",2,2,景気変化で利下げも視野に,161.906,Groq,速報,今日,BOJ景気変化と利下げ,False,,FinancialJuice
+2026-12-28 00:00,2026-12-27 23:56,"One member: yen's steeper-than-expected drop allows firms, especially large ones, to increase investment and wages",0,0,円安で企業投資・賃金上昇,161.906,Groq,速報,今日,円下落企業効果,False,,FinancialJuice
+2026-12-28 00:00,2026-12-27 23:55,"BoJ summary: one member said in raising rates beyond 1.5%, important to assess financial accommodation through economy, ",2,-1,1.5%超の利上げで金融緩和を評価,161.906,Groq,速報,今日,BOJ利上げ1.5%超,False,,FinancialJuice
