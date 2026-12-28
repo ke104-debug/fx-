@@ -4580,3 +4580,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-28 11:50,ニュースの読み取り,openai/gpt-oss-20b,3121,1418,4539
 2026-12-28 11:51,買い派売り派の議論,openai/gpt-oss-20b,1347,1407,2754
 2026-12-28 12:05,ニュース速報,qwen/qwen3.8-27b,619,114,733
+2026-12-28 12:15,ニュース速報,qwen/qwen3.8-27b,617,125,742
