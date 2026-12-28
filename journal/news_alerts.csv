@@ -901,3 +901,5 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-28 00:00,2026-12-27 23:56,"One member: yen's steeper-than-expected drop allows firms, especially large ones, to increase investment and wages",0,0,円安で企業投資・賃金上昇,161.906,Groq,速報,今日,円下落企業効果,False,,FinancialJuice
 2026-12-28 00:00,2026-12-27 23:55,"BoJ summary: one member said in raising rates beyond 1.5%, important to assess financial accommodation through economy, ",2,-1,1.5%超の利上げで金融緩和を評価,161.906,Groq,速報,今日,BOJ利上げ1.5%超,False,,FinancialJuice
 2026-12-28 00:10,2026-12-28 00:03,日銀12月会合、円安警戒に複数意見－物価上振れを懸念,2,1,円安警戒と物価上振れ懸念が表明,161.989,Groq,速報,今日,日銀12月会合,False,,Bloomberg.com
+2026-12-28 01:10,2026-12-28 01:05,日銀12月会合の主な意見、利上げ継続論と円安警戒が併存 政策金利は1.5％へ,2,-2,日銀が政策金利を1.5％に引き上げ、利上げ継続を示唆,161.991,Groq,速報,今日,日銀12月利上げ,False,,BigGo ファイナンス
+2026-12-28 01:10,2026-12-28 00:55,日銀、追加利上げ判断で意見対立 円安警戒と消費待ちの狭間で,1,-1,日銀内部で追加利上げの意見対立が表面化、円安警戒が続く,161.991,Groq,速報,今日,日銀12月利上げ,False,,BigGo ファイナンス
