@@ -63,6 +63,7 @@ def check(st: dict, now_epoch: int, price: float, dry=False) -> list[tuple[str, 
     raw = _bars15()
     _hb = __import__("fxpred.heartbeat", fromlist=["beat"])
     if raw is None or len(raw) < 2500:
+        st.pop("tl_slot", None)            # 取れなかった時は『済み』にせず、次の回 (5分後) にもう一度 (2026-12-29。それまではその15分の合図を捨てていた)
         if not dry:
             _hb.beat("15分足の判定", False, f"15分足を取れない・足りない ({0 if raw is None else len(raw)}本)")
         return []
@@ -74,6 +75,10 @@ def check(st: dict, now_epoch: int, price: float, dry=False) -> list[tuple[str, 
             _hb.beat("15分足の判定", True, _hb.version())
         else:
             _hb.beat("15分足の判定", False, f"最新の15分足が {_age:.0f}分前のまま (Yahoo の更新が止まっている疑い)")
+    if not dry and _age > 12:               # 最後の足がまだ届いていない・止まっている: 古い足の合図を今の合図として送らず、次の回にもう一度 (2026-12-29)
+        print(f"(流れ×タイミング) 確定した最新の15分足がまだ無い ({_age:.0f}分前の足まで)。次の回にもう一度")
+        st.pop("tl_slot", None)
+        return []
     d = ex.bars(tf=None, src=raw.copy())
     d = d[d.atr > 0]
     out = []
@@ -272,7 +277,7 @@ def _entry(key: str, o: dict, d: pd.DataFrame, now: pd.Timestamp, price: float, 
             return []
     except Exception as _qe:
         __import__("fxpred.quiet", fromlist=["note"]).note("live_tl:same_slot", _qe)
-    blk, notes = signal_audit.gate(s, key=key, entry=price, stop=stop, price=c)
+    blk, notes = signal_audit.gate(s, key=key, entry=price, stop=stop, price=c, fresh=not dry)
     cb, ct = signal_audit.cost_gate(price, stop)
     if blk or cb:
         print(f"({o['name']}) 止めた:", notes if blk else ct)

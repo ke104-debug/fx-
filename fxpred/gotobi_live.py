@@ -56,13 +56,13 @@ LEGS = [   # (作戦, 向き, 入る (時, 分), 見張る終わり (時, 分), 
 ]
 
 
-SEND_WITHIN = {"GTB": 15, KEY: 10}     # 入る時刻から何分以内なら通知するか (それより遅い回は記録だけ)
+SEND_WITHIN = {"GTB": 15, KEY: 4}     # 入る時刻から何分以内なら通知するか (それより遅い回は記録だけ)。GT 10→4 (2026-12-29): 6分遅れは確かめる期間 +0.057R (t 1.2)・10分遅れは +0.013R で、得がほぼ消える
 
 
 def check(st: dict, now_epoch: int, bars: list, dry: bool = False) -> list:
     out = []
     try:
-        out += _pre_notice(st, now_epoch, dry)
+        out += _pre_notice(st, now_epoch, dry, bars[-1][4] if bars else None)
     except Exception as e:
         print("(組織F) 予告のエラー:", e)
     for leg in LEGS:
@@ -80,7 +80,7 @@ def _notify_on(key: str) -> bool:
         return False
 
 
-def _pre_notice(st, now_epoch, dry) -> list:
+def _pre_notice(st, now_epoch, dry, price=None) -> list:
     """売りは遅れに弱いので、9:40〜9:54 に予告を1回 (五十日だけ)"""
     now = pd.Timestamp(now_epoch, unit="s", tz="UTC").tz_convert("Asia/Tokyo")
     if not (9 * 60 + 40 <= now.hour * 60 + now.minute < 9 * 60 + 55) or not _notify_on(KEY):
@@ -90,12 +90,21 @@ def _pre_notice(st, now_epoch, dry) -> list:
         return []
     st["gt_pre"] = today
     from .fmt import org_label
+    units = ""
+    if price:
+        try:      # 9:55 ちょうどに入れるよう、通貨数を予告に書く (9:55 の後の通知を待つと遅れる。2026-12-29)
+            from . import sizing
+            from .org import council
+            units = "\n━━━━━━━━━━\n" + sizing.marker(price, round(price + STOP_PIPS / 100, 3), KEY, None, council.cap_for(KEY))
+        except Exception as e:
+            print("(組織F) 予告の通貨数のエラー:", e)
     return [(f"{org_label(KEY)}⏰ 予告: 9:55 ちょうどに売り USD/JPY (五十日の仲値)",
              "今日は五十日。**9:55 の仲値が決まった直後に売り**、12:00 に手じまう作戦です。\n"
              f"・損切りは入った値段の {STOP_PIPS}pips 上\n"
              "・23年: 1回平均 +0.24R・勝率55% (作る +0.24R / 確かめ +0.24R)。輸入企業のドル買いが仲値で終わり、その後に戻りやすい\n"
-             "・**遅れに弱い**: 9:55 から3分遅れると +0.14R、10分遅れると +0.07R まで下がる。9:55 に入れる準備をしてください\n"
-             "・9:55 の後に、通貨数つきの通知をもう1通送ります", 3447003)]
+             "・**時刻がすべて**: 9:54 なら +0.17R、9:55 ちょうど +0.24R、1分遅れ +0.14R、3分遅れ +0.10R、6分遅れ +0.06R (2016年〜)。"
+             "3分を過ぎたら見送ってください\n"
+             "・日本時間 9:55 の直後にもう1通送りますが、それを待つと遅れます。時計を見て 9:55 に入ってください" + units, 3447003)]
 
 
 def _leg(st, now_epoch, bars, dry, key, side, t0, t1, sk):
@@ -111,6 +120,9 @@ def _leg(st, now_epoch, bars, dry, key, side, t0, t1, sk):
         return
     te = int(now.replace(hour=t0[0], minute=t0[1], second=0, microsecond=0).timestamp())
     b = [x for x in bars if x[0] == te]
+    if not b or b[0][1] is None:      # その1分足がまだ届いていなければ、直前の足の終わりの値で入る (5分待つと得が減る。2026-12-29)
+        p_ = [x for x in bars if te - 120 <= x[0] < te and x[4] is not None]
+        b = [(te, p_[-1][4])] if p_ and bars[-1][0] < te else []
     if not b or b[0][1] is None:
         # 2026-12-10: 見張りは入る時刻の約40秒後に回るので、Yahoo にまだその1分足が無いことがある。
         # 前は ここで『今日は済み』にして二度と試さず、12/10 は GTB・GT とも記録も通知も出なかった → 済みにせず次の回 (5分後) にもう一度
@@ -131,7 +143,7 @@ def _leg(st, now_epoch, bars, dry, key, side, t0, t1, sk):
     notes = []
     if send:
         from . import signal_audit
-        blk, notes = signal_audit.gate(side, key=key, entry=e, stop=stop, price=bars[-1][4])
+        blk, notes = signal_audit.gate(side, key=key, entry=e, stop=stop, price=bars[-1][4], fresh=True)
         if blk:
             send, why = False, "関門: " + " / ".join(notes)[:80]
             if not dry:

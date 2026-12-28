@@ -120,10 +120,12 @@ def this_signal_ok(side: int, entry: float | None, stop: float | None, target: f
 
 
 def gate(side: int, key: str | None = None, entry: float | None = None, stop: float | None = None, target: float | None = None,
-         price: float | None = None) -> tuple[bool, list[str]]:
+         price: float | None = None, fresh: bool = False) -> tuple[bool, list[str]]:
     """合図を送る前の最終関門。(止める?, 通知に書く注意)。
     - 今送る合図そのものの向き・値段がおかしい → 止める (2026-12-24 見直し5)
     - 点検部隊が売買の判断に関わる問題を見つけたまま → 止める
+    - fresh=True (合図に使った足が今のものだと確かめ済み) なら、毎時の足の遅れ (『データの遅れ』) では止めない (2026-12-29: 12/25 9:55 の
+      五十日の売りは、1分足は届いていたのに、毎時の足の遅れで送られなかった)
     - 監査AIの指摘 → 通知の注意に必ず書く。『1人の意見でほぼ決まっている』会議の向きと逆の合図は注意を強める"""
     ok, why = this_signal_ok(side, entry, stop, target, price)
     if not ok:
@@ -147,6 +149,8 @@ def gate(side: int, key: str | None = None, entry: float | None = None, stop: fl
                 # 止めた理由のうち『点検部隊の報告』は、上の inspector_block(key) で作戦ごとに確かめ済み (この作戦に関係する問題なら、もう止めている)
                 # ボスが止める理由は2つだけ (B1 点検部隊の報告 / B2 リスク統括が警戒)。点検の報告の文の中にも ' / ' があるので、言葉で見分ける
                 rest = "リスク統括が警戒" if "リスク統括が警戒" in str(b.overrides) else ""
+                if rest and fresh and "データの遅れ" in _risk_names() and not _risk_names(True):
+                    return False, ["統括AI: 停止中 (毎時の足の遅れ) だが、合図に使った足は新しいので送る"] + notes
                 if not rest and "点検部隊の報告" in str(b.overrides):
                     return False, ["統括AI: 停止中 (点検の問題) だが、この作戦には関係しない問題なので送る"] + notes
                 # 止めた理由がリスク統括の『警戒』だけで、その中身が作戦ごとの『止めなくてよい理由』だけなら送る (2026-12-02 利用者の方針:
@@ -156,10 +160,13 @@ def gate(side: int, key: str | None = None, entry: float | None = None, stop: fl
                 #  SF・S・TF (2026-12-03): 損失の上限で止まる取引は 2〜17回で、作る・確かめるの向きがそろわない (止めて良くなる根拠なし)。
                 #   けん制の時期の買い SF 15回 +0.65R・S 12回 -0.02R (ふだん +0.08 / -0.13) → 止めない。TF 7回 -0.40R (ふだん +0.82) → 止める
                 ok_names = {"TL": ("資金管理", "介入警戒"), "TLB": ("資金管理", "介入警戒"), "MC": ("資金管理", "介入警戒"), "MC4": ("資金管理", "介入警戒"), "D1": ("資金管理", "介入警戒"),
+                            # 五十日の朝の買い (GTB): 20日の高値圏で円安の時も 23年 +0.21R (作る +0.25 / 確かめ +0.16) → 止めない。
+                            # 9:55 の売り (GT) は同じ時 作る +0.10 / 確かめ 0.00 → 止めたまま (2026-12-29)
+                            "GTB": ("資金管理", "介入警戒"),
                             "SF": ("値動き異常", "指標警戒", "週末・時間帯", "資金管理", "介入警戒"),
                             "S": ("値動き異常", "指標警戒", "週末・時間帯", "資金管理", "介入警戒"),
                             "TF": ("資金管理",)}.get(key or "", ())
-                if rest == "リスク統括が警戒" and ok_names and _risk_only(ok_names) and ("介入警戒" not in _risk_names() or _iv_stage() < 4):
+                if rest == "リスク統括が警戒" and ok_names and _risk_only(ok_names, fresh) and ("介入警戒" not in _risk_names() or _iv_stage() < 4):
                     why = "・".join(x for x in _risk_names() if x in ok_names)
                     tail = "。滑りに注意" if key in SHOCK_KEYS else ""
                     return False, [f"統括AI: 停止中 ({why}) だが、この作戦は23年の検証で止めない方が成績が良い (または止める根拠が無い) ので送る{tail}"] + notes
@@ -209,26 +216,24 @@ def cost_gate(entry: float, stop: float) -> tuple[bool, str]:
     return verdict == "見送り", txt
 
 
-def _risk_names() -> list[str]:
+def _risk_names(fresh: bool = False) -> list[str]:
+    """直近の統括AIの記録で、『警戒』にしたリスクの担当 (『注意』だけの担当は止める理由ではないので含めない。2026-12-29。前の形の記録には
+    その区別が無いので全部)。fresh=True (合図に使った足が新しい) なら、毎時の足の遅れは除く"""
     import os
     try:
         b = pd.read_csv(os.path.join(os.path.dirname(__file__), "..", "journal", "boss.csv")).iloc[-1]
-        return [x for x in str(b.get("risk_names", "")).split("|") if x and x != "nan"]
+        v = b.get("risk_heavy")
+        v = v if isinstance(v, str) and v else b.get("risk_names", "")
+        return [x for x in str(v).split("|") if x and x != "nan" and not (fresh and x == "データの遅れ")]
     except Exception as _qe:
         __import__("fxpred.quiet", fromlist=["note"]).note("signal_audit:_risk_names", _qe)
-        return []
+        return ["不明"]
 
 
-def _risk_only(allowed: tuple) -> bool:
-    """直近の統括AIの記録で、リスクの理由が allowed の担当だけか"""
-    import os
-    try:
-        b = pd.read_csv(os.path.join(os.path.dirname(__file__), "..", "journal", "boss.csv")).iloc[-1]
-        names = [x for x in str(b.get("risk_names", "")).split("|") if x and x != "nan"]
-        return bool(names) and all(x in allowed for x in names)
-    except Exception as _qe:
-        __import__("fxpred.quiet", fromlist=["note"]).note("signal_audit:_risk_only", _qe)
-        return False
+def _risk_only(allowed: tuple, fresh: bool = False) -> bool:
+    """リスクの理由が allowed の担当だけか"""
+    names = _risk_names(fresh)
+    return bool(names) and all(x in allowed for x in names)
 
 
 def _iv_stage() -> int:
@@ -247,7 +252,7 @@ def _risk_only_wild() -> bool:
     import os
     try:
         b = pd.read_csv(os.path.join(os.path.dirname(__file__), "..", "journal", "boss.csv")).iloc[-1]
-        names = [x for x in str(b.get("risk_names", "")).split("|") if x and x != "nan"]
+        names = _risk_names()
         return bool(names) and all(x in ("値動き異常", "指標警戒", "週末・時間帯") for x in names)
     except Exception as _qe:
         __import__("fxpred.quiet", fromlist=["note"]).note("signal_audit:140", _qe)

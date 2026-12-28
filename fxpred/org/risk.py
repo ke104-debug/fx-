@@ -79,7 +79,8 @@ def check(h: pd.DataFrame, ops: list[dict] | None = None, now=None) -> dict:
     try:
         from . import health, money
         for x in health.check(h, now)["problems"]:
-            items.append((2, "データ監視", x))
+            # 毎時の足の遅れだけなら別の名前にする。合図に使った足そのものが新しければ止めない (signal_audit.gate の fresh。2026-12-29)
+            items.append((2, "データの遅れ" if "更新されていない" in x else "データ監視", x))
         lm = money.limits(h, now)
         if lm["stop"]:
             items.append((2, "資金管理", lm["text"]))
@@ -87,4 +88,5 @@ def check(h: pd.DataFrame, ops: list[dict] | None = None, now=None) -> dict:
         __import__("fxpred.quiet", fromlist=["note"]).note("org.risk:83", _qe)
         pass
     lvl = max([w for w, _, _ in items], default=0)
-    return {"level": ["通常", "注意", "警戒"][lvl], "items": [(who, why) for _, who, why in items]}
+    return {"level": ["通常", "注意", "警戒"][lvl], "items": [(who, why) for _, who, why in items],
+            "heavy": sorted({who for w, who, _ in items if w >= 2})}      # 警戒にした担当だけ (注意は含めない。2026-12-29)

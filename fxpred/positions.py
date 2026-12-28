@@ -85,16 +85,23 @@ def conflict(side: int) -> str | None:
 
 
 def weekend_note(now_epoch: int) -> tuple[str, str, int] | None:
-    """金曜の夜 (日本時間 23時台) に保有中があれば、週末をまたぐ前の確認を送る"""
-    t = time.gmtime(now_epoch + 9 * 3600)   # 日本時間
-    if not (t.tm_wday == 4 and t.tm_hour == 23):
+    """市場が閉まる8時間前 (ふだんは金曜の23時・日本時間) から、保有中があれば、またぐ前の確認を送る。
+    2026-12-29: 12/25 夕方と 1/1 朝の休場は曜日で見ていなかったので送られなかった"""
+    from datetime import datetime, timedelta, timezone
+    from . import market
+    nc = market.next_close(datetime.fromtimestamp(now_epoch, timezone.utc))
+    if nc is None:
         return None
+    hol = market.holiday(nc[0])
+    jst = lambda x: x + timedelta(hours=9)
+    reopen = jst(nc[1]) + timedelta(hours=2 if nc[1].weekday() == 6 else 0)       # 日曜 20時 (UTC) は夏冬のずれを含めて広めなので、2時間後と書く
     # 2026-12-04 利用者の指摘『週末前の確認が少しおかしい』: あなたが決済済みの取引・通知していない紙の上の見張り (silent) まで『保有中』に並べ、
     # 利確を置かない取引に仮の値 (入値+50円) を『利確』と書いていた → あなたが持っているはずの取引だけ、作戦の名前と今の損切りで書く
     uc = _user_closed()
     ps = [p for p in load() if not p.get("silent") and p["id"] not in uc]
     if not ps:
-        return None
+        return ("📅 休場のお知らせ USD/JPY", f"{hol}の休場 (日本時間 {jst(nc[0]):%m/%d %H}時ごろ〜{reopen:%m/%d %H}時ごろ) の間は、値段が動かず合図も出ません。\n"
+                "システムの合図で保有中の取引はありません。証券会社の年末年始の取引時間は、別に確かめてください", 9807270) if hol else None
     from .fmt import org_label
     lines = []
     for p in ps:
@@ -102,8 +109,10 @@ def weekend_note(now_epoch: int) -> tuple[str, str, int] | None:
         who = "あなたの登録した取引" if p.get("key") == "U" else (org_label(p.get("key")) or p.get("key"))
         lines.append(f"・{who} {'買い' if p['side'] == 1 else '売り'} {p['entry']:.2f}（今の損切り {p['stop']:.2f} / {tp}）")
     long_ = any(p.get("key") == "TF" for p in ps)
-    return ("📅 週末前の確認 USD/JPY",
-            "システムの合図で持っているはずの取引:\n" + "\n".join(lines) + "\n━━━━━━━━━━\n週明けは窓を開けて、損切りより不利な価格で決済されることがあります。\n"
+    span = f"{hol}の休場 (日本時間 {jst(nc[0]):%m/%d %H}時ごろ〜{reopen:%m/%d %H}時ごろ)" if hol else "週末"
+    return ("📅 休場前の確認 USD/JPY" if hol else "📅 週末前の確認 USD/JPY",
+            (f"⚠️ **{span}の間は値段が動かず、損切りも働きません**\n" if hol else "")
+            + "システムの合図で持っているはずの取引:\n" + "\n".join(lines) + "\n━━━━━━━━━━\n週明けは窓を開けて、損切りより不利な価格で決済されることがあります。\n"
             + ("流れ買い (TF) は数か月持つ作戦で、23年の検証も週末をまたいだ成績です。持ち続けるなら損切り注文は必ず入れておく。\n" if long_ else "")
             + "短い取引は、週末をまたがずに決済するか、損切りの位置を見直すことをおすすめします。\n"
             "もう決済した取引があれば教えてください (以後の通知を『記録用』にします)", 16776960)

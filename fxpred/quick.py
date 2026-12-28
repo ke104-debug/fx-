@@ -199,6 +199,40 @@ def live_price():
     return None
 
 
+def stale_text(last_epoch: int, now: float, held: list) -> tuple[str, str] | None:
+    """市場が開いているのに1分足が止まっている時の知らせ (30分以上・開いて5時間より後だけ)。要らなければ None"""
+    from datetime import datetime, timezone
+    from . import market
+    age = (now - last_epoch) / 60
+    if age < 30 or market.since_open(datetime.fromtimestamp(now, timezone.utc)) < 5:      # 週明けは Yahoo の足が数時間遅れて出る
+        return None
+    t = time.strftime("%m/%d %H:%M", time.gmtime(last_epoch + 9 * 3600))
+    b = (f"値段の取得が **{t}** (日本時間) から止まっています。直るまで、新しい合図も、損切り・決済の知らせも届きません。\n")
+    if held:
+        b += (f"保有中のはずの取引が {len(held)}件あります: " + "・".join(f"{'買い' if p['side'] == 1 else '売り'} {p['entry']:.2f} (損切り {p['stop']:.2f})" for p in held)
+              + "\n**証券会社の画面で、損切りの注文が入っているか確かめてください**")
+    else:
+        b += "システムの合図で保有中の取引はありません"
+    return "🚨 値段の更新が止まっています USD/JPY", b
+
+
+def _stale_notice(last_epoch: int, px: float) -> None:
+    """2026-12-29: 1分足が止まると5分監視は黙って終わり、保有中の見張りが止まったことが利用者に伝わらなかった。止まりごとに1回だけ知らせる"""
+    from . import notify, positions
+    try:
+        st = json.load(open(STATE)) if os.path.exists(STATE) else {}
+        if st.get("stale_warned") == last_epoch:
+            return
+        uc = positions._user_closed()
+        m = stale_text(last_epoch, time.time(), [p for p in positions.load() if not p.get("silent") and p["id"] not in uc])
+        if m:
+            notify.send(m[0], m[1], color=15548997, ops=False)
+            st["stale_warned"] = last_epoch
+            json.dump(st, open(STATE, "w"), ensure_ascii=False)
+    except Exception as e:
+        print("値段の停止の知らせのエラー:", e)
+
+
 def _news_only(dry=False):
     """2026-12-07: 週明け (日本時間 月曜の朝) は Yahoo の1分足が数時間遅れて出る。その間は5分監視がすぐ終わり、
     速報の見張りも止まっていた (週末の見張りは市場が開くと止まる)。1分足が無くても、市場が開いていれば速報の見張りだけは続ける"""
@@ -226,6 +260,8 @@ def run(dry=False):
     bars = fetch_1m()
     if time.time() - bars[-1][0] > 15 * 60:
         print("市場が閉まっているか、データが止まっています")
+        if not dry:
+            _stale_notice(bars[-1][0], bars[-1][4])
         _news_only(dry)
         return
     try:   # 取った1分足を、別のプロセスの組織4 (スキャルピング・記録だけ) のために書き出すだけ (取得を増やさない。2026-12-24)

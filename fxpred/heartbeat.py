@@ -89,13 +89,10 @@ def stale(now: float | None = None, market_open: bool | None = None) -> list[str
     for r in rows:
         (last_ok if r[2] == "ok" else last_fail)[r[1]] = r
     out = []
-    wd = pd.Timestamp(now, unit="s", tz="UTC")
-    wk_open = (wd - pd.Timedelta(days=(wd.weekday() + 1) % 7)).normalize() + pd.Timedelta(hours=21)   # 直近の日曜 21時 (UTC) = 週明け
-    if wk_open > wd:
-        wk_open -= pd.Timedelta(days=7)
-    since_open = (wd - wk_open).total_seconds() / 3600
+    from . import market as _m
+    since_open = _m.since_open(pd.Timestamp(now, unit="s", tz="UTC").to_pydatetime())      # 週明け・休場明けから何時間か (2026-12-29 休場も数える)
     for name, (hours, only_open) in EXPECT.items():
-        if only_open and (not market_open or since_open < hours + 1):     # 週明けすぐは、週末の空きを止まったと数えない
+        if only_open and (not market_open or since_open < hours + 5):     # 週明け・休場明けすぐは、閉まっていた間を止まったと数えない (Yahoo の足は開いて2〜4時間後から出る)
             continue
         r = last_ok.get(name)
         age = None if r is None else (now - pd.Timestamp(r[0], tz="UTC").timestamp()) / 3600

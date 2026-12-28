@@ -236,6 +236,22 @@ def status() -> str:
             + (" (無料枠の上限に達したため停止中)" if b.get("blocked") else ""))
 
 
+def busy_last(cands: list[str], now=None) -> list[str]:
+    """直近24時間に4回以上たずねて2割も答えなかったモデルは後ろへ回す (外しはしない)。順番のほかは変えない。
+    2026-12-29: 新しいモデル2つ (3.8・3.7 flash) が混雑で100回近く続けて失敗し、『2つ続けて混雑ならやめる』決まりで、
+    答えられるモデルまで届かず、調査・点検・夜の復習の多くが失敗していた"""
+    try:
+        d = pd.read_csv(LEDGER, dtype=str, on_bad_lines="skip").tail(1500)
+        now = now or pd.Timestamp.now(tz="UTC")
+        d = d[pd.to_datetime(d.time_utc, utc=True, errors="coerce") >= now - pd.Timedelta(hours=24)]
+        g = d.assign(ok=d.outcome.eq("ok")).groupby(d.model.str.split("/").str[-1]).ok.agg(["size", "mean"])
+        bad = set(g[(g["size"] >= 4) & (g["mean"] < 0.2)].index)
+    except Exception as e:
+        print("モデルの順番の見直しに失敗:", e)
+        return cands
+    return sorted(cands, key=lambda m: m.split("/")[-1] in bad)
+
+
 def call(job: str, prompt: str, as_json=True, temperature=0.2, quiet=False) -> dict | str | None:
     """Gemini に1回たずねる。無料枠の管理を通し、呼べなければ None"""
     if not allowed(job):
@@ -252,7 +268,7 @@ def call(job: str, prompt: str, as_json=True, temperature=0.2, quiet=False) -> d
         cands = ([first] if first in allm else []) + [m for m in allm if m != first]
     except Exception:
         cands = [b["model"]] if b.get("model") else []
-    cands = usable(cands)
+    cands = busy_last(usable(cands))
     if not cands:
         note(job, ok=False, quota=True)
         return None
