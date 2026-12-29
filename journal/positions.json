@@ -9,7 +9,7 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1798549840,
+  "checked": 1798550140,
   "alerts": [
    "shock"
   ]
@@ -32,7 +32,7 @@
   "silent": true,
   "midnight": true,
   "midnight_h": 0,
-  "checked": 1798549840
+  "checked": 1798550140
  },
  {
   "id": "MC4-1798537541",
@@ -50,6 +50,39 @@
   "best": 162.802001953125,
   "risk": 0.06378500802176745,
   "silent": true,
-  "checked": 1798549840
+  "checked": 1798550140
+ },
+ {
+  "id": "TL-1798550141",
+  "side": 1,
+  "entry": 162.74,
+  "stop": 162.706,
+  "target": 212.74,
+  "key": "TL",
+  "opened": 1798550141,
+  "expire": 1798636541,
+  "half_sent": false,
+  "risk0": 0.0339,
+  "mode": "trail",
+  "atr": 0.0559,
+  "best": 162.74,
+  "risk": 0.03394099644251014
+ },
+ {
+  "id": "TLB-1798550141",
+  "side": 1,
+  "entry": 162.74,
+  "stop": 162.706,
+  "target": 212.74,
+  "key": "TLB",
+  "opened": 1798550141,
+  "expire": 1798636541,
+  "half_sent": false,
+  "risk0": 0.0339,
+  "mode": "trail",
+  "atr": 0.0559,
+  "best": 162.74,
+  "risk": 0.03394099644251014,
+  "silent": true
  }
 ]
