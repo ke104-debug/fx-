@@ -943,3 +943,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-28 23:25,2026-12-28 23:14,Trump Calls Cuba Strike “Phase One” as Officials Question the Drone Rationale,0,0,トランプ氏がキューバ攻撃をフェーズ1と呼ぶ,162.632,Gemini,速報,今日,トランプ氏キューバ攻撃発言,False,,WSJ
 2026-12-29 01:30,2026-12-29 01:26,"‘At This Rate, It Could Hit 170 Yen per Dollar’: Japan on Alert After US Attack on Cuba",3,-1,米国のキューバ攻撃で日本が警戒、円高リスク,162.644,Groq,速報,今日,US Attack on Cuba,False,○出来事の速報・地政学・戦争・緊張の高まり (USがキューバ攻撃、Japanが警戒と記載) / ×相場の説明・米政権・米財務省・戦争・緊張の高まり (Could,bloomingbit
 2026-12-29 04:45,2026-12-29 04:42,"Yen Weakens Further as U.S. Attacks Cuba, Nears 163 Per Dollar",2,2,米国のキューバ攻撃で円安が進み、ドル円は163に接近,162.638,Groq,速報,今日,米国キューバ攻撃,False,,조선일보
+2026-12-29 06:05,2026-12-29 05:55,トランプ氏、FRBを「最大の危険な敵」と批判…利下げを再び要求,3,-1,トランプ氏がFRBを批判し利下げを要求,162.754,Groq,速報,今日,トランプ氏FRB批判・利下げ要求,True,○出来事の速報・米政権・米財務省・緩和・利下げの方向 (批判、利下げを再び要求) / ○出来事の速報・米政権・米財務省・緩和・利下げの方向 (批判…利下げを再び,BigGo ファイナンス
