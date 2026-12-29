@@ -4827,3 +4827,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-29 05:21,調査,qwen/qwen3.8-27b,815,73,888
 2026-12-29 05:21,調査,qwen/qwen3.8-27b,811,77,888
 2026-12-29 05:35,ニュース速報,qwen/qwen3.8-27b,534,113,647
+2026-12-29 05:40,ニュース速報,qwen/qwen3.8-27b,546,226,772
