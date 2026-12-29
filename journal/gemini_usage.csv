@@ -4080,3 +4080,9 @@ time_utc,pt_day,job,model,outcome,code,tokens
 2026-12-29 15:05:53,2026-12-29,ニュース速報,gemini-3.5-flash,fail,503,0
 2026-12-29 15:15:52,2026-12-29,ニュース速報,gemini-3.5-flash,fail,503,0
 2026-12-29 15:15:57,2026-12-29,ニュース速報,gemini-3.5-flash-lite,ok,,815
+2026-12-29 15:20:57,2026-12-29,ニュース,gemini-3.5-flash,fail,TimeoutError,0
+2026-12-29 15:20:58,2026-12-29,ニュース,gemini-3.8-flash,fail,503,0
+2026-12-29 15:21:15,2026-12-29,ニュース,gemini-3.7-flash,fail,503,0
+2026-12-29 15:23:41,2026-12-29,ニュース,gemini-3.6-flash,fail,TimeoutError,0
+2026-12-29 15:24:01,2026-12-29,ニュース,gemini-flash-latest,fail,503,0
+2026-12-29 15:24:02,2026-12-29,ニュース,gemini-3.5-flash-lite,ok,,3748
