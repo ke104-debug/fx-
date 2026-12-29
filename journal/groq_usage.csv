@@ -15385,3 +15385,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-29 02:03,点検の補助,2,openai/gpt-oss-120b,ok,27
 2026-12-29 02:03,点検の補助,2,openai/gpt-oss-120b,ok,26
 2026-12-29 02:04,点検の補助,2,openai/gpt-oss-120b,ok,25
+2026-12-29 02:10,ニュース速報,1,openai/gpt-oss-120b,ok,24
