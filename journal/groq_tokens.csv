@@ -4782,3 +4782,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-29 02:21,調査,allam-2-7b,2192,1905,4097
 2026-12-29 02:21,調査,qwen/qwen3.8-27b,810,78,888
 2026-12-29 02:21,調査,qwen/qwen3.8-27b,818,80,898
+2026-12-29 02:25,ニュース速報,openai/gpt-oss-120b,808,518,1326
