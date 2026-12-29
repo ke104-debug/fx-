@@ -9,7 +9,7 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1798537596,
+  "checked": 1798537839,
   "alerts": [
    "shock"
   ]
@@ -27,12 +27,12 @@
   "risk0": 0.0638,
   "mode": "trail",
   "atr": 0.0618,
-  "best": 162.73199462890625,
+  "best": 162.74600219726562,
   "risk": 0.06378500802176745,
   "silent": true,
   "midnight": true,
   "midnight_h": 0,
-  "checked": 1798537596
+  "checked": 1798537839
  },
  {
   "id": "MC4-1798537541",
@@ -47,9 +47,9 @@
   "risk0": 0.0638,
   "mode": "trail",
   "atr": 0.0618,
-  "best": 162.73199462890625,
+  "best": 162.74600219726562,
   "risk": 0.06378500802176745,
   "silent": true,
-  "checked": 1798537596
+  "checked": 1798537839
  }
 ]
