@@ -4091,3 +4091,5 @@ time_utc,pt_day,job,model,outcome,code,tokens
 2026-12-29 15:50:26,2026-12-29,ニュース,gemini-3.8-flash,fail,503,0
 2026-12-29 15:50:28,2026-12-29,ニュース,gemini-3.7-flash,fail,503,0
 2026-12-29 15:56:53,2026-12-29,30分の見立ての試し,gemini-3.5-flash-lite,ok,,289
+2026-12-29 16:06:19,2026-12-29,ニュース速報,gemini-3.5-flash-lite,fail,503,0
+2026-12-29 16:06:42,2026-12-29,ニュース速報,gemini-3.5-flash,fail,503,0
