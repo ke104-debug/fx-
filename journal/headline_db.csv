@@ -3948,3 +3948,27 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-28 00:19,US Stock Futures Fall as Trump Backs AI Chip Export Curbs Bill; Nasdaq 100 Futures Down 0.4%,Fed Powell OR FOMC OR Treasury yields surge,速報,今日,米政府,AIチップ輸出規制法案支持,2,-1,ドル
 2026-12-28 00:14,【速報】金融引き締めには「相当な距離」と日銀委員,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,今日,日銀,日銀金融引き締め距離,2,1,両方
 2026-12-28 00:25,FRB議事録、半導体輸出期限、薄商いのホリデー相場―2026年最終週の注目点,FRB OR パウエル OR FOMC OR 米利下げ,予定,不明,米政府,FRB議事録と半導体輸出期限,2,0,両方
+2026-12-28 01:28,China Chip Curbs Keep Global Markets On Edge,Bank of Japan OR Ueda OR yen intervention,速報,不明,海外,中国の半導体規制で市場不安,2,-1,他
+2026-12-28 01:40,日銀利上げ継続に意欲「引き締めまで相当な距離」 12月会合で意見,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,不明,日銀,日銀、利上げ継続の意欲,3,-1,円
+2026-12-28 01:32,利上げ見送れば円安リスク 物価上振れ懸念 日銀12月会合（時事通信）,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,不明,日銀,利上げ見送りで円安リスク,3,1,円
+2026-12-28 01:01,引き締め領域まで「相当な距離」、現在と同じ方針で利上げ継続を＝日銀12月会合意見（ロイター）,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,不明,日銀,利上げ継続で円高期待,2,-1,円
+2026-12-28 01:48,Stocks hesitant as US chip export bill casts shadow,Bank of Japan OR Ueda OR yen intervention,速報,不明,米政府,米国チップ輸出法案で株式慎重,2,-1,他
+2026-12-28 01:54,Japanese Yen holds steady as BoJ Summary points to divided risk assessments,Bank of Japan OR Ueda OR yen intervention,速報,不明,日銀,円は横ばい、日銀リスク評価分裂,2,0,円
+2026-12-28 01:53,Euro set for worst year since 2015; yen on intervention watch,Bank of Japan OR Ueda OR yen intervention,速報,不明,市場,ユーロ最悪年、円は介入注視,2,-1,両方
+2026-12-28 01:54,2027年の視点：円安反転の条件、カギ握る「実質・実質金利」＝内田稔氏,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,解説,不明,その他,2027年円安転換条件,1,0,円
+2026-12-28 01:54,日銀、利上げ見送り「リスク大きい」 円安進行で物価上振れ警戒 12月会合意見,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,不明,日銀,利上げ見送りで円安リスク,3,1,円
+2026-12-28 01:57,Euro Faces Worst Year Since 2015 as Yen Nears Intervention,Bank of Japan OR Ueda OR yen intervention,速報,不明,市場,ユーロ最悪年、円は介入寸前,2,-1,両方
+2026-12-28 01:31,東京為替：ドル・円はもみ合い、162円04銭から押し戻される,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,不明,市場,ドル円はもみ合い、162円付近,2,0,両方
+2026-12-28 02:10,日銀 物価上振れリスクに警戒感 先行きも利上げ必要,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,不明,日銀,物価上振れで利上げ必要,2,-1,円
+2026-12-28 02:04,日銀１２月会合「主な意見」公表、「引き締めゾーンまでまだ相当な距離がある」（読売新聞オンライン）,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,今日,日銀,12月会合主な意見公表,2,-1,円
+2026-12-28 02:01,【「脱リフレ」か「あくまでリフレ」か 2027年春の日銀審議委員「政府人事案」で問われる高市総理の「真意」】,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,解説,それ以前,日銀,2027年審議委員人事と真意,2,0,円
+2026-12-28 02:00,日銀の利上げは2027年も続くのか？ カギを握る「審議委員人事」で高市首相が問われる「真意」,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,解説,それ以前,日銀,2027年利上げ継続と人事,2,0,円
+2026-12-28 02:18,トランプ大統領は連邦準備制度理事会（FRB）をアメリカにとって「最大の敵」と呼んだ。,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,米政府,トランプ氏FRBを最大の敵と発言,3,-1,ドル
+2026-12-28 02:15,2027年「米国株」見通し。ウォーシュ議長率いる「FRB」と「AI資金繰り」が焦点か(トウシル),FRB OR パウエル OR FOMC OR 米利下げ,解説,それ以前,FRB,2027年米国株見通しとFRB,1,0,ドル
+2026-12-28 02:01,FOMC議事要旨が週の焦点、先物は下落,FRB OR パウエル OR FOMC OR 米利下げ,予定,今日,FRB,FOMC議事要旨発表が焦点,3,0,ドル
+2026-12-28 01:55,Tokyo Yen Little Changed in Upper 161 Range; Euro Firm Against Both Yen and Dollar,Bank of Japan OR Ueda OR yen intervention,速報,今日,市場,円は161円台後半で小動き,1,0,両方
+2026-12-28 01:25,"Dollar-Yen Muted in Upper 161 Range as BOJ ""Main Opinions"" Have Limited Impact",Bank of Japan OR Ueda OR yen intervention,速報,今日,市場,日銀主な意見でドル円は小動き,1,0,両方
+2026-12-28 02:01,"U.S.-Japan Rate Gap Seen Persisting, Keeping Pressure on Yen",Fed Powell OR FOMC OR Treasury yields surge,解説,今日,市場,米日金利差で円安圧力継続,2,-1,両方
+2026-12-28 01:55,東京円、161円台後半で小動き ユーロは対円・対ドルで強含み,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,市場,東京円は161円台後半で小動き,1,0,円
+2026-12-28 02:19,トランプ氏、米国の「最大の敵」は中国やロシアではなくFRB（ＡＦＰ＝時事）,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,米政府,トランプ氏FRBを最大の敵と発言,3,-1,ドル
+2026-12-28 02:03,日銀１２月会合「主な意見」公表、「引き締めゾーンまでまだ相当な距離がある」,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,今日,日銀,12月会合主な意見公表,2,-1,円
