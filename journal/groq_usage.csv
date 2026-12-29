@@ -15334,3 +15334,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-29 00:35,見出しの分類,3,-,fail,
 2026-12-29 00:36,見出しの分類,3,openai/gpt-oss-20b,fail,
 2026-12-29 00:36,見出しの分類,3,qwen/qwen3.8-27b,ok,42
+2026-12-29 00:45,見出しの分類,3,openai/gpt-oss-20b,ok,2
