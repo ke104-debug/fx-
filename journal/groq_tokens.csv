@@ -4799,3 +4799,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-29 03:51,買い派売り派の議論,openai/gpt-oss-120b,1484,1227,2711
 2026-12-29 03:52,点検の全体の見直し,openai/gpt-oss-120b,2326,2393,4719
 2026-12-29 03:53,点検の全体の見直し,openai/gpt-oss-120b,2074,1180,3254
+2026-12-29 04:00,ニュース速報,openai/gpt-oss-120b,762,623,1385
