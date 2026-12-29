@@ -9,7 +9,7 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1798540240,
+  "checked": 1798540538,
   "alerts": [
    "shock"
   ]
@@ -32,7 +32,7 @@
   "silent": true,
   "midnight": true,
   "midnight_h": 0,
-  "checked": 1798540240
+  "checked": 1798540538
  },
  {
   "id": "MC4-1798537541",
@@ -50,6 +50,6 @@
   "best": 162.76400756835938,
   "risk": 0.06378500802176745,
   "silent": true,
-  "checked": 1798540240
+  "checked": 1798540538
  }
 ]
