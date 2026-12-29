@@ -941,3 +941,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-28 16:20,2026-12-28 16:16,Fed bids for 2-year notes total $6.8 bln. Fed bids for 6-Month bills total $7.7 bln,2,1,"Fed 2yr notes $6.8B, 6m bills $7.7B",162.581,Groq,速報,今日,Fed 2yr notes auction,False,,FinancialJuice
 2026-12-28 16:35,2026-12-28 16:30,Treasury WI 2-year yield about 4.86% before $69 billion auction.,1,1,2年物米国債利回り4.86%で69億ドル入札予定,162.585,Groq,速報,今日,Treasury 2-year yield auction,False,,FinancialJuice
 2026-12-28 23:25,2026-12-28 23:14,Trump Calls Cuba Strike “Phase One” as Officials Question the Drone Rationale,0,0,トランプ氏がキューバ攻撃をフェーズ1と呼ぶ,162.632,Gemini,速報,今日,トランプ氏キューバ攻撃発言,False,,WSJ
+2026-12-29 01:30,2026-12-29 01:26,"‘At This Rate, It Could Hit 170 Yen per Dollar’: Japan on Alert After US Attack on Cuba",3,-1,米国のキューバ攻撃で日本が警戒、円高リスク,162.644,Groq,速報,今日,US Attack on Cuba,False,○出来事の速報・地政学・戦争・緊張の高まり (USがキューバ攻撃、Japanが警戒と記載) / ×相場の説明・米政権・米財務省・戦争・緊張の高まり (Could,bloomingbit
