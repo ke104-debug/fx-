@@ -5061,3 +5061,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-30 05:50,点検の全体の見直し,qwen/qwen3.8-27b,2142,136,2278
 2026-12-30 05:50,買い派売り派の議論,openai/gpt-oss-120b,1334,800,2134
 2026-12-30 05:50,ニュース速報,openai/gpt-oss-120b,766,720,1486
+2026-12-30 06:15,ニュース速報,openai/gpt-oss-120b,744,655,1399
