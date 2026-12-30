@@ -1,0 +1,15 @@
+name: 買値と売値の確かめ (手動)
+# 研究だけ。決まった時刻の買値・売値をログに出す。記録も通知も変えない。無料 (公開リポジトリの Actions と公開データ)
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: { fail-fast: false, max-parallel: 8, matrix: { k: [0, 1, 2, 3, 4, 5, 6, 7] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pip install -q numpy pandas jpholiday
+      - run: python tools/ask_check.py ${{ matrix.k }} 8
