@@ -9,7 +9,7 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1798592140,
+  "checked": 1798592440,
   "alerts": [
    "shock"
   ]
@@ -32,6 +32,19 @@
   "tp1": 162.847,
   "tp1_why": "直近5日の高値 162.857 の少し手前",
   "flow_sent": [],
-  "checked": 1798592140
+  "checked": 1798592440
+ },
+ {
+  "id": "GT-1798592100",
+  "side": -1,
+  "entry": 162.726,
+  "stop": 162.876,
+  "target": 112.726,
+  "key": "GT",
+  "opened": 1798592100,
+  "expire": 1798599600.0,
+  "half_sent": false,
+  "risk0": 0.15,
+  "silent": true
  }
 ]
