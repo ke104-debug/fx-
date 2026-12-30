@@ -9,7 +9,7 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1798622804,
+  "checked": 1798623039,
   "alerts": [
    "shock"
   ]
@@ -30,6 +30,22 @@
   "best": 162.5050048828125,
   "risk": 0.0731353759765625,
   "silent": true,
-  "checked": 1798622804
+  "checked": 1798623039
+ },
+ {
+  "id": "TL-1798623041",
+  "side": -1,
+  "entry": 162.446,
+  "stop": 162.522,
+  "target": 112.446,
+  "key": "TL",
+  "opened": 1798623041,
+  "expire": 1798709441,
+  "half_sent": false,
+  "risk0": 0.0756,
+  "mode": "trail",
+  "atr": 0.0766,
+  "best": 162.446,
+  "risk": 0.0755811418805763
  }
 ]
