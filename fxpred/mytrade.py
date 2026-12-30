@@ -60,6 +60,10 @@ def register(side_word: str, price: str, stop: str = "") -> str:
         raise SystemExit("損切りが入った値段の反対側にありません (買いなら下、売りなら上)")
     p = plan(side, entry, st, h)
     now = int(time.time())
+    # 2026-12-30: 利用者と Claude が同じ売りを2分違いで登録し、二重になった → 10分以内の同じ向き・同じ値段は受け付けない
+    if any(q.get("key") == "U" and q["side"] == side and abs(q["entry"] - entry) < 1e-6 and now - q["opened"] < 600 for q in positions.load()):
+        _out("📝 すでに登録済みです USD/JPY", f"{'買い' if side == 1 else '売り'} {entry:.3f} は10分以内に登録されています。二重には登録しません", 9807270)
+        return "登録済み"
     positions.add(side, entry, p["stop"], p["target"], "U", now, atr=p["atr"], extra={"tp1": p["target"], "tp1_why": p["tp_why"]})
     word = "買い" if side == 1 else "売り"
     lines = [f"**{word} {entry:.3f}** を登録しました",
