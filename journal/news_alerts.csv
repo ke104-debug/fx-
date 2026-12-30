@@ -967,3 +967,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-30 19:00,2026-12-30 19:00,Fed Minutes: All participants supported a 25-basis-point rate hike,3,2,"Fed Minutes: unanimous 25bp hike, USD up.",162.346,Groq,速報,今日,Fed 25bp hike,True,○出来事の速報・FRB・引き締め・利上げの方向 (25-basis-point rate hike) / ×出来事の速報・FRB・引き締め・利上げの方向 (25,FinancialJuice
 2026-12-30 19:05,2026-12-30 19:02,Fed staff inflation forecast was higher than the one prepared for October meeting; outlook for GDP growth in 2026 and 20,1,1,Fed Minutes: 物価予測上方修正、金融緊縮、インフレ圧力拡大,162.338,Groq,速報,今日,Fed Minutes,False,,FinancialJuice
 2026-12-30 19:10,2026-12-30 19:04,【FOMC議事要旨】「ほぼすべての当局者が、さらなる利上げが適切である可能性が高いと指摘」(トレーダーズ・ウェブ),2,1,米連邦準備制度、追加利上げ適切と認識,162.318,Groq,速報,今日,FOMC議事要旨,False,,Yahoo!ファイナンス
+2026-12-30 19:15,2026-12-30 19:09,12月のFOMC会合、すべての参加者が利上げを支持－議事要旨,2,1,12月FOMC会合、全参加者が利上げ支持,162.242,Groq,速報,今日,FOMC議事要旨,False,,Bloomberg
