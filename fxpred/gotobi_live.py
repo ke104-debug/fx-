@@ -50,6 +50,44 @@ def is_gotobi(day: pd.Timestamp, hol: set | None = None) -> bool:
     return False
 
 
+def _biz(t, hol) -> bool:
+    return t.weekday() < 5 and t.date() not in hol and not (t.month == 12 and t.day == 31) and not (t.month == 1 and t.day <= 3)
+
+
+def strength(day: pd.Timestamp, hol: set | None = None) -> dict:
+    """五十日のうち、効果が大きかった日 (2026-12-30 reports/flows_study.md)。
+    買い: 次の営業日まで4日以上 (3連休以上の前)。売り: 四半期末 (3・6・9・12月) の最後の5営業日。止めたり量を変えたりはしない (知らせるだけ)"""
+    hol = _holidays() if hol is None else hol
+    day = pd.Timestamp(day).normalize()
+    nxt = day + pd.Timedelta(days=1)
+    while not _biz(nxt, hol):
+        nxt += pd.Timedelta(days=1)
+    left = sum(_biz(t, hol) for t in pd.date_range(day, day + pd.offsets.MonthEnd(0)))
+    return {"GTB": (nxt - day).days >= 4, KEY: day.month % 3 == 0 and left <= 5}
+
+
+STRONG = {"GTB": "⭐ **強い五十日 (3連休以上の前)**: 23年の買いは平均 +0.40R・勝率66% (ふつうの五十日 +0.13R・52%)。172回だけの成績なので、必ず勝つ日ではない",
+          "GT": "⭐ **強い五十日 (四半期末)**: 23年の売りは平均 +0.63R・勝率62% (ふつうの五十日 +0.19R・54%)。165回だけの成績なので、必ず勝つ日ではない"}
+
+
+def _eve_notice(st, now_epoch) -> list:
+    """五十日の前の平日の21時台に1回。8:00 は寝ている時間なので、前の晩に予約の準備ができるように (2026-12-30)"""
+    now = pd.Timestamp(now_epoch, unit="s", tz="UTC").tz_convert("Asia/Tokyo")
+    today = f"{now:%Y-%m-%d}"
+    if now.hour != 21 or now.weekday() >= 5 or st.get("gt_eve") == today or not (_notify_on(KEY) or _notify_on("GTB")):
+        return []
+    d = now.tz_localize(None).normalize() + pd.offsets.BDay(1)
+    if not is_gotobi(d):
+        return []
+    st["gt_eve"] = today
+    k = strength(d)
+    return [(f"🌙 次の五十日の準備 {d:%m/%d}({'月火水木金'[d.weekday()]}) USD/JPY",
+             "\n".join([f"・**8:00 に買い → 9:55 に手じまい** (損切り {STOP_PIPS}pips)", f"・**9:55 に売り → 12:00 に手じまい** (損切り {STOP_PIPS}pips)"]
+                       + [STRONG[x] for x in ("GTB", KEY) if k[x]]
+                       + ["時刻を指定できる注文 (時間指定の成行) が使える会社なら、今のうちに予約できます。損切りも一緒に置けるかを確かめてください",
+                          "当日に介入や大きなニュースがあれば見送り。予約した場合は取り消しを忘れずに"]), 3447003)]
+
+
 LEGS = [   # (作戦, 向き, 入る (時, 分), 見張る終わり (時, 分), 状態の名前)
     ("GTB", 1, (8, 0), (8, 45), "gtb_day"),
     (KEY, -1, (9, 55), (10, 40), "gt_day"),
@@ -65,6 +103,10 @@ def check(st: dict, now_epoch: int, bars: list, dry: bool = False) -> list:
         out += _pre_notice(st, now_epoch, dry, bars[-1][4] if bars else None)
     except Exception as e:
         print("(組織F) 予告のエラー:", e)
+    try:
+        out += _eve_notice(st, now_epoch)
+    except Exception as e:
+        print("(組織F) 前の晩の知らせのエラー:", e)
     for leg in LEGS:
         r = _leg(st, now_epoch, bars, dry, *leg)
         if r:
@@ -98,8 +140,9 @@ def _pre_notice(st, now_epoch, dry, price=None) -> list:
             units = "\n━━━━━━━━━━\n" + sizing.marker(price, round(price + STOP_PIPS / 100, 3), KEY, None, council.cap_for(KEY))
         except Exception as e:
             print("(組織F) 予告の通貨数のエラー:", e)
+    star = STRONG[KEY] + "\n" if strength(now.tz_localize(None))[KEY] else ""
     return [(f"{org_label(KEY)}⏰ 予告: 9:55 ちょうどに売り USD/JPY (五十日の仲値)",
-             "今日は五十日。**9:55 の仲値が決まった直後に売り**、12:00 に手じまう作戦です。\n"
+             star + "今日は五十日。**9:55 の仲値が決まった直後に売り**、12:00 に手じまう作戦です。\n"
              f"・損切りは入った値段の {STOP_PIPS}pips 上\n"
              "・23年: 1回平均 +0.24R・勝率55% (作る +0.24R / 確かめ +0.24R)。輸入企業のドル買いが仲値で終わり、その後に戻りやすい\n"
              "・**時刻がすべて**: 9:54 なら +0.17R、9:55 ちょうど +0.24R、1分遅れ +0.14R、3分遅れ +0.10R、6分遅れ +0.06R (2016年〜)。"
@@ -167,6 +210,8 @@ def _leg(st, now_epoch, bars, dry, key, side, t0, t1, sk):
                 "五十日の仲値 (9:55) が決まると輸入企業のドル買いが終わり、その後は戻りやすい"),
                "流れに乗る組織A〜D とは別の理由で動く、通常の相場で戦う作戦 (組織F)",
                f"{end} に手じまい (時刻で決まる作戦。利確の値は置かない)"]
+    if strength(now.tz_localize(None))[key]:
+        reasons = [STRONG[key]] + reasons
     cautions = [f"入る値段は {t0[0]}:{t0[1]:02d} の値段 {e:.3f} で数える (この通知は {late:.0f}分後)"] + notes
     if key == KEY:
         cautions = ["遅れに弱い: 9:55 から3分遅れると +0.14R・10分遅れると +0.07R。遅れたら見送るのも可"] + cautions
