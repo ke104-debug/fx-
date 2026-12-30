@@ -16272,3 +16272,6 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-30 18:20,点検の全体の見直し,2,-,fail,
 2026-12-30 18:52,ニュース速報,1,openai/gpt-oss-20b,ok,27
 2026-12-30 18:55,ニュース速報,1,openai/gpt-oss-20b,ok,26
+2026-12-30 19:00,ニュース速報,1,openai/gpt-oss-20b,ok,25
+2026-12-30 19:00,速報の確認,1,openai/gpt-oss-20b,ok,
+2026-12-30 19:00,速報の確認,1,openai/gpt-oss-20b,ok,22
