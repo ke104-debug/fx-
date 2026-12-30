@@ -5285,3 +5285,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-30 18:25,点検の補助,openai/gpt-oss-20b,1255,1480,2735
 2026-12-30 18:20,ニュース速報,openai/gpt-oss-20b,873,1106,1979
 2026-12-30 18:20,点検の全体の見直し,openai/gpt-oss-20b,2345,2048,4393
+2026-12-30 18:52,ニュース速報,openai/gpt-oss-20b,901,1247,2148
