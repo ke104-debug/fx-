@@ -9,24 +9,10 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1798599585,
+  "checked": 1798599940,
   "alerts": [
    "shock"
   ]
- },
- {
-  "id": "GT-1798592100",
-  "side": -1,
-  "entry": 162.726,
-  "stop": 162.876,
-  "target": 112.726,
-  "key": "GT",
-  "opened": 1798592100,
-  "expire": 1798599600.0,
-  "half_sent": false,
-  "risk0": 0.15,
-  "silent": true,
-  "checked": 1798599585
  },
  {
   "id": "MC-1798598741",
@@ -46,7 +32,7 @@
   "silent": true,
   "midnight": true,
   "midnight_h": 0,
-  "checked": 1798599585
+  "checked": 1798599940
  },
  {
   "id": "MC4-1798598741",
@@ -64,6 +50,6 @@
   "best": 162.7740020751953,
   "risk": 0.05605752127510755,
   "silent": true,
-  "checked": 1798599585
+  "checked": 1798599940
  }
 ]
