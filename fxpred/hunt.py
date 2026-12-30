@@ -35,7 +35,8 @@ PAUSED_BY = {"quick_ai.csv": "5分監視の見立て"}     # 統廃合で休止�
 TIME_COLS = ("time_utc", "time", "slot", "release_utc", "date", "opened")
 # 出来事が起きた時だけ増える記録 (決まった時刻に書く仕事が無い)。『いつも◯時台に増える』のくせは偶然なので見ず、間隔の長さだけで止まりを見る
 # (2026-12-12: notify_log.csv は点検の督促などがたまたま5日続けて01時台に出ていただけで、送る物が無い日に『止まった』と誤報していた)
-EVENT_DRIVEN = {"notify_log.csv": "通知を送った時だけ書く", "ai_why.csv": "利用者に頼まれて手動で動かした時だけ書く"}
+EVENT_DRIVEN = {"evolution_bars.csv": "毎朝まとめて書く (行の時刻は足の時刻)", "evolution_trades.csv": "毎朝まとめて書く (行の時刻は取引の時刻)", "headline_db.csv": "AI の枠が空いた時にまとめて書く (行の時刻は記事の時刻)", "selfheal_log.csv": "直した時だけ書く",
+                "notify_log.csv": "通知を送った時だけ書く", "ai_why.csv": "利用者に頼まれて手動で動かした時だけ書く"}
 
 
 def _cron_field(f: str, lo: int, hi: int) -> set:

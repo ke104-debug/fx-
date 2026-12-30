@@ -38,13 +38,16 @@ jobs:
           git fetch -q --depth 1 origin data-m1
           mkdir -p data && git archive FETCH_HEAD m1 | tar -x -C data
       - run: python -m fxpred.evolve "$CMD"
+      - name: 配分を決め直す (週1回。fxpred/org/allocator.py)
+        if: env.CMD == 'generation'
+        run: python -m fxpred.org.allocator
       - name: 短い取引の紙の記録 (fxpred/shortlab.py。足をためた後に動かす)
         run: python -m fxpred.shortlab paper
       - name: 記録を保存
         if: always()
         run: |
           git config user.name "ai-fx-bot"; git config user.email "ai-fx-bot@users.noreply.github.com"
-          bash tools/save.sh "作戦の進化 ($CMD) $(date -u +%Y-%m-%dT%H:%MZ)" journal/evolution.json journal/evolution_trades.csv journal/evolution_log.csv journal/evolution_bars.csv journal/shortlab_paper.csv
+          bash tools/save.sh "作戦の進化 ($CMD) $(date -u +%Y-%m-%dT%H:%MZ)" journal/evolution.json journal/evolution_trades.csv journal/evolution_log.csv journal/evolution_bars.csv journal/shortlab_paper.csv journal/allocation.json
       - name: 失敗したら Discord に知らせる
         if: failure()
         run: python -c "from fxpred import notify; notify.send('❌ AI_FX 作戦の進化が失敗しました', '通知・見張りには影響しません。詳細は GitHub Actions の『AI_FX 作戦の進化』', ops=True)"

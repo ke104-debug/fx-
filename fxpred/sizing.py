@@ -152,7 +152,9 @@ def render_size(args: str) -> str:
     d = money.today_R()
     op = money.open_risk_R()                                      # 見張り中の取引が損切りになった時の損 (R)。2026-12-08 組織の問題④
     rem = None if d is None else money.DAY_R + min(d, 0.0) - op  # 今日 -DAY_R R までの残り (R)。見張り中の損も引く
-    k = 1.0 if rem is None or rem >= 1 else max(rem, 0.0)         # 残りが1R未満なら、その分だけ量を減らす (減らすだけ)
+    from .org import allocator
+    want = max(auto / allocator.UNIT_PCT, 1e-9)                   # この1回の損 (R)。滑りの余裕 SLIP_R を残して -DAY_R R に収める (2026-12-30)
+    k = 1.0 if rem is None else min(1.0, max(rem - allocator.SLIP_R, 0.0) / want)
     u, over = _units(bal, price, risk, main * k)
     cut = (f"・直近24時間の残りが {rem:.1f}R (見張り中の損 {op:.1f}R を引いた) なので {k:.0%} に減らした" if op > 0 else f"・直近24時間の残りが {rem:.1f}R なので {k:.0%} に減らした") if k < 1 else ""
     L = [f"{head}**通貨数の指定: {u:,}通貨**（1回の損 = 資金の {main * k:.2f}%・損切りで約 {u * risk:,.0f}円{cut}）"]

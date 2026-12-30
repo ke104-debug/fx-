@@ -59,6 +59,10 @@ def cap(key: str | None) -> float:
 
 def base_pct(key: str | None = None, cap_value: float | None = None) -> float:
     """下落の段階を掛ける前の基準の張り (資金の %)"""
+    from . import allocator                 # 2026-12-30 配分は毎週自動 (A部・B部・五十日)。対象でない作戦は今までの決め方
+    r = allocator.size_R(key)
+    if r is not None:
+        return r * allocator.UNIT_PCT
     return (cap_value if cap_value is not None else cap(key)) * shrink()
 
 
@@ -198,5 +202,6 @@ def stop_message(lv: dict | None = None) -> str | None:
 def describe(lv: dict | None = None) -> str:
     lv = lv or level()
     a = auto_cfg()
-    return (f"張りはシステムが自動で決定 (最大下落 {a['dd_target_pct']:.0f}% 目標・係数 {shrink():.2f})。"
+    from . import allocator
+    return (f"{allocator.line()}。下落の歯止め (最大下落 {a['dd_target_pct']:.0f}% 目標・係数 {shrink():.2f})。"
             f"本番の下落 合図 {lv['dd'].get('dd_pct', 0):.1f}%・あなたの口座 {lv['dd'].get('user_dd_pct', 0):.1f}%{'' if lv['dd'].get('user_how', '口座の見積もり') == '口座の見積もり' else ' (' + lv['dd']['user_how'] + ')'} (悪い方で判定。半分 {a['halve_at_pct']:.0f}% / 全停止 {a['stop_at_pct']:.0f}%)・段階 {lv['level']}")

@@ -1,0 +1,33 @@
+name: AI_FX 自動復旧
+# 2026-12-30 利用者『Claudeが干渉しないとエラーが解決できないとか論外』。fxpred/selfheal.py
+# 20分ごと。見張りの停止・仕事の失敗・記録の破損・コードの故障を、安全に戻せるものだけ自動で直す。AI は使わない。無料 (公開リポジトリの Actions)
+on:
+  schedule:
+    - cron: "9,29,49 * * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: fx-self-heal
+  cancel-in-progress: false
+jobs:
+  heal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      DISCORD_WEBHOOK_URL_OPS: ${{ secrets.DISCORD_WEBHOOK_URL_OPS }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 400 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -q -r requirements.txt numba
+      - run: |
+          git config user.name "ai-fx-bot"; git config user.email "ai-fx-bot@users.noreply.github.com"
+          python -m fxpred.selfheal
+      - name: 直したものを保存
+        if: always()
+        run: bash tools/save.sh "自動復旧 $(date -u +%Y-%m-%dT%H:%MZ)" journal config fxpred tests requirements.txt

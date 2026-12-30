@@ -108,6 +108,11 @@ _DAY = {}
 _TR = {}
 
 
+def _w(key) -> float:
+    from . import allocator, riskauto
+    return allocator.in_R(key if isinstance(key, str) else None, riskauto.base_pct(key if isinstance(key, str) else None))
+
+
 def today_R(now=None) -> float | None:
     """直近24時間に送った合図の決済済みの結果 (R)。名前は互換のため today_R のまま。5分ごとに数え直す。数えられない時は None"""
     now = now or pd.Timestamp.now(tz="UTC")
@@ -117,7 +122,9 @@ def today_R(now=None) -> float | None:
     try:
         from .. import scan
         ev = results(scan.load_recent())
-        v = 0.0 if ev.empty else float(ev.R[ev.t >= now - pd.Timedelta(hours=24)].sum())   # 2026-12-09: 直近24時間
+        ev = ev[ev.t >= now - pd.Timedelta(hours=24)] if len(ev) else ev
+        # 2026-12-30: 作戦ごとに張りが違うので、資金の 0.5% を 1R として重みを付けて足す (それまでは小さい張りの -1R も大きい張りの -1R も同じに数え、資金では -7R の日があった)
+        v = 0.0 if ev.empty else float(sum(r * _w(k) for r, k in zip(ev.R.astype(float), ev["key"] if "key" in ev else [None] * len(ev))))   # 2026-12-09: 直近24時間
     except Exception as _qe:
         __import__("fxpred.quiet", fromlist=["note"]).note("org.money:today_R", _qe)
     _TR.update(t=now, v=v)
@@ -136,7 +143,7 @@ def open_risk_R() -> float:
                 continue
             r0 = p.get("risk0") or p.get("risk") or abs(p["entry"] - p["stop"])
             if r0 > 0:
-                tot += max(0.0, p["side"] * (p["entry"] - p["stop"])) / r0
+                tot += max(0.0, p["side"] * (p["entry"] - p["stop"])) / r0 * _w(p.get("key"))
         return tot
     except Exception as _qe:
         __import__("fxpred.quiet", fromlist=["note"]).note("org.money:open_risk_R", _qe)
