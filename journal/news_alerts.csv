@@ -953,3 +953,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-29 23:05,2026-12-29 22:35,"Google AI Model Code Stolen, 10-Year Treasury Yield Hits 5.1% as US Stocks Fall for Second Straight Day",2,-1,米10年債利回りが5.1%に上昇し、米国株が続落。,162.72,Gemini,速報,今日,米10年債利回り5.1%到達,False,,BigGo Finance
 2026-12-30 00:10,2026-12-30 00:06,日銀が10月金融政策決定会合の議事要旨を公表 中立金利への早期到達論など追加利上げ視点が浮き彫りに - liv,2,1,BOJが10月議事要旨を公表、追加利上げ視点を示唆,162.741,Groq,速報,今日,BOJ10月議事要旨,False,,liv-plus.jp
 2026-12-30 01:15,2026-12-30 01:04,US Stock Trends (December 30): US stocks fall for two consecutive days amid Google Gemini code theft and rising US Trea…,2,-1,米株2日続落、Google Gemini情報流出と米債上昇が原因,162.671,Groq,速報,今日,米株下落・米債上昇,False,,深潮TechFlow
+2026-12-30 03:15,2026-12-30 03:06,アジア株はまちまち、半導体輸出規制・キューバ空爆・FRB議事録が相場の重しに,2,-1,FRB議事録が相場の重しとなり、ドル円は下落圧力,162.778,Groq,速報,今日,FRB議事録,False,,BigGo ファイナンス
