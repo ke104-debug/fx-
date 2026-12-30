@@ -5218,3 +5218,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-30 15:10,ニュース速報,qwen/qwen3.8-27b,674,122,796
 2026-12-30 15:10,速報の確認,qwen/qwen3.8-27b,450,71,521
 2026-12-30 15:10,速報の確認,qwen/qwen3.8-27b,450,63,513
+2026-12-30 15:20,ニュース速報,qwen/qwen3.8-27b,645,10,655
