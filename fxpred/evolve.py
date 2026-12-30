@@ -1,10 +1,9 @@
-"""作戦の進化 (2026-12-30 利用者『ちゃんと進化型になるようにしてよ』)。
-それまでは 研究 → 記録 → 人か Claude が直すまで何も変わらない、で止まっていた。ここは 生む → 選ぶ → 本番の相場で試す → 残す/落とす を人の手なしで回す。
-  毎週 generation(): 作戦を部品 (遺伝子) の組として持ち、生き残りを変異・掛け合わせ + 新顔。23年の足で選び、紙の個体を入れ替える
-  毎晩 paper()     : 生まれた後の15分足だけで紙の取引を付ける (後知恵なし)。本番の A部・B部も同じ方法で付けて比べる
-  判定 judge()     : 紙の成績が悪いものは自動で引退。基準を越えたものは『昇格候補』として知らせる。通知・売買の決まりは変えない (昇格は利用者の承認)
-やらないこと: 直近の成績で1位を選び直す方式。23年の前進検証で今の固定に負けた (reports/evolution_study.md)。
-選抜には 2023年までの足だけを使う (2024年からは週末の研究所の封印)。本当の試験は紙の成績。"""
+"""作戦の進化 (2026-12-30 利用者『ちゃんと進化型になるようにしてよ』『進化が遅すぎる。50回とか相場の環境変わるだろ』)。
+作戦を部品 (遺伝子) の組として 2,000体持ち、毎週、直近の週までを含む過去5年の成績で 50体のチームを選び直す (人の手なし・個体の50回待ちなし)。
+  毎週 generation(): 足をつなぎ足し、2,000体を採点し直してチームを入れ替える (前進検証では週に約4体)
+  毎晩 paper()     : チームに入っていた間の合図だけ、紙の取引を付ける (後知恵なし)。本番の A部・B部と比べる
+個体の良し悪しではなく『選び直すやり方』を19年の前進検証で確かめてある (reports/evolution_study.md)。過去1年だけで選ぶと今の A・B に負ける。5年が良い。
+通知・売買の決まりは変えない。本番に使うのは利用者の承認後。"""
 import json
 import os
 import sys
@@ -23,8 +22,8 @@ GENES = {"fam": ("FT", "FT", "FT", "MC", "MC4", "D1"), "big": (1.5, 2., 3., 4., 
          "hours": ("10-25", "15-25", "10-20"), "adx": ("all", "strong", "weak")}      # 時間は利用者が通知を見られる 10〜25時の中だけ
 _B = dict(fam="FT", w=3, maxd=30, sl=1., trail=4., be=2., hold=96, hours="10-25", adx="all")
 BENCH = {"A部": {**_B, "big": 3., "mid": .5}, "B部": {**_B, "big": 5., "mid": 1.}}      # 本番と同じ決まり。比べる相手
-SIZE, KIDS, COST, SPLIT, SEAL = 8, 240, .005, 2016, 2024
-JUDGE_N, RETIRE_T, PROMOTE_T = 50, -1.5, 2.0      # 評価は50回から (2026-12-08 の決まり)
+BARS = os.path.join(ROOT, "journal", "evolution_bars.csv")      # data-m1 より後の15分足。Yahoo は60日しかさかのぼれないので、ためておく
+TEAM, POOL, YEARS, COST = 50, 2000, 5, .005
 
 
 def key(g):
@@ -36,12 +35,13 @@ def rand(rng):
     return {k: v[int(rng.integers(len(v)))] for k, v in GENES.items()}
 
 
-def child(rng, a, b):
-    """掛け合わせ + 1〜2か所の変異"""
-    g = {k: (a if rng.random() < .5 else b)[k] for k in GENES}
-    for k in rng.choice(list(GENES), int(rng.integers(1, 3)), replace=False):
-        g[k] = GENES[k][int(rng.integers(len(GENES[k])))]
-    return g
+def pool(n=POOL):
+    """いつも同じ2,000体 (前進検証と同じ作り方)"""
+    r, out = np.random.default_rng(20261230), {}
+    while len(out) < n:
+        g = rand(r)
+        out.setdefault(key(g), g)
+    return {f"T{i:04d}": g for i, g in enumerate(out.values())}
 
 
 def prepare(raw):
@@ -84,26 +84,13 @@ def daily(t, idx):
     return t.groupby(t.exit_utc.dt.floor("D")).R.sum().reindex(idx).fillna(0).values
 
 
-def _z(x):
-    s = x.std()
-    return float(x.mean() / s) if s > 0 else -9.
-
-
-def fitness(x, team, first):
-    """作る・確かめるの悪い方。単独でも両方プラスで、今のチームに足した時に両方で安定が上がるものだけが正の点になる"""
-    out = []
-    for m in (first, ~first):
-        if x[m].mean() <= 0:
-            return -1.
-        out.append(_z(team[m] + x[m]) - _z(team[m]))
-    return min(out)
-
-
 def load():
-    return json.load(open(POP)) if os.path.exists(POP) else {"gen": 0, "pop": [], "tested": 0}
+    st = json.load(open(POP)) if os.path.exists(POP) else {}
+    return {"gen": st.get("gen", 0), "team": st.get("team", [])}
 
 
 def save(st):
+    st.setdefault("started", (json.load(open(POP)).get("started") if os.path.exists(POP) else None) or min((p["born"] for p in st["team"]), default=None))
     tmp = POP + ".tmp"
     json.dump(st, open(tmp, "w"), ensure_ascii=False, indent=1)
     os.replace(tmp, POP)
@@ -114,46 +101,54 @@ def _note(rows):
         jlog.append(HIST, pd.DataFrame(rows, columns=["time_utc", "gen", "id", "event", "detail"]))
 
 
-def generation(raw, now=None, kids=KIDS):
-    """1世代。raw は23年の15分足"""
+def splice(old, new):
+    """23年の足 (data-m1) に、ためた足をつなぐ"""
+    if not len(old):
+        return new
+    return pd.concat([old, new[new.index > old.index[-1]]])
+
+
+def keep_bars(raw, after):
+    """data-m1 の終わりより後の確定した15分足をためる (足すだけ)。戻り値: ためた全部"""
+    old = pd.read_csv(BARS, index_col=0, parse_dates=True) if os.path.exists(BARS) else pd.DataFrame(columns=["Open", "High", "Low", "Close"])
+    last = old.index[-1] if len(old) else after
+    new = raw.loc[raw.index > last, ["Open", "High", "Low", "Close"]].round(3)
+    if len(new):
+        x = new.reset_index(names="time_utc")
+        x["time_utc"] = x.time_utc.dt.strftime("%Y-%m-%d %H:%M:%S+00:00")
+        jlog.append(BARS, x)
+    return pd.concat([old, new]) if len(old) else new
+
+
+def choose(d, genes, end, team=TEAM, years=YEARS):
+    """end より前に終わった取引だけで、1日の平均÷ばらつきの上位を選ぶ"""
+    idx = pd.date_range(end - pd.DateOffset(years=years), end, freq="B").floor("D")
+    d = d[d.index >= idx[0] - pd.Timedelta(days=90)]          # 流れの計算が落ち着くまでの分を前に足す
+    cache, sc = {}, {}
+    for i, g in genes.items():
+        x = daily(trades(d, g, cache), idx)
+        if x.std() > 0:
+            sc[i] = x.mean() / x.std()
+    return sorted(sc, key=lambda i: (-sc[i], i))[:team]
+
+
+def generation(raw, now=None, genes=None, team=TEAM):
     now = pd.Timestamp(now or pd.Timestamp.now(tz="UTC"))
-    st = load()
+    genes, st, stamp = genes or pool(), load(), f"{now:%Y-%m-%d %H:%M}"
+    pick = choose(prepare(raw), genes, now, team)
     st["gen"] += 1
-    rng = np.random.default_rng(1000 + st["gen"])
-    d = prepare(raw[raw.index.year < SEAL])
-    idx = pd.date_range(d.index[2500].floor("D"), d.index[-1].floor("D"), freq="B")
-    first, cache = np.asarray(idx.year < SPLIT), {}
-    team = sum(daily(trades(d, g, cache), idx) for g in BENCH.values())
-    live = [p for p in st["pop"] if p["state"] != "引退"]
-    dead = {key(p["gene"]) for p in st["pop"] if p["state"] == "引退"} | {key(g) for g in BENCH.values()}
-    par = [p["gene"] for p in live] + list(BENCH.values())
-    cand = {key(p["gene"]): (p["gene"], p) for p in live}
-    for i in range(kids):
-        g = rand(rng) if i % 3 == 0 else child(rng, par[int(rng.integers(len(par)))], par[int(rng.integers(len(par)))])
-        if key(g) not in dead:
-            cand.setdefault(key(g), (g, None))
-    st["tested"] += sum(p is None for _, p in cand.values())
-    xs = {}
-    for k, (g, _) in sorted(cand.items(), key=lambda kv: repr(kv[1][0])):
-        t = trades(d, g, cache)
-        if len(t) >= 300:
-            xs[k] = daily(t, idx)
-    # 紙の試験の途中のものは、23年の順番だけでは落とさない (50回たまる前に入れ替え続けると、いつまでも答えが出ない)。空いた席に新しい子を入れる
-    keep = [p for p in live]
-    rows, acc = [], team + sum((xs[key(p["gene"])] for p in keep if key(p["gene"]) in xs), np.zeros(len(idx)))
-    while len(keep) < SIZE:
-        have = {key(p["gene"]) for p in keep}
-        sc = {k: fitness(x, acc, first) for k, x in xs.items() if k not in have}
-        if not sc or max(sc.values()) <= 0:
-            break
-        k = max(sc, key=sc.get)
-        n = 1 + max([int(p["id"][1:]) for p in st["pop"]], default=0)
-        p = {"id": f"E{n:03d}", "gene": cand[k][0], "born": f"{now:%Y-%m-%d %H:%M}", "gen": st["gen"], "state": "紙", "gain": round(sc[k], 5)}
-        keep.append(p); st["pop"].append(p); acc = acc + xs[k]
-        rows.append([p["born"], st["gen"], p["id"], "誕生", f"{describe(p['gene'])}・チームの安定 +{sc[k]:.4f}"])
+    cur = {p["id"] for p in st["team"] if not p["left"]}
+    for p in st["team"]:
+        if not p["left"] and p["id"] not in pick:
+            p["left"] = stamp
+    old = f"{now - pd.Timedelta(days=10):%Y-%m-%d %H:%M}"       # 抜けた後も、持っていた取引 (最長48時間分の足) が終わるまで残す
+    st["team"] = [p for p in st["team"] if not p["left"] or p["left"] >= old]
+    st["team"] += [{"id": i, "gene": genes[i], "born": stamp, "left": ""} for i in pick if i not in cur]
     save(st)
-    _note(rows or [[f"{now:%Y-%m-%d %H:%M}", st["gen"], "", "変化なし", f"席の空き {SIZE - len(keep)}・新しく試した {len(cand) - len(live)}"]])
-    return rows
+    _note([[stamp, st["gen"], i, "加入", describe(genes[i])] for i in pick if i not in cur]
+          + [[stamp, st["gen"], i, "交代", ""] for i in sorted(cur - set(pick))]
+          or [[stamp, st["gen"], "", "変化なし", ""]])
+    return len(set(pick) - cur)
 
 
 def _paper_log():
@@ -163,50 +158,24 @@ def _paper_log():
 
 
 def paper(raw, now=None):
-    """生まれた後の取引を足すだけ。最後に付けた決済の後から続ける"""
+    """チームに入っていた間の合図を、終わったものから足すだけ"""
     st = load()
-    if not st["pop"]:
+    if not st["team"]:
         return 0
     d, cache, old, add = prepare(raw), {}, _paper_log(), []
-    t0 = min(p["born"] for p in st["pop"])
-    for i, g, born in [(k, g, t0) for k, g in BENCH.items()] + [(p["id"], p["gene"], p["born"]) for p in st["pop"] if p["state"] != "引退"]:
+    first = json.load(open(POP)).get("started") or min(p["born"] for p in st["team"])
+    for i, g, born, left in [(k, g, first, "") for k, g in BENCH.items()] + [(p["id"], p["gene"], p["born"], p["left"]) for p in st["team"]]:
         o = old[old.id == i]
         since = max([pd.Timestamp(born, tz="UTC")] + ([pd.Timestamp(o.exit_utc.max(), tz="UTC")] if len(o) else []))
         t = trades(d, g, cache, since)
+        if left:
+            t = t[t.time_utc + pd.Timedelta(minutes=15) <= pd.Timestamp(left, tz="UTC")]
         t = t[~t.time_utc.dt.strftime("%Y-%m-%d %H:%M").isin(o.time_utc)]
         for r in t.itertuples():
             add.append([f"{r.time_utc:%Y-%m-%d %H:%M}", f"{r.exit_utc:%Y-%m-%d %H:%M}", i, int(r.side), round(float(r.R), 3)])
     if add:
         jlog.append(LOG, pd.DataFrame(sorted(add), columns=["time_utc", "exit_utc", "id", "side", "R"]))
     return len(add)
-
-
-def _t(r):
-    return float(r.mean() / r.std() * np.sqrt(len(r))) if len(r) > 1 and r.std() > 0 else 0.
-
-
-def judge(now=None):
-    """紙の成績で引退・昇格候補を決める。戻り値: 新しく候補になった個体"""
-    now, st, log = pd.Timestamp(now or pd.Timestamp.now(tz="UTC")), load(), _paper_log()
-    rows, new = [], []
-    m = max(1, sum(p["state"] != "引退" for p in st["pop"]))
-    for p in st["pop"]:
-        if p["state"] == "引退":
-            continue
-        r = log[log.id == p["id"]].R
-        if len(r) < JUDGE_N:
-            continue
-        t, bench = _t(r), log[log.id.isin(BENCH) & (log.time_utc >= p["born"])].R
-        need = PROMOTE_T + .5 * np.log(m)        # 並べて試す数が多いほど、偶然の1位が出やすい分だけ厳しくする
-        if t <= RETIRE_T or (len(r) >= 3 * JUDGE_N and r.mean() <= 0):
-            p["state"] = "引退"; ev = "引退"
-        elif p["state"] == "紙" and t >= need and r.mean() > (bench.mean() if len(bench) else 0):
-            p["state"] = "昇格候補"; ev = "昇格候補"; new.append(p)
-        else:
-            continue
-        rows.append([f"{now:%Y-%m-%d %H:%M}", st["gen"], p["id"], ev, f"紙 {len(r)}回 平均 {r.mean():+.2f}R t {t:.1f}"])
-    save(st); _note(rows)
-    return new
 
 
 def describe(g):
@@ -217,30 +186,32 @@ def describe(g):
 
 def table():
     st, log = load(), _paper_log()
-    if not st["pop"]:
+    if not st["team"]:
         return ["作戦の進化: まだ始まっていない"]
-    f = lambda i: (lambda r: f"紙 {len(r)}回" + (f" 平均 {r.mean():+.2f}R 合計 {r.sum():+.1f}R" if len(r) else ""))(log[log.id == i].R)
-    out = [f"第{st['gen']}世代・これまでに試した {st['tested']}通り。{JUDGE_N}回たまるまで良し悪しは決めない"]
-    out += [f"・比べる相手 {k}: {f(k)}" for k in BENCH]
-    out += [f"{'⭐' if p['state'] == '昇格候補' else '・'} {p['id']} {describe(p['gene'])}: {f(p['id'])}" for p in st["pop"] if p["state"] != "引退"]
-    return out + [f"引退 {sum(p['state'] == '引退' for p in st['pop'])}体"]
+    now = [p for p in st["team"] if not p["left"]]
+    t, ab = log[~log.id.isin(BENCH)], log[log.id.isin(BENCH)]
+    h = pd.read_csv(HIST, dtype=str) if os.path.exists(HIST) else pd.DataFrame(columns=["gen", "event"])
+    n_in = int(((h.gen == str(st["gen"])) & (h.event == "加入")).sum())
+    fam = pd.Series([describe(p["gene"]).split("・")[0] for p in now]).value_counts()
+    return [f"第{st['gen']}世代・チーム {len(now)}体 (今回の入れ替え {n_in}体)。過去{YEARS}年と直近の週で、毎週 {POOL}体から選び直す",
+            f"・チーム: 紙 {len(t)}回・1体あたり合計 {t.R.sum() / TEAM:+.2f}R",
+            f"・本番の A部・B部 (同じ付け方): {len(ab)}回・1部あたり合計 {ab.R.sum() / 2:+.2f}R",
+            "・多い型: " + " / ".join(f"{k} {v}体" for k, v in fam.head(4).items())]
 
 
 def main(cmd):
-    from . import live_tl, notify
-    if cmd == "generation":
-        from . import m1data
-        m1 = m1data.load()
-        if m1.empty:
-            raise SystemExit("23年の1分足が無い (data-m1)")
-        generation(m1data.resample(m1, "15min"))
+    from . import live_tl
     raw = live_tl._bars15()
     if raw is None or len(raw) < 2600:
         raise SystemExit("15分足を取れない")
+    more = keep_bars(raw, pd.Timestamp("2026-11-24", tz="UTC"))
+    if cmd == "generation":
+        from . import m1data
+        m1 = m1data.load(range(pd.Timestamp.now().year - YEARS - 1, 2100))
+        if m1.empty:
+            raise SystemExit("過去の1分足が無い (data-m1)")
+        print("入れ替え", generation(splice(m1data.resample(m1, "15min"), more)), "体")
     print("紙の取引", paper(raw), "件を追加")
-    for p in judge():
-        notify.send(f"⭐ 進化: 作戦 {p['id']} が昇格の基準を越えました", describe(p["gene"]) + "\n" + "\n".join(table()[1:3])
-                    + "\n通知に加えるかどうかは、あなたの承認で決めます (自動では加えません)", 5763719)
     print("\n".join(table()))
 
 

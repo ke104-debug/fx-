@@ -10,7 +10,7 @@ from fxpred import evolve as ev, positions as p
 
 def _tmp():
     d = tempfile.mkdtemp()
-    ev.POP, ev.LOG, ev.HIST = (os.path.join(d, x) for x in ("e.json", "t.csv", "h.csv"))
+    ev.POP, ev.LOG, ev.HIST, ev.BARS = (os.path.join(d, x) for x in ("e.json", "t.csv", "h.csv", "b.csv"))
 
 
 def _raw(n=9000, seed=3):
@@ -21,8 +21,8 @@ def _raw(n=9000, seed=3):
     return pd.DataFrame({"Open": o, "High": np.maximum(o, c) + .02, "Low": np.minimum(o, c) - .02, "Close": c}, index=i)
 
 
-def _born(raw, k=6000):
-    ev.save({"gen": 1, "tested": 1, "pop": [{"id": "E001", "gene": {**ev.BENCH["A部"], "sl": 1.5}, "born": f"{raw.index[k]:%Y-%m-%d %H:%M}", "gen": 1, "state": "紙", "gain": 0}]})
+def _born(raw, k=6000, left=""):
+    ev.save({"gen": 1, "team": [{"id": "T0001", "gene": {**ev.BENCH["A部"], "sl": 1.5}, "born": f"{raw.index[k]:%Y-%m-%d %H:%M}", "left": left}]})
 
 
 def test_paper_only_after_birth_and_no_duplicates():
@@ -44,11 +44,28 @@ def test_paper_same_when_added_step_by_step():
     pd.testing.assert_frame_equal(a, b)
 
 
-def test_judge():
-    for R, want in ((np.tile([1.0, .4, -.2], 20), "昇格候補"), (np.tile([-1., -.5, .1], 20), "引退"), (np.tile([1., -1.], 40), "紙"), (np.ones(10) + np.arange(10), "紙")):
-        _tmp(); _born(_raw())
-        pd.DataFrame({"time_utc": "2025-06-01 00:00", "exit_utc": "2025-06-01 01:00", "id": "E001", "side": 1, "R": R}).to_csv(ev.LOG, index=False)
-        ev.judge(); assert ev.load()["pop"][0]["state"] == want, want
+def test_no_entry_after_leaving():
+    _tmp(); raw = _raw(); _born(raw, left=f"{raw.index[7000]:%Y-%m-%d %H:%M}"); ev.paper(raw)
+    a = pd.read_csv(ev.LOG); a = a[a.id == "T0001"]
+    assert len(a) and (pd.to_datetime(a.time_utc, utc=True) < raw.index[7000]).all()
+
+
+def test_choice_ignores_future():
+    """選ぶ時刻より後の足を変えても、選ばれるチームは変わらない"""
+    raw = _raw(12000); g = dict(list(ev.pool(30).items())); end = raw.index[9000]
+    a = ev.choose(ev.prepare(raw[raw.index < end]), g, end, 5)
+    x = raw.copy(); x.loc[x.index >= end] += 5
+    assert a == ev.choose(ev.prepare(x[x.index < end]), g, end, 5) and len(a) == 5
+
+
+def test_generation_swaps_and_keeps_bars():
+    _tmp(); raw = _raw(12000); g = ev.pool(30)
+    assert ev.generation(raw[:8000], raw.index[8000], g, 5) == 5
+    ev.generation(raw, raw.index[-1], g, 5)
+    now = [p for p in ev.load()["team"] if not p["left"]]
+    assert len(now) == 5 and len({p["id"] for p in now}) == 5
+    ev.keep_bars(raw[:100], raw.index[0]); k = ev.keep_bars(raw[50:200], raw.index[0])
+    assert len(k) == 199 == len(pd.read_csv(ev.BARS)) and k.index.is_monotonic_increasing
 
 
 def test_flow_watch_uses_long_bars():

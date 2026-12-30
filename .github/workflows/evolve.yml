@@ -1,6 +1,6 @@
 name: AI_FX 作戦の進化
 # 2026-12-30 利用者『ちゃんと進化型になるようにしてよ』。fxpred/evolve.py
-# 平日の朝 (日本時間 火〜土 7:23): 紙の取引を付けて、引退・昇格候補を判定。土曜 8:37: 次の世代を作る
+# 平日の朝 (日本時間 火〜土 7:23): 紙の取引を付ける。土曜 8:37: 直近の週まで含む過去5年で、50体のチームを選び直す
 # 通知・売買の決まりは変えない。AI は使わない。費用: 公開リポジトリの Actions だけ (無料)
 on:
   schedule:
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       cmd:
-        description: "paper = 紙の取引と判定だけ / generation = 次の世代も作る"
+        description: "paper = 紙の取引だけ / generation = チームも選び直す"
         type: choice
         options: [paper, generation]
         default: paper
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.13", cache: pip }
       - run: pip install -r requirements.txt numba
-      - name: 23年分の1分足 (世代を作る時だけ)
+      - name: 過去の1分足 (選び直す時だけ)
         if: env.CMD == 'generation'
         run: |
           git fetch -q --depth 1 origin data-m1
@@ -42,7 +42,7 @@ jobs:
         if: always()
         run: |
           git config user.name "ai-fx-bot"; git config user.email "ai-fx-bot@users.noreply.github.com"
-          bash tools/save.sh "作戦の進化 ($CMD) $(date -u +%Y-%m-%dT%H:%MZ)" journal/evolution.json journal/evolution_trades.csv journal/evolution_log.csv
+          bash tools/save.sh "作戦の進化 ($CMD) $(date -u +%Y-%m-%dT%H:%MZ)" journal/evolution.json journal/evolution_trades.csv journal/evolution_log.csv journal/evolution_bars.csv
       - name: 失敗したら Discord に知らせる
         if: failure()
         run: python -c "from fxpred import notify; notify.send('❌ AI_FX 作戦の進化が失敗しました', '通知・見張りには影響しません。詳細は GitHub Actions の『AI_FX 作戦の進化』', ops=True)"
