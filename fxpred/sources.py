@@ -109,10 +109,28 @@ def p_calendar():
     return ok, f"指標の予定表 {len(data)}件 (今週の米国の重要指標 {usd}件、{ts.min():%m/%d}〜{ts.max():%m/%d})"
 
 
+def _google_refused() -> bool:
+    import json, time
+    from . import specialists
+    try:
+        return json.load(open(specialists._RSS_CACHE)).get("_backoff", 0) > time.time()
+    except Exception:
+        return False
+
+
+def _recent_news() -> int:
+    d = pd.read_csv(os.path.join(os.path.dirname(__file__), "..", "journal", "news_alerts.csv"), usecols=[0], on_bad_lines="skip")
+    t = pd.to_datetime(d.iloc[:, 0], utc=True, errors="coerce")
+    return int((t >= pd.Timestamp.now(tz="UTC") - pd.Timedelta(hours=24)).sum())
+
+
 def p_news():
     from . import specialists
     n = specialists.headlines("ドル円", hours=24)
     m = specialists.headlines("Fed OR Treasury yields", hours=24, lang="en")
+    if not n and not m and _google_refused():      # 2026-12-30: 点検の機械だけが断られ (429)、5分監視は取れているのに『0件』と毎晩 NG にしていた
+        k = _recent_news()                          # 5分監視の側が断られ続けた時は、点検『黙った失敗』が別に見つける
+        return k > 0, f"点検からの検索は断られた (429)。5分監視は24時間に速報の候補 {k}件"
     return len(n) > 0 and len(m) > 0, f"ニュースの見出し 24時間 日本語 {len(n)}件・英語 {len(m)}件"
 
 
@@ -234,6 +252,7 @@ SOURCES = [
     dict(name="速報の速い入手先 (FinancialJuice・Bloomberg・FRB・日銀)", keys=["www.financialjuice.com", "feeds.bloomberg.com", "www.federalreserve.gov", "www.boj.or.jp"],
          probe=p_fast_news, light=True),
     dict(name="AI (Groq・Gemini)", keys=["api.groq.com", "generativelanguage.googleapis.com"], probe=p_groq_gemini, light=True),
+    dict(name="利益カレンダーのページ (claude.ai)", keys=["claude.ai"], probe=None, why="取得先ではない。Claude が載せるページの住所を説明に書いてあるだけ (fxpred/pnlcal.py)"),
     dict(name="GitHub (実行の記録)", keys=["api.github.com", "github.com"], probe=None, why="点検『全部の定期の仕事』が毎時 GitHub から実行の記録を読む (読めなければ NG)"),
 ]
 
