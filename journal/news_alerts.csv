@@ -965,3 +965,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-30 16:15,2026-12-30 16:03,ダウ、ナスダックとも下げに転じる 午後にＦＯＭＣ議事録＝米国株序盤,2,1,FOMC議事録発表、米株が下げに転じる,162.35,Groq,速報,今日,FOMC議事録発表,False,,株探
 2026-12-30 18:20,2026-12-30 18:14,Status of the US Dollar as Global Reserve Currency: USD Share Drops to Lowest in Decades,2,-2,USD reserve share hits decade low,162.359,Groq,速報,今日,USD Reserve Share Drop,False,,Wolf Street
 2026-12-30 19:00,2026-12-30 19:00,Fed Minutes: All participants supported a 25-basis-point rate hike,3,2,"Fed Minutes: unanimous 25bp hike, USD up.",162.346,Groq,速報,今日,Fed 25bp hike,True,○出来事の速報・FRB・引き締め・利上げの方向 (25-basis-point rate hike) / ×出来事の速報・FRB・引き締め・利上げの方向 (25,FinancialJuice
+2026-12-30 19:05,2026-12-30 19:02,Fed staff inflation forecast was higher than the one prepared for October meeting; outlook for GDP growth in 2026 and 20,1,1,Fed Minutes: 物価予測上方修正、金融緊縮、インフレ圧力拡大,162.338,Groq,速報,今日,Fed Minutes,False,,FinancialJuice
