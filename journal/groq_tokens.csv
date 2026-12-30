@@ -5188,3 +5188,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-30 12:50,ニュース速報,qwen/qwen3.8-27b,647,10,657
 2026-12-30 12:55,ニュース速報,qwen/qwen3.8-27b,632,123,755
 2026-12-30 13:05,ニュース速報,qwen/qwen3.8-27b,655,10,665
+2026-12-30 13:10,ニュース速報,qwen/qwen3.8-27b,671,10,681
