@@ -15928,3 +15928,11 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-30 00:21,調査,2,allam-2-7b,ok,28
 2026-12-30 00:21,調査,2,openai/gpt-oss-20b,ok,83
 2026-12-30 00:25,見出しの分類,3,openai/gpt-oss-20b,ok,82
+2026-12-30 00:50,点検の全体の見直し,2,openai/gpt-oss-120b,ok,67
+2026-12-30 00:50,点検の全体の見直し,2,openai/gpt-oss-120b,ok,66
+2026-12-30 00:50,買い派売り派の議論,2,openai/gpt-oss-120b,ok,65
+2026-12-30 00:50,調査,2,qwen/qwen3.8-27b,ok,61
+2026-12-30 00:50,調査,2,allam-2-7b,ok,29
+2026-12-30 00:51,調査,2,openai/gpt-oss-20b,ok,82
+2026-12-30 00:51,調査,2,qwen/qwen3.8-27b,ok,60
+2026-12-30 00:51,調査,2,allam-2-7b,ok,28
