@@ -338,6 +338,11 @@ def review(h: pd.DataFrame, days: int, monthly: bool) -> tuple[str, str]:
             lines += ["", "**組織の競争リーグ**"] + [f"{x}" for x in league.table()]
         except Exception as e:
             print("競争リーグのエラー:", e)
+        try:   # 作戦の進化 (2026-12-30)
+            from . import evolve
+            lines += ["", "**作戦の進化 (紙の上)**"] + evolve.table()
+        except Exception as e:
+            lines += ["", "**作戦の進化 (紙の上)**", f"・⚠️ エラーで作れませんでした ({str(e)[:60]})"]
         try:   # 論文からの自主学習 (週1回、無料の arXiv と AI の無料枠。仮説を提案に登録するだけ)
             from . import paperstudy
             lines += ["", "**論文の自主学習**"] + [f"・{x}" for x in paperstudy.run()]

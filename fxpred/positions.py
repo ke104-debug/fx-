@@ -247,6 +247,17 @@ DECAY_H = 8     # 入って8時間たっても含み損なら『見込みが薄�
 FLOW_N = 10     # 15分足で直近10本の安値 (売りなら高値) を終値で割ったら『流れが変わった』 (reports/weekend_lab.md の決済の比較で、組織Aでは使わない場合より少し良い)
 
 
+_FLOW_CACHE: dict = {}
+
+
+def _flow_bars():
+    """流れの判定に使う15分足 (組織Aと同じ取り方)。1回の実行で1度だけ取る"""
+    if "d" not in _FLOW_CACHE:
+        from . import live_tl
+        _FLOW_CACHE["d"] = live_tl._bars15()
+    return _FLOW_CACHE["d"]
+
+
 def _flow_watch(p: dict, bars: list[tuple], out: list):
     """利用者の取引 (U) の『流れが変わった → 損切りを検討』の通知 (2026-12-07 利用者の指示)。
     確定した15分足だけで判定 (未来を見ない)。同じ理由の通知は1回だけ。損切りの位置は利用者が決めるので動かさない"""
@@ -279,7 +290,10 @@ def _flow_watch(p: dict, bars: list[tuple], out: list):
         why.append(("break", f"15分足の終値 {c:.3f} が直近{FLOW_N}本 (2時間半) の{'安値' if side == 1 else '高値'} {lo if side == 1 else hi:.3f} を{'割りました' if side == 1 else '超えました'}"))
     try:
         from . import flowtiming as ft
-        tr = int(ft.trend(q)[-1]) if len(q) >= 60 else 0
+        tr = 0
+        if "trend" not in sent:      # 2026-12-30: 1分足から作った数日分の15分足では3日の平均が落ち着かず、同じ時刻に組織Aは『大きな流れ 上』、ここは『下でそろう』と食い違った。
+            d15 = _flow_bars()       # 組織Aと同じ60日分の足で判定する。取れない・足りない時は言わない
+            tr = int(ft.trend(d15)[-1]) if d15 is not None and len(d15) >= 1500 else 0
         if "trend" not in sent and tr == -side:
             why.append(("trend", f"大きな流れ (3日) と中くらいの流れ (半日) がそろって{'下' if side == 1 else '上'}向きに変わりました"))
     except Exception as _qe:

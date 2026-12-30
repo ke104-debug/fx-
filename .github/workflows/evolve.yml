@@ -1,0 +1,48 @@
+name: AI_FX 作戦の進化
+# 2026-12-30 利用者『ちゃんと進化型になるようにしてよ』。fxpred/evolve.py
+# 平日の朝 (日本時間 火〜土 7:23): 紙の取引を付けて、引退・昇格候補を判定。土曜 8:37: 次の世代を作る
+# 通知・売買の決まりは変えない。AI は使わない。費用: 公開リポジトリの Actions だけ (無料)
+on:
+  schedule:
+    - cron: "23 22 * * 1-5"
+    - cron: "37 23 * * 5"
+  workflow_dispatch:
+    inputs:
+      cmd:
+        description: "paper = 紙の取引と判定だけ / generation = 次の世代も作る"
+        type: choice
+        options: [paper, generation]
+        default: paper
+permissions:
+  contents: write
+concurrency:
+  group: fx-evolve
+  cancel-in-progress: false
+jobs:
+  evolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CMD: ${{ inputs.cmd || (github.event.schedule == '37 23 * * 5' && 'generation') || 'paper' }}
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      DISCORD_WEBHOOK_URL_OPS: ${{ secrets.DISCORD_WEBHOOK_URL_OPS }}
+      TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -r requirements.txt numba
+      - name: 23年分の1分足 (世代を作る時だけ)
+        if: env.CMD == 'generation'
+        run: |
+          git fetch -q --depth 1 origin data-m1
+          mkdir -p data && git archive FETCH_HEAD m1 | tar -x -C data
+      - run: python -m fxpred.evolve "$CMD"
+      - name: 記録を保存
+        if: always()
+        run: |
+          git config user.name "ai-fx-bot"; git config user.email "ai-fx-bot@users.noreply.github.com"
+          bash tools/save.sh "作戦の進化 ($CMD) $(date -u +%Y-%m-%dT%H:%MZ)" journal/evolution.json journal/evolution_trades.csv journal/evolution_log.csv
+      - name: 失敗したら Discord に知らせる
+        if: failure()
+        run: python -c "from fxpred import notify; notify.send('❌ AI_FX 作戦の進化が失敗しました', '通知・見張りには影響しません。詳細は GitHub Actions の『AI_FX 作戦の進化』', ops=True)"
