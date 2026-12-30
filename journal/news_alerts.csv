@@ -955,3 +955,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-30 01:15,2026-12-30 01:04,US Stock Trends (December 30): US stocks fall for two consecutive days amid Google Gemini code theft and rising US Trea…,2,-1,米株2日続落、Google Gemini情報流出と米債上昇が原因,162.671,Groq,速報,今日,米株下落・米債上昇,False,,深潮TechFlow
 2026-12-30 03:15,2026-12-30 03:06,アジア株はまちまち、半導体輸出規制・キューバ空爆・FRB議事録が相場の重しに,2,-1,FRB議事録が相場の重しとなり、ドル円は下落圧力,162.778,Groq,速報,今日,FRB議事録,False,,BigGo ファイナンス
 2026-12-30 05:35,2026-12-30 05:20,【海外市場の注目ポイント】米ＦＯＭＣ議事録など,2,1,FOMC議事録公開、金融政策の姿勢が注目されUSD/JPYに上昇圧力,162.493,Groq,速報,今日,FOMC議事録,False,,みんかぶ FX/為替
+2026-12-30 05:45,2026-12-30 05:37,Yen’s Sudden Spike Puts Traders on Alert for Intervention,2,-2,円が急上昇し、介入警戒が高まった,162.498,Groq,速報,今日,円急騰介入警戒,False,,Bloomberg
