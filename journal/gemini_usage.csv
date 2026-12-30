@@ -4166,3 +4166,4 @@ time_utc,pt_day,job,model,outcome,code,tokens
 2026-12-30 08:21:00,2026-12-30,調査の確認,gemini-2.5-flash,fail,404,0
 2026-12-30 08:21:00,2026-12-30,調査の確認,gemini-omni-1.2-flash,fail,429day,0
 2026-12-30 08:21:00,2026-12-30,調査の確認,gemini-omni-1.1-flash,fail,429day,0
+2026-12-30 08:50:38,2026-12-30,ニュース,groq (先に),ok,,0
