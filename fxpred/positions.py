@@ -258,6 +258,30 @@ def _flow_bars():
     return _FLOW_CACHE["d"]
 
 
+GAIN_PIPS, FADE_FROM = 15, 10
+
+
+def _gain_watch(p: dict, bars: list[tuple], out: list):
+    """利用者の取引 (U) の含み益の節目 (2026-12-30 利用者『利確のタイミング遅すぎ』)。
+    それまでは損切り幅 (34〜50pips) と同じだけ伸びるまで何も言わず、+14〜20pips から戻った取引が続いた。
+    +15pips に初めて届いた時と、+10pips 以上の最高から半分以下に戻った時に、1回ずつ事実だけ知らせる。損切り・期限・A〜F部の決まりは変えない"""
+    side, e, sent = p["side"], p["entry"], p.setdefault("flow_sent", [])
+    q = [b for b in bars if b[0] >= p["opened"]]
+    if not q:
+        return
+    word = "買い" if side == 1 else "売り"
+    top = max(side * ((b[2] if side == 1 else b[3]) - e) for b in q) * 100
+    now = side * (q[-1][4] - e) * 100
+    if "gain" not in sent and top >= GAIN_PIPS and now > top / 2:
+        sent.append("gain")
+        _emit(p, out, (f"💰 含み益 +{now:.0f}pips USD/JPY ({word} {e:.3f})",
+                       f"**現在 {q[-1][4]:.3f}** (一番良かった時 +{top:.0f}pips)。全部利確・半分だけ利確・損切りを建値まで動かす、のどれかを決める場面です", 5763719))
+    elif "fade" not in sent and top >= FADE_FROM and now <= top / 2:
+        sent.append("fade")
+        _emit(p, out, (f"⚠️ 含み益が半分以下に戻りました USD/JPY ({word} {e:.3f})",
+                       f"**現在 {q[-1][4]:.3f} ({now:+.1f}pips)**、一番良かった時は +{top:.0f}pips。残すか手じまうかを決めてください", 16098851))
+
+
 def _flow_watch(p: dict, bars: list[tuple], out: list):
     """利用者の取引 (U) の『流れが変わった → 損切りを検討』の通知 (2026-12-07 利用者の指示)。
     確定した15分足だけで判定 (未来を見ない)。同じ理由の通知は1回だけ。損切りの位置は利用者が決めるので動かさない"""
@@ -455,6 +479,10 @@ def check(bars: list[tuple], save_state: bool = True) -> list[tuple[str, str, in
                         f"損切りは動かさず、利確 {tgt:.2f} か期限まで待つのが検証どおりです (途中で建値に動かすと23年の成績が下がる)。", 3447003))
             p["half_sent"] = True
         if p.get("key") == "U":
+            try:
+                _gain_watch(p, bars, out)
+            except Exception as _qe:
+                __import__("fxpred.quiet", fromlist=["note"]).note("positions.gain", _qe)
             _flow_watch(p, bars, out)
         try:
             _reentry(p, c, now, out, skipped)

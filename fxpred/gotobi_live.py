@@ -100,6 +100,10 @@ SEND_WITHIN = {"GTB": 15, KEY: 4}     # 入る時刻から何分以内なら通�
 def check(st: dict, now_epoch: int, bars: list, dry: bool = False) -> list:
     out = []
     try:
+        out += _exit_notice(st, now_epoch)
+    except Exception as e:
+        print("(組織F) 手じまいの予告のエラー:", e)
+    try:
         out += _pre_notice(st, now_epoch, dry, bars[-1][4] if bars else None)
     except Exception as e:
         print("(組織F) 予告のエラー:", e)
@@ -120,6 +124,23 @@ def _notify_on(key: str) -> bool:
         return key in scan.notify_keys()
     except Exception:
         return False
+
+
+def _exit_notice(st, now_epoch) -> list:
+    """8:00 の買いを持っている人へ、9:55 の手じまいの予告 (2026-12-30: それまでは 9:55 を過ぎてから『期限で決済』を送っていて、利用者の手じまいが 10:02 になり +0.4 → -7.4pips)"""
+    now = pd.Timestamp(now_epoch, unit="s", tz="UTC").tz_convert("Asia/Tokyo")
+    today = f"{now:%Y-%m-%d}"
+    if not (9 * 60 + 40 <= now.hour * 60 + now.minute < 9 * 60 + 55) or st.get("gtb_exit") == today or not is_gotobi(now.tz_localize(None)):
+        return []
+    from . import positions
+    t0 = int(now.normalize().timestamp()) + 7 * 3600
+    mine = [p for p in positions.load() if p.get("key") == "U" and p["side"] == 1 and p["opened"] >= t0]
+    if not mine and not _notify_on("GTB"):
+        return []
+    st["gtb_exit"] = today
+    own = "".join(f"\n・あなたの登録: 買い {p['entry']:.3f}" for p in mine)
+    return [("⏰ 9:55 ちょうどに手じまい USD/JPY (五十日の朝の買い)",
+             "朝の買いを持っているなら、**9:55 ちょうどに決済**する作戦です。9:55 の後は下がりやすいので、次の通知を待たず、時計を見て決済してください" + own, 15548997)]
 
 
 def _pre_notice(st, now_epoch, dry, price=None) -> list:
