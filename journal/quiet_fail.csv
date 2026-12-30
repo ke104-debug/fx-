@@ -1119,3 +1119,4 @@ time_utc,where,count,sample
 2026-12-30 18:25,inspector:370,1,FileNotFoundError [Errno 2] No such file or directory: 'state/inspector.json'
 2026-12-30 18:25,org.groq:52,3,FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json
 2026-12-30 22:06,quick:87,3,KeyError 'timestamp'
+2026-12-30 22:25,quick:87,3,KeyError 'timestamp'
