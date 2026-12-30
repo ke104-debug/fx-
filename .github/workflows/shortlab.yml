@@ -1,0 +1,39 @@
+name: AI_FX 短い取引の研究所 (休場中)
+# 2026-12-30 利用者『取引が行えない期間は研究を徹底的にして、報告』。fxpred/shortlab.py
+# 土曜・日曜 (日本時間 11:53) と元日 (12:23) に、短い取引を2万通りずつ23年で確かめ、Discord に報告する。AI は使わない。費用: 公開リポジトリの Actions だけ (無料)
+on:
+  schedule:
+    - cron: "53 2 * * 6"
+    - cron: "53 2 * * 0"
+    - cron: "23 3 1 1 *"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: fx-shortlab
+  cancel-in-progress: false
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      DISCORD_WEBHOOK_URL_OPS: ${{ secrets.DISCORD_WEBHOOK_URL_OPS }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -r requirements.txt numba
+      - name: 23年分の1分足
+        run: |
+          git fetch -q --depth 1 origin data-m1
+          mkdir -p data && git archive FETCH_HEAD m1 | tar -x -C data
+      - run: python -m fxpred.shortlab research
+      - name: 記録を保存
+        if: always()
+        run: |
+          git config user.name "ai-fx-bot"; git config user.email "ai-fx-bot@users.noreply.github.com"
+          bash tools/save.sh "短い取引の研究 $(date -u +%Y-%m-%dT%H:%MZ)" journal/shortlab.json journal/shortlab_log.csv journal/shortlab_paper.csv
+      - name: 失敗したら Discord に知らせる
+        if: failure()
+        run: python -c "from fxpred import notify; notify.send('❌ 短い取引の研究所が失敗しました', '通知・見張りには影響しません。詳細は GitHub Actions', ops=True)"
