@@ -16414,3 +16414,7 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-31 03:21,調査,2,openai/gpt-oss-20b,ok,10
 2026-12-31 03:25,ニュース速報,1,openai/gpt-oss-120b,ok,1
 2026-12-31 03:35,ニュース速報,1,openai/gpt-oss-120b,ok,0
+2026-12-31 03:49,点検の全体の見直し,2,openai/gpt-oss-20b,fail,
+2026-12-31 03:49,点検の全体の見直し,2,-,fail,
+2026-12-31 03:50,ニュースの読み取り,1,openai/gpt-oss-20b,ok,8
+2026-12-31 03:50,買い派売り派の議論,2,openai/gpt-oss-20b,ok,7
