@@ -5472,3 +5472,4 @@ time_utc,job,model,prompt_tokens,completion_tokens,total_tokens
 2026-12-31 08:50,買い派売り派の議論,qwen/qwen3.8-27b,1049,240,1289
 2026-12-31 08:50,ニュース速報,qwen/qwen3.8-27b,672,115,787
 2026-12-31 09:00,ニュース速報,qwen/qwen3.8-27b,667,10,677
+2026-12-31 09:05,ニュース速報,qwen/qwen3.8-27b,668,110,778
