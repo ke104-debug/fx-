@@ -985,3 +985,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-31 10:30,2026-12-31 10:27,US 10-Year Yields Set to End Year Above 5% for First Time in Quarter Century,3,0,10年金利5%超えで米ドル高,162.532,Groq,速報,今日,US 10Y Yields 5%,False,×予想・見通し・米国の経済指標・指標が強い (US 10-Year Yields) / ×解説・分析・米国の経済指標・その他 (US 10-Year Yield,Bloomberg.com
 2026-12-31 10:45,2026-12-31 10:35,米連邦準備制度理事会（FRB）議事録、0.5%ポイント利上げの可能性も排除せず…1月利上げ確率85%,3,0,FRB議事録で1月利上げ確率85%、0.5%ポイント上げも可能,162.511,Groq,速報,今日,FRB議事録1月利上げ確率85%,False,×予想・見通し・FRB・引き締め・利上げの方向 (議事録、0.5%ポイント利上げの可能性も排除せず),BigGo ファイナンス
 2026-12-31 10:55,2026-12-31 10:34,"Euro rises as Japanese Yen weakens as ECB, BoJ paths diverge",2,2,ECBとBoJの政策軌道が乖離し、円が弱含む,162.523,Groq,速報,今日,ECB-BoJ divergence,False,,FXStreet
+2026-12-31 11:55,2026-12-31 11:50,"Dow Jones Futures Fall As Oil Prices, Yields Jump On Risk Of Fresh Iran Attacks",1,1,イラン攻撃リスクで原油と利回りが急上昇しダウ先物下落,162.517,Gemini,速報,今日,イラン攻撃リスクと原油・利回り上昇,False,,Investor's Business Daily
