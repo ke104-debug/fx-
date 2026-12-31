@@ -16459,3 +16459,4 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-31 06:20,調査,2,openai/gpt-oss-20b,ok,6
 2026-12-31 06:27,点検の全体の見直し,2,qwen/qwen3.8-27b,ok,23
 2026-12-31 06:28,点検の全体の見直し,2,qwen/qwen3.8-27b,ok,22
+2026-12-31 06:35,ニュース速報,1,qwen/qwen3.8-27b,ok,21
