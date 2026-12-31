@@ -4175,3 +4175,15 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-30 09:55,アメリカ ドル / 日本 円【USDJPY=X】：為替レート・相場,ドル円 急,解説,今日,市場,ドル円為替レート・相場,0,0,両方
 2026-12-30 10:35,"Nikkei Ends 2026 Up 20% as Yen Slides to 40-Year Low, JGB Yields Hit 1995 Highs",Bank of Japan OR Ueda OR yen intervention,過去,それ以前,市場,円40年ぶり安値、日経20%上昇,2,1,円
 2026-12-30 10:50,NY為替見通し＝ドル円、FOMC議事要旨を前に神経質、介入と地政学リスクにも注意(トレーダーズ・ウェブ),FRB OR パウエル OR FOMC OR 米利下げ,予定,今日,市場,FOMC議事要旨前に神経質,2,0,両方
+2026-12-30 11:11,財務省、令和8年11月27日～令和8年12月28日における外国為替平衡操作額はゼロ円 -,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,過去,それ以前,財務省,外国為替平衡操作額ゼロ,2,0,円
+2026-12-30 11:24,"Abraxas Capital Withdraws 2,920 Bitcoin From Binance, Kraken",Fed Powell OR FOMC OR Treasury yields surge,速報,今日,企業,ビットコイン移動,1,0,他
+2026-12-30 11:29,Binance Pledges at Least $10 Million for Quantum-Resistant Security Technology,Fed Powell OR FOMC OR Treasury yields surge,速報,今日,企業,量子耐性セキュリティ投資,1,0,他
+2026-12-30 11:35,ノーマン・パウエルが残り21.4秒で10得点の猛追、ブルズはT-Macの奇跡を彷彿とさせるもホークスに惜敗,FRB OR パウエル OR FOMC OR 米利下げ,過去,昨日,その他,NBA試合結果,0,0,他
+2026-12-30 11:55,NY株見通しーもみ合いか FOMC議事要旨に注目(トレーダーズ・ウェブ),FRB OR パウエル OR FOMC OR 米利下げ,予定,今日,FRB,FOMC議事要旨注目,3,0,ドル
+2026-12-30 11:55,サーム・ルール提唱者が警告：米国経済データの信頼性は2027年に三重の試練に直面,FRB OR パウエル OR FOMC OR 米利下げ,解説,それ以前,米政府,経済データ信頼性警告,2,-1,ドル
+2026-12-30 12:22,ゴールドマン・サックスによる、2027年のFRBの金利に関する驚くべき予測。,FRB OR パウエル OR FOMC OR 米利下げ,解説,それ以前,FRB,2027年金利予測,2,0,ドル
+2026-12-30 12:30,日銀利上げ１年に３度は37年ぶり,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,過去,それ以前,日銀,利上げ1年に3度,3,1,円
+2026-12-30 12:35,米連邦準備制度理事会（FRB）会議でCrossBorderのハウエル氏、中国のデジタル人民元の進展を背景にXRPをSWIFTの潜在的代替手段と指摘,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,XRPとSWIFT代替指摘,1,0,他
+2026-12-30 12:42,"Bittensor Recovers 91,000 TAO Stolen in Hack, Seeks to Compensate All Victims",Fed Powell OR FOMC OR Treasury yields surge,速報,今日,企業,ハッキング被害回復,1,0,他
+2026-12-30 12:35,アナリスト警告：FRBの利上げが景気後退を招く恐れ、AI相場は2027年に正念場,FRB OR パウエル OR FOMC OR 米利下げ,解説,それ以前,FRB,利上げと景気後退懸念,2,-1,ドル
+2026-12-30 12:52,"Falls in Yen, Japanese Bond Prices May Accelerate in 2027",Bank of Japan OR Ueda OR yen intervention,解説,それ以前,市場,円安と国債下落加速,2,1,円
