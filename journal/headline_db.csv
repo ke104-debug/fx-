@@ -4151,3 +4151,27 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-30 08:04,"Currency Strength Chart: Strongest: JPY, CHF, EUR, USD, NZD, GBP, CAD, AUD - Weakest",速い入手先,解説,不明,市場,通貨強弱チャート,1,0,両方
 2026-12-30 07:13,"Bitcoin slips as Treasury yields top 5%, ETF outflows return",Fed Powell OR FOMC OR Treasury yields surge,速報,不明,市場,Bitcoin下落,1,0,他
 2026-12-30 08:10,Dollar poised to close the year at a record! Eyes on Fed minutes,Bank of Japan OR Ueda OR yen intervention,速報,不明,市場,ドル年末記録,2,1,ドル
+2026-12-30 08:48,福証売買代金、４年連続増 大納会、日銀の金融政策で,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,過去,それ以前,日銀,福証売買代金4年連続増,1,0,円
+2026-12-30 08:55,福証売買代金、4年連続増 大納会、日銀の金融政策で,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,過去,それ以前,日銀,福証売買代金4年連続増,1,0,円
+2026-12-30 08:55,円相場、3営業日ぶり反発 162円台半ば 介入警戒感と日米金利差が交錯,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,今日,市場,円相場3営業日ぶり反発,3,-1,両方
+2026-12-30 09:01,Trump Calls the Fed Our “Most Dangerous Enemy.” Bank of America’s CEO Says Spending Is Up 5%. Who’s Right?,FRB OR パウエル OR FOMC OR 米利下げ,解説,今日,FRB,トランプ氏FRB批判と支出増加,2,0,ドル
+2026-12-30 08:55,Yen Rebounds for First Time in Three Sessions to Mid-162 Range as Intervention Caution and U.S.-Japan Rate Gap Pull in Opposite Directions,Bank of Japan OR Ueda OR yen intervention,速報,今日,市場,円3セッションぶり反発,3,-1,両方
+2026-12-30 09:00,欧州為替：ドル・円は小動き、ユーロ・ドルは節目付近,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,市場,ドル円小動き、ユーロドル節目,2,0,両方
+2026-12-30 08:25,欧米為替見通し:ドル・円は伸び悩みか、為替介入への警戒感で,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,予定,今日,市場,ドル円伸び悩み、介入警戒,2,-1,両方
+2026-12-30 09:14,大手5行、住宅ローン変動金利据え置き 一部は4月に大幅引き上げも,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,速報,今日,企業,大手5行住宅ローン金利据え置き,1,0,円
+2026-12-30 08:58,"Crypto Fear Index Hits 11 as Bitcoin Stalls Near $48K—Why Did MAGMA Surge 1,600% in 7 Days?",Fed Powell OR FOMC OR Treasury yields surge,速報,今日,市場,暗号資産恐怖指数11、BTC停滞,1,0,他
+2026-12-30 08:48,国債発行40兆円台維持へ、片山財務相が閣議後会見で財政規律強調,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,財務省,国債発行40兆円台維持へ,2,-1,円
+2026-12-30 09:38,2027年に強気相場は全面爆発か？AI、サイバーセキュリティ、FRBの転換が三大けん引役に,FRB OR パウエル OR FOMC OR 米利下げ,解説,それ以前,FRB,2027年強気相場、FRB転換,1,0,ドル
+2026-12-30 09:42,"Global Crypto Hack Losses Hit Record $9.05 Billion in 2026, With Binance Accounting for 70%",Fed Powell OR FOMC OR Treasury yields surge,過去,それ以前,市場,暗号資産ハッキング損失過去最高,1,0,他
+2026-12-30 09:25,"South Korea FTC Blocks $14.4 Billion Naver Financial-Dunamu Deal, Derailing Big Tech-Crypto Tie-Up",Fed Powell OR FOMC OR Treasury yields surge,速報,不明,海外,韓国FTC、Naver-Dunamu合併阻止,0,0,他
+2026-12-30 09:24,草津熱帯圏のハクビシン「ハクちゃん」が永眠 赤ちゃんの頃に保護されて20年、春の闘病から回復し11月には「復活祭」も,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,コラム,不明,その他,草津熱帯圏ハクビシン永眠,0,0,他
+2026-12-30 09:25,"South Korea FTC Blocks $14.4 Billion Naver Financial-Dunamu Deal, Derailing Big Tech-Crypto Tie-Up",Fed Powell OR FOMC OR Treasury yields surge,速報,不明,海外,韓国FTC、Naver-Dunamu合併阻止,0,0,他
+2026-12-30 10:00,外国為替平衡操作の実施状況(令和8年11月27日～令和8年12月28日),速い入手先,過去,それ以前,財務省,外国為替平衡操作実施状況,1,0,円
+2026-12-30 09:59,Google Says Christmas Hack Stole Code for Gemini 4,Fed Powell OR FOMC OR Treasury yields surge,速報,不明,企業,Google、Gemini 4コード流出,0,0,他
+2026-12-30 10:00,Japan's currency intervention amounted to 0 Yen from November 27th to December 28th - MoF,速い入手先,過去,それ以前,財務省,為替介入額0円と発表,1,0,円
+2026-12-30 10:05,"Japan's Nikkei completes 20% annual surge as yen, JGBs tumble",Bank of Japan OR Ueda OR yen intervention,速報,今日,市場,円安・JGB急落で日経20%上昇,2,1,円
+2026-12-30 09:31,S＆P 500の指数情報・推移,ドル円 急,解説,今日,市場,S&P 500指数情報・推移,0,0,ドル
+2026-12-30 09:55,Tokyo Yen Falls Briefly to Upper 162 Range as Fed Rate Hike Bets Clash With Intervention Jitters,Bank of Japan OR Ueda OR yen intervention,速報,今日,市場,円、162円台後半へ下落,2,1,円
+2026-12-30 09:55,アメリカ ドル / 日本 円【USDJPY=X】：為替レート・相場,ドル円 急,解説,今日,市場,ドル円為替レート・相場,0,0,両方
+2026-12-30 10:35,"Nikkei Ends 2026 Up 20% as Yen Slides to 40-Year Low, JGB Yields Hit 1995 Highs",Bank of Japan OR Ueda OR yen intervention,過去,それ以前,市場,円40年ぶり安値、日経20%上昇,2,1,円
+2026-12-30 10:50,NY為替見通し＝ドル円、FOMC議事要旨を前に神経質、介入と地政学リスクにも注意(トレーダーズ・ウェブ),FRB OR パウエル OR FOMC OR 米利下げ,予定,今日,市場,FOMC議事要旨前に神経質,2,0,両方
