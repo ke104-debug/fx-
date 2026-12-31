@@ -987,3 +987,4 @@ time_utc,headline_utc,title,importance,effect,summary,price,ai,kind,when,topic,n
 2026-12-31 10:55,2026-12-31 10:34,"Euro rises as Japanese Yen weakens as ECB, BoJ paths diverge",2,2,ECBとBoJの政策軌道が乖離し、円が弱含む,162.523,Groq,速報,今日,ECB-BoJ divergence,False,,FXStreet
 2026-12-31 11:55,2026-12-31 11:50,"Dow Jones Futures Fall As Oil Prices, Yields Jump On Risk Of Fresh Iran Attacks",1,1,イラン攻撃リスクで原油と利回りが急上昇しダウ先物下落,162.517,Gemini,速報,今日,イラン攻撃リスクと原油・利回り上昇,False,,Investor's Business Daily
 2026-12-31 14:15,2026-12-31 14:10,International Oil Prices Surge Over 5% as Trump Considers Attack on Iran,3,1,トランプ氏のイラン攻撃検討で原油価格が5%超急騰。,162.697,Gemini,速報,今日,トランプ氏のイラン攻撃検討・原油急騰,True,確認の AI を呼べず (未確認のまま通知),재경일보
+2026-12-31 14:30,2026-12-31 14:13,U.S. 10-year yield rises above 5.15% on new copper import tariff,2,2,新たな銅輸入関税を受け、米10年債利回りが5.15%超に上昇。,162.757,Gemini,速報,今日,米国銅輸入関税・米長期金利上昇,False,,TradingView
