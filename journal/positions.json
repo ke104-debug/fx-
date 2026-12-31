@@ -9,27 +9,9 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1798687903,
+  "checked": 1798688139,
   "alerts": [
    "shock"
   ]
- },
- {
-  "id": "MC4-1798685141",
-  "side": 1,
-  "entry": 162.396,
-  "stop": 162.311,
-  "target": 212.396,
-  "key": "MC4",
-  "opened": 1798685141,
-  "expire": 1798771541,
-  "half_sent": false,
-  "risk0": 0.0855,
-  "mode": "trail",
-  "atr": 0.0715,
-  "best": 162.4149932861328,
-  "risk": 0.08549281529016639,
-  "silent": true,
-  "checked": 1798687903
  }
 ]
