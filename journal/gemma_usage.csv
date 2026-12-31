@@ -2405,3 +2405,4 @@ time_utc,job,model,outcome,code,tokens,secs
 2026-12-31 10:21:51,調査 (予備),gemma-4-26b-a4b-it,fail,TimeoutError,0,60.1
 2026-12-31 10:22:51,調査 (予備),gemma-4-31b-it,fail,TimeoutError,0,60.1
 2026-12-31 12:21:30,調査 (予備),gemma-4-26b-a4b-it,ok,,2394,34.3
+2026-12-31 14:21:27,調査 (予備),gemma-4-26b-a4b-it,ok,,2117,28.2
