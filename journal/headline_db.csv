@@ -4192,3 +4192,15 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-30 13:10,Japanese Yen pares gains as focus turns to Fed meeting minutes,Bank of Japan OR Ueda OR yen intervention,速報,今日,市場,円が下落,2,-1,両方
 2026-12-30 13:08,Japanese Yen trims gains with Fed meeting minutes in focus,Bank of Japan OR Ueda OR yen intervention,速報,今日,市場,ドル円が上昇,2,1,両方
 2026-12-30 12:42,"Bittensor Recovers 91,000 TAO Stolen in Hack, Seeks to Compensate All Victims",Fed Powell OR FOMC OR Treasury yields surge,速報,今日,市場,円が下落,2,-1,両方
+2026-12-30 13:59,Effective Fed Funds Rate 4.14% Dec. 29 vs 4.14% Dec. 28,速い入手先,速報,数日前,FRB,FFレート4.14%維持,2,0,ドル
+2026-12-30 14:09,ＮＹ円、１６２円台前半,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,市場,NY円162円台前半,1,-1,両方
+2026-12-30 13:45,「2027年円高論」を盲信するな、1ドル170円も視野に入る日本の現実 - Investing.com,ドル円 急,コラム,不明,市場,2027年円高論批判,1,1,円
+2026-12-30 14:27,NY円、162円台前半 為替介入への警戒感続く,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,市場,NY円162円台前半,1,-1,両方
+2026-12-30 14:27,NY円、162円台前半　為替介入への警戒感続く,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,市場,NY円162円台前半,1,-1,両方
+2026-12-30 14:47,"Hyperliquid Whale Buys $3.2 Million of HYPE OTC, Stakes Entire Amount",Fed Powell OR FOMC OR Treasury yields surge,速報,今日,企業,HYPE大量購入,0,0,他
+2026-12-30 14:59,米株まちまちで始まる、FOMC議事要旨控え,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,市場,米株まちまち開始,1,0,ドル
+2026-12-30 14:55,FRB議事要旨公表前哨戦：米株先物上昇、円急伸し1ドル162円台、S&P500にデスクロス出現,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,議事要旨前哨戦,2,-1,両方
+2026-12-30 14:17,米大統領ＦＲＢに「失望」,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,米政府,大統領FRB失望,2,1,ドル
+2026-12-30 14:17,"Bitcoin Tops $49,000; Kimchi Premium at 0.75%",Fed Powell OR FOMC OR Treasury yields surge,速報,今日,市場,"BTC49,000ドル超",0,0,他
+2026-12-30 15:13,米国株は小動き、FOMC議事要旨に注目－円は162円20銭台に上昇,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,市場,円162円20銭台上昇,1,-1,両方
+2026-12-30 15:07,AI Agent Expansion Raises Alarm Over Crypto Wallet Security as Permission Controls Eclipse Private Keys,Fed Powell OR FOMC OR Treasury yields surge,コラム,不明,企業,AIとウォレット安全,0,0,他
