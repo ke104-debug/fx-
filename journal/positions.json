@@ -9,7 +9,7 @@
   "opened": 1794794400,
   "expire": 1805162400,
   "half_sent": false,
-  "checked": 1798719339,
+  "checked": 1798719396,
   "alerts": [
    "shock"
   ]
@@ -28,7 +28,8 @@
   "mode": "trail",
   "atr": 0.0515,
   "best": 162.553,
-  "risk": 0.04249790736608361
+  "risk": 0.04249790736608361,
+  "checked": 1798719396
  },
  {
   "id": "TLB-1798719341",
@@ -45,6 +46,7 @@
   "atr": 0.0515,
   "best": 162.553,
   "risk": 0.04249790736608361,
-  "silent": true
+  "silent": true,
+  "checked": 1798719396
  }
 ]
