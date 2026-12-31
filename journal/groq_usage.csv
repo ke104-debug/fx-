@@ -16521,3 +16521,6 @@ time_utc,job,tier,model,outcome,remaining
 2026-12-31 10:30,速報の確認,1,openai/gpt-oss-20b,ok,3
 2026-12-31 10:30,速報の確認,1,-,fail,
 2026-12-31 10:40,ニュース速報,1,openai/gpt-oss-20b,ok,2
+2026-12-31 10:45,ニュース速報,1,openai/gpt-oss-20b,ok,1
+2026-12-31 10:45,速報の確認,1,-,fail,
+2026-12-31 10:45,速報の確認,1,-,fail,
