@@ -4216,3 +4216,27 @@ time_utc,title,query,種類,時期,主体,話題,重要度,影響,通貨
 2026-12-30 23:15,NY円、162円台前半　日本政府の為替介入への警戒感でドル売り優勢に,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,不明,日本政府,為替介入警戒でドル売り,2,-1,両方
 2026-12-30 23:29,FOMCは市場以上にタカ派に傾斜、議事要旨は来年の大幅利上げの可能性を示唆｜FX・為替ニュース,FRB OR パウエル OR FOMC OR 米利下げ,速報,不明,FRB,タカ派で来年大幅利上げ示唆,2,2,両方
 2026-12-30 23:25,米連邦準備制度理事会（FRB）議事録がタカ派寄り、ドル高止まりで金価格18%超下落、2013年以来最悪の年間成績か,FRB OR パウエル OR FOMC OR 米利下げ,解説,不明,FRB,タカ派でドル高止まり,2,2,両方
+2026-12-30 23:04,不動産プロが選ぶ購入条件「資産性重視」が30％へ急落、価格高騰と利上げで実利シフト,日銀 総裁 OR 植田 OR 利上げ OR 審議委員,コラム,不明,市場,不動産購入条件の資産性重視減少,1,0,円
+2026-12-30 23:00,東京為替見通し＝ドル円、年末の流動性低下で乱高下も 年明けの米国売りに警戒,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,解説,今日,市場,年末流動性低下と米国売り警戒,2,-1,両方
+2026-12-30 23:13,【写真】米ＦＲＢインフレ警戒鮮明 利上げ継続、ペース加速も,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,インフレ警戒と利上げペース加速,3,2,ドル
+2026-12-30 23:15,NY円、162円台前半 日本政府の為替介入への警戒感でドル売り優勢に（写真・画像 1/1）,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,日本政府,為替介入警戒でドル売り優勢,3,-2,両方
+2026-12-30 23:51,"Bitcoin Tops $50,000 Despite Fed Rate-Hike Fears as Short Positions Are Squeezed",Fed Powell OR FOMC OR Treasury yields surge,速報,今日,FRB,利上げ懸念下でビットコイン高値,1,0,ドル
+2026-12-30 23:08,NY円、162円台前半,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,市場,NY円162円台前半,2,0,円
+2026-12-30 23:55,米連邦準備制度理事会（FRB）議事要旨がタカ派シグナル、ダウ平均は約500ポイント急落し5万ポイント割れ,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,タカ派議事録でダウ急落,3,2,ドル
+2026-12-31 00:01,Gold price in 2027: SBI MF predicts a surge next year; know what can be your strategy,Fed Powell OR FOMC OR Treasury yields surge,解説,それ以前,企業,2027年金価格上昇予測,0,0,他
+2026-12-31 00:22,Gold Set for Worst Year Since 2013 as War and Rate Hikes Bite,速い入手先,解説,それ以前,市場,戦争と利上げで金価格下落,1,0,他
+2026-12-31 00:25,米国株が3日続落、ダウ5万割れ…12月FOMC議事録のタカ派解釈でAI投資心理も揺らぐ,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,タカ派議事録で米国株3日続落,3,2,ドル
+2026-12-31 00:05,"FRBのタカ派議事録受けドル指数106.95…ウォン・ドル相場は1,330ウォン台後半で推移",FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,タカ派議事録でドル指数上昇,3,2,ドル
+2026-12-31 00:05,FRBの引き締め警告にもかかわらずBitcoinが5万ドル突破…ショートポジション大量清算,FRB OR パウエル OR FOMC OR 米利下げ,速報,今日,FRB,引き締め警告下でビットコイン高値,1,0,ドル
+2026-12-31 00:38,12月のFOMC議事録「追加利上げほぼ全員支持…0．5％引き上げの言及も」,FRB OR パウエル OR FOMC OR 米利下げ,速報,それ以前,FRB,追加利上げ支持,2,1,両方
+2026-12-31 00:38,12月のFOMC議事録「追加利上げほぼ全員支持…0．5％引き上げの言及も」（中央日報日本語版）,FRB OR パウエル OR FOMC OR 米利下げ,速報,それ以前,FRB,追加利上げ支持,2,1,両方
+2026-12-31 00:49,The US Benchmark Yield Is Set to End the Year at 25-Year Peak,Fed Powell OR FOMC OR Treasury yields surge,速報,それ以前,市場,米ベンチマーク利回り25年最高,2,1,両方
+2026-12-31 00:40,"U.S. 10-Year Treasury Yield Hits 5.118% Intraday, Four-Week High",Fed Powell OR FOMC OR Treasury yields surge,速報,それ以前,市場,10年債利回り5.118%四週高,2,1,両方
+2026-12-31 00:54,FOMC議事要旨、12月利上げを全員支持－インフレリスク高止まりと指摘,FRB OR パウエル OR FOMC OR 米利下げ,速報,それ以前,FRB,利上げ全員支持,2,1,両方
+2026-12-31 01:10,US bond yields end 2026 above 5% for first time since 2001: What’s driving the surge?,Fed Powell OR FOMC OR Treasury yields surge,速報,それ以前,市場,米債利回り5%超過,2,1,両方
+2026-12-31 00:58,FRBのタカ派姿勢が圧力をかける中、2027年に向けてビットコインは4万8000ドルの大台を維持し下落に耐える,FRB OR パウエル OR FOMC OR 米利下げ,コラム,それ以前,その他,ビットコイン4.8万ドル,1,0,他
+2026-12-31 01:24,NY円、162円台前半 為替介入警戒でドル売りやや優勢,為替介入 OR 財務官 OR 財務相 為替 OR 円安けん制,速報,今日,市場,NY円162円台前半,3,-1,円
+2026-12-31 00:49,物価安定で追加利上げ適切 大幅上げ主張も―米ＦＲＢ会合要旨,FRB OR パウエル OR FOMC OR 米利下げ,速報,それ以前,FRB,追加利上げ適切,2,1,両方
+2026-12-31 00:40,"Brokerages Split on 2027 KOSPI Outlook, Forecasts Range 4,300 to 8,700",Fed Powell OR FOMC OR Treasury yields surge,コラム,それ以前,市場,KOSPI予測分裂,1,0,他
+2026-12-31 01:35,FRBの2027年利上げ経路に不確実性：予測市場は2回を織り込み、ゴールドマンは早期に利下げへ転換,FRB OR パウエル OR FOMC OR 米利下げ,解説,それ以前,FRB,2027年利上げ不確実性,2,0,両方
+2026-12-31 01:45,Why is the Japanese Yen rising despite hawkish Fed Minutes?,Bank of Japan OR Ueda OR yen intervention,解説,今日,FRB,円上昇の謎,3,-1,円
