@@ -11,7 +11,7 @@ import pandas as pd
 J = lambda f: os.path.join(os.path.dirname(__file__), "..", "journal", f)
 STATE, PROPOSALS, IDEAS, EUR, SHORT = (J(f) for f in ("cutoff.json", "proposals.csv", "lab_ideas.csv", "eur_paper.csv", "shortlab_paper.csv"))
 DAYS, START = 30, "2027-01-01"
-DD = {"EJ1": 19., "EJ2": 50., "UJ1": 30.}            # reports/eur_study.md の『年の中の最大下落 悪い5%』
+DD = {"EJ1": 19., "EJ2": 50., "UJ1": 30., "M9U": 16., "M9E": 16., "M9J": 19., "MF": 37., "MN": 8.}            # reports/eur_study.md・forms_study.md の『年の中の最大下落 悪い5%』
 
 
 def ended() -> dict:

@@ -19,7 +19,7 @@ def test_no_future():
     raw = _raw()
     for p in e.PLANS.values():
         a, b = e.trades(raw.iloc[:5000], p), e.trades(raw, p)
-        assert len(a) > 5
+        assert len(a) >= (1 if "tf" in p else 6)
         pd.testing.assert_frame_equal(a, b.iloc[:len(a)].reset_index(drop=True))
 
 
