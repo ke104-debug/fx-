@@ -14,6 +14,7 @@ MEMORY = J("journal", "lab_memory.csv")
 SCALP = J("journal", "scalp_paper.csv")
 ORG2 = J("journal", "org2plus.csv")
 SHORT = J("journal", "shortlab_paper.csv")
+EUR = J("journal", "eur_paper.csv")
 EVO_BARS = J("journal", "evolution_bars.csv")
 EVO = J("journal", "evolution_trades.csv")
 
@@ -74,6 +75,8 @@ def build(st):
     if len(o):
         for org, g in o.groupby("org"):
             t, new["org_" + org] = _tally(g.name.iloc[-1] if str(g.name.iloc[-1]).startswith("組織") else f"{org} {g.name.iloc[-1]}", g.R, seen.get("org_" + org)); L.append(t)
+    for i, g in (_read(EUR).groupby("id") if len(_read(EUR)) else ()):
+        t, new["eur_" + i] = _tally(g.name.iloc[-1], g.R, seen.get("eur_" + i)); L.append(t)
     if cut:
         L.append(f"⚠ 値段の記録がおかしい {cut}回は数えていない")
     try:

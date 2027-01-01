@@ -1,0 +1,44 @@
+name: AI_FX ユーロの研究のやり直し
+# 2027-01-01 抜けていた1分足を取り直した後に、同じ計算 (tools/study_eur.py・study_eur_sim.py) をやり直して結果を比べる
+# config/data_queue.json の順番待ちから1回だけ動く。通知・売買の決まりは変えない。AI は使わない。費用: 公開リポジトリの Actions だけ (無料)
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: eur-study
+  cancel-in-progress: false
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      DISCORD_WEBHOOK_URL_OPS: ${{ secrets.DISCORD_WEBHOOK_URL_OPS }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -r requirements.txt numba
+      - name: 3通貨の1分足
+        run: |
+          mkdir -p data
+          for b in data-m1 data-m1-EURJPY data-m1-EURUSD; do git fetch -q --depth 1 origin $b && git archive FETCH_HEAD m1 | tar -x -C data; done
+      - run: |
+          python tools/study_eur.py census | tee /tmp/c.txt
+          python tools/study_eur.py grid 20 | tee /tmp/g.txt
+          python tools/study_eur_sim.py | tee /tmp/s.txt
+          { echo "# ユーロの研究のやり直し ($(date -u +%Y-%m-%d))"; echo; echo "抜けていた1分足を取り直した後の、reports/eur_study.md と同じ計算。"; cat /tmp/c.txt; echo; echo "## 総当たり (通貨, 偽の番号 0=本物, 通り数, 一番良い t, 条件を通った数)"; echo; echo '```'; sort /tmp/g.txt; echo '```'; echo; echo "## シミュレーション"; cat /tmp/s.txt; } > reports/eur_study_recheck.md
+          python - <<'PY'
+          from fxpred import notify
+          L = [x.strip() for x in open("/tmp/s.txt") if x.startswith("### ") or x.startswith("- 基本") or "翌年の1回" in x]
+          notify.send("🔬 研究の成果: ユーロの研究のやり直し", "抜けていた1分足を取り直して、同じ計算をやり直しました。\n" + "\n".join(L)[:3300] + "\n詳細: reports/eur_study_recheck.md", 10181046)
+          PY
+      - name: 記録を保存
+        if: always()
+        run: |
+          git config user.name "ai-fx-bot"; git config user.email "ai-fx-bot@users.noreply.github.com"
+          bash tools/save.sh "ユーロの研究のやり直し $(date -u +%Y-%m-%dT%H:%MZ)" reports/eur_study_recheck.md journal/notify_log.csv
+      - name: 失敗したら Discord に知らせる
+        if: failure()
+        run: python -c "from fxpred import notify; notify.send('❌ ユーロの研究のやり直しが失敗しました', '通知・見張りには影響しません。詳細は GitHub Actions', ops=True)"

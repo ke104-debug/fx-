@@ -9,7 +9,7 @@ from fxpred import research_report as r
 
 def test_diff_and_bad_price():
     d = tempfile.mkdtemp()
-    for k in ("MEMORY", "SCALP", "ORG2", "SHORT", "EVO", "EVO_BARS"):
+    for k in ("MEMORY", "SCALP", "ORG2", "SHORT", "EUR", "EVO", "EVO_BARS"):
         setattr(r, k, os.path.join(d, k))
     pd.DataFrame({"time_utc": ["2026-12-25 00:00:00+00:00"], "Close": [162.0]}).to_csv(r.EVO_BARS, index=False)
     s = pd.DataFrame({"time_utc": ["2026-12-25 00:05", "2026-12-25 00:10"], "R": [1.0, 9.0], "price": [162.1, 159.9]})
