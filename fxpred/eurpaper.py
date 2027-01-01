@@ -1,4 +1,4 @@
-"""1時間足の3つ (ユーロ円2つ・ドル円1つ) と、朝の形の5つ (2027-01-01 reports/forms_study.md) を、紙の上だけで記録する (2027-01-01 利用者『ユーロ円、ユーロドルも今後取引する手筈』。研究 reports/eur_study.md)
+"""1時間足の3つ (ユーロ円2つ・ドル円1つ) と、朝の形の5つ (2027-01-01 reports/forms_study.md)・組み合わせの5つ (2027-01-02 reports/combos_study.md) を、紙の上だけで記録する (2027-01-01 利用者『ユーロ円、ユーロドルも今後取引する手筈』。研究 reports/eur_study.md)
 入り方は確定した1時間足、値動きは15分足で追い、1時間ごとに損切りを引き上げる。日本時間 10時〜翌1時に出た合図だけ。1つずつ。
 費用 (往復・滑り込み) ユーロ円 1.0pips・ドル円 0.5pips。通知・売買はしない。evolve.yml の中で平日の毎朝動く。AI は使わない"""
 import os
@@ -24,6 +24,35 @@ PLANS.update({"M9U": dict(name="朝9時 早朝の動きに逆らう ドル円", 
               "MF": dict(name="朝8-10時 だましの後に付く ドル円", sym="USDJPY=X", how="だまし", tf="15min", warm=100, cost=.5, sl=1., tp=0., trail=4., be=2., hold=96),
               "MN": dict(name="朝8-10時 縮み抜けに逆らう ドル円", sym="USDJPY=X", how="縮み", tf="1h", warm=600, cost=.5, sl=2., tp=0., trail=0., be=0., hold=48)})
 
+# 組み合わせ (2027-01-02 利用者『トンカチや、何かしらの組み合わせでのパターンの調査がいる』。reports/combos_study.md)。同じく15分遅れて入る
+_C = dict(how="雲+SMA20", tf="30min", warm=150, hours=range(10, 15), sl=1., tp=0., trail=4., be=2., hold=192, step=2)
+PLANS.update({"CKU": dict(name="昼の雲抜け+SMA20 ドル円", sym="USDJPY=X", cost=.5, **_C),
+              "CKJ": dict(name="昼の雲抜け+SMA20 ユーロ円", sym="EURJPY=X", cost=1., **_C),
+              "CKE": dict(name="昼の雲抜け+SMA20 ユーロドル", sym="EURUSD=X", cost=.8, **_C),
+              "CM": dict(name="昼のMACD+RSI50割れで売り ドル円", sym="USDJPY=X", how="MACD+RSI売り", tf="30min", warm=150, hours=range(10, 15), cost=.5, sl=1., tp=2., trail=0., be=0., hold=96),
+              "CS": dict(name="縮み抜け+ストキャスに逆らう ドル円", sym="USDJPY=X", how="縮み+ストキャス", tf="1h", warm=600, hours=range(24), cost=.5, sl=1.5, tp=1.5, trail=0., be=0., hold=96)})
+
+
+def _both(a, b):
+    """2つの部品が3本以内にそろった最初の足"""
+    n = lambda x: pd.Series(np.asarray(x, float)).rolling(3, min_periods=1).max().values > 0
+    k = n(a) & n(b); return k & ~np.r_[False, k[:-1]]
+
+
+def combo(d, how, per):
+    """組み合わせの合図 (+1 買い・-1 売り)"""
+    O, H, L, C = d.Open, d.High, d.Low, d.Close; cr = lambda v: ((v > 0) & (v.shift() <= 0)).values
+    if how == "雲+SMA20":
+        m = lambda w: (H.rolling(w).max() + L.rolling(w).min()) / 2; a, b = ((m(9) + m(26)) / 2).shift(26), m(52).shift(26); s = C.rolling(20).mean()
+        return np.where(_both(cr(C - np.fmax(a, b)), cr(C - s)), 1, np.where(_both(cr(np.fmin(a, b) - C), cr(s - C)), -1, 0))
+    if how == "MACD+RSI売り":
+        u = C.diff(); r = 100 - 100 / (1 + u.clip(lower=0).ewm(alpha=1 / 14).mean() / (-u.clip(upper=0)).ewm(alpha=1 / 14).mean()); m = C.ewm(span=12).mean() - C.ewm(span=26).mean()
+        return np.where(_both(cr(50 - r), cr(m.ewm(span=9).mean() - m)), -1, 0)
+    r = (H - L).clip(lower=1e-9); nr = r.shift() <= r.rolling(7).min().shift(); hh, ll = H.rolling(14).max(), L.rolling(14).min(); k = ((C - ll) / (hh - ll).clip(lower=1e-9)).rolling(3).mean(); k2 = k.rolling(3).mean()
+    up = _both(nr & (C > H.shift()) & (C > O), cr(k - k2) & (k < .25).values); dn = _both(nr & (C < L.shift()) & (C < O), cr(k2 - k) & (k > .75).values)
+    t = np.sign(C.ewm(span=20 * per).mean().diff(per).fillna(0)).values
+    return np.where(up & (t < 0), -1, np.where(dn & (t > 0), 1, 0))      # 抜けに逆らい、20日の流れの側へ
+
 
 def morning(d, how, per):
     """朝の形の合図 (+1 買い・-1 売り)。d は確定した足"""
@@ -39,15 +68,15 @@ def morning(d, how, per):
 
 
 def morning_trades(raw, p):
-    per = {"15min": 96, "1h": 24, "4h": 6}[p["tf"]]; w = pd.Timedelta(p["tf"])
+    per = {"15min": 96, "30min": 48, "1h": 24, "4h": 6}[p["tf"]]; w = pd.Timedelta(p["tf"])
     d = raw if p["tf"] == "15min" else raw.resample(p["tf"]).agg({"Open": "first", "High": "max", "Low": "min", "Close": "last"}).dropna()
     d = d[d.index + w <= raw.index[-1] + pd.Timedelta("15min")]; pc = d.Close.shift().fillna(d.Open)
     A = np.maximum((np.maximum(d.High, pc) - np.minimum(d.Low, pc)).rolling(14, min_periods=1).mean().values, .03)
-    T = d.index + w; hr = T.tz_convert("Asia/Tokyo").hour.values; s = morning(d, p["how"], per)
-    k = np.flatnonzero((s != 0) & ((hr == 9) if p["how"] == "朝9時" else (hr >= 8) & (hr < 10)) & (np.arange(len(s)) >= p["warm"]))
+    T = d.index + w; hr = T.tz_convert("Asia/Tokyo").hour.values; s = combo(d, p["how"], per) if "hours" in p else morning(d, p["how"], per)
+    k = np.flatnonzero((s != 0) & (np.isin(hr, list(p["hours"])) if "hours" in p else (hr == 9) if p["how"] == "朝9時" else (hr >= 8) & (hr < 10)) & (np.arange(len(s)) >= p["warm"]))
     t = T[k] + pd.Timedelta("15min"); i = raw.index.searchsorted(t); ok = i < len(raw) - 1; ok[ok] &= (raw.index[i[ok]] - t[ok]) <= pd.Timedelta("2h"); k, i = k[ok], i[ok]
     px = [raw[c].values.astype(float) for c in ("Open", "High", "Low", "Close")]
-    R, X = sim(*px, i, s[k], A[k], p["sl"], p["trail"], p["be"], p["hold"], 1, p["cost"] / 100, p["tp"]); m = np.isfinite(R)
+    R, X = sim(*px, i, s[k], A[k], p["sl"], p["trail"], p["be"], p["hold"], p.get("step", 1), p["cost"] / 100, p["tp"]); m = np.isfinite(R)
     return pd.DataFrame({"t": raw.index[i[m]], "x": raw.index[X[m]], "side": s[k[m]], "R": R[m], "risk": p["sl"] * A[k[m]] * 100, "price": px[0][i[m]]})
 
 

@@ -84,7 +84,7 @@ def build(st):
         from . import exposure
         from .eurpaper import PLANS
         c_ = exposure.capped(e_.assign(pair=e_.id.map(lambda i: PLANS[i]["sym"][:6] if i in PLANS else "USDJPY")))
-        L.append(f"  上の1時間足・朝の形の作戦を、通貨の向きの重なりを1枠にまとめると 合計 {(c_.R * c_['size']).sum():+.1f}R (別々に数えると {c_.R.sum():+.1f}R)")
+        L.append(f"  上の1時間足・朝の形・組み合わせの作戦を、通貨の向きの重なりを1枠にまとめると 合計 {(c_.R * c_['size']).sum():+.1f}R (別々に数えると {c_.R.sum():+.1f}R)")
     if cut:
         L.append(f"⚠ 値段の記録がおかしい {cut}回は数えていない")
     try:
