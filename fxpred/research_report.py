@@ -72,9 +72,11 @@ def build(st):
         if len(x):
             t, new[k] = _tally(lab, x[col or "R"], seen.get(k), unit); L.append(t)
     o, n = _sane(_read(ORG2)); cut += n
+    from .org2plus import STOPPED
+    o = o[~o.org.isin(list(STOPPED))] if len(o) else o      # 止めた組織は載せない
     if len(o):
         for org, g in o.groupby("org"):
-            t, new["org_" + org] = _tally(g.name.iloc[-1] if str(g.name.iloc[-1]).startswith("組織") else f"{org} {g.name.iloc[-1]}", g.R, seen.get("org_" + org)); L.append(t)
+            t, new["org_" + org] = _tally("研究室の作戦 (旧組織2)" if org == "組織2" else g.name.iloc[-1], g.R, seen.get("org_" + org)); L.append(t)
     for i, g in (_read(EUR).groupby("id") if len(_read(EUR)) else ()):
         t, new["eur_" + i] = _tally(g.name.iloc[-1], g.R, seen.get("eur_" + i)); L.append(t)
     if cut:

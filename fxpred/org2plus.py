@@ -61,9 +61,12 @@ def _sc(d: pd.DataFrame, k: str) -> np.ndarray:
 NEW_START = pd.Timestamp("2026-12-24 03:00", tz="UTC")
 _SC = dict(sl=3.0, tp=0.0, trail=0.0, be=0.0, hold=24, cost=0.003, tf="5min", start=NEW_START)     # scalper.EXIT・COST と同じ (下で確かめる)
 ORGS = {"組織2": dict(name="前日の高値・安値抜け (流れの方向)", signal=_org2, sl=2.0, tp=0.0, trail=4.0, be=1.0, hold=96),
-        "N2": dict(name="組織2 数字の議論型", signal=lambda d: _nu(d, "O2"), sl=1.0, tp=0.0, trail=4.0, be=2.0, hold=96, swap=True, start=N_START),
         "N4T": dict(name="組織4 スキャルピング・東京の型", signal=lambda d: _sc(d, "tokyo"), **_SC),
         "N4W": dict(name="組織4 スキャルピング・欧米の型", signal=lambda d: _sc(d, "west"), **_SC)}
+# 2027-01-01 組織2 (N2) を止めた (利用者『成果あげられてないし、リソース食うならいらなくね？』)。29回 -8.0R・23年でも適当に入る場合と差が無い。
+# 記録と fxpred/org/numeric.py は残す。戻すには STOPPED を空にして ORGS に次の行を足す:
+#"N2": dict(name="組織2 数字の議論型", signal=lambda d: _nu(d, "O2"), sl=1.0, tp=0.0, trail=4.0, be=2.0, hold=96, swap=True, start=N_START),
+STOPPED = {"N2": "2027-01-01"}
 SWAP_SELL = 1.5    # 売りが払うスワップ (pips/日)。買いの受け取りは0とみなす (控えめ)
 
 
@@ -141,10 +144,11 @@ def run(now: pd.Timestamp | None = None) -> list[dict]:
     except Exception as e:
         print("(組織3) エラー:", type(e).__name__, e)
         __import__("fxpred.quiet", fromlist=["note"]).note("org2plus:allround", e)
-    try:
-        debate_log(d15, now)
-    except Exception as e:
-        print("(組織2) 議論の記録のエラー:", e)
+    if "N2" in ORGS:
+        try:
+            debate_log(d15, now)
+        except Exception as e:
+            print("(組織2) 議論の記録のエラー:", e)
     if new:
         pd.concat([old, pd.DataFrame(new)], ignore_index=True)[COLS].to_csv(LOG, index=False)
     print(f"(組織2以降) 新しく記録 {len(new)}件")
