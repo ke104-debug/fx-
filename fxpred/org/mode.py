@@ -20,5 +20,9 @@ def simple() -> bool:
         return False
 
 
+# 成果が無く、利用者の判断で止めた仕事 (モードに関係なく動かさない)。戻すにはここから消す
+STOPPED = {"買い派売り派の議論": "2027-01-01"}
+
+
 def paused(name: str) -> bool:
-    return simple() and name in PAUSED
+    return name in STOPPED or (simple() and name in PAUSED)

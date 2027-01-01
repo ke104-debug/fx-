@@ -31,7 +31,7 @@ REWRITTEN = {"inspector.csv": "最新5000行だけ残す", "issues.csv": "台帳
              "rivalry_env.csv": "環境を後から埋める", "research.csv": "確認の列を後から埋める"}
 # 時刻の列が『書いた時刻』ではない記録: 書いた時刻とのずれ (2026-12-02: daily_review.csv の time_utc は前日の予想の時刻で、書くのは翌朝。止まりと誤報した)
 TIME_SHIFT = {"daily_review.csv": pd.Timedelta(hours=24)}
-PAUSED_BY = {"quick_ai.csv": "5分監視の見立て"}     # 統廃合で休止中の仕事の記録 (休止中は止まっていて正しい)
+PAUSED_BY = {"quick_ai.csv": "5分監視の見立て", "debate.csv": "買い派売り派の議論"}     # 統廃合で休止中の仕事の記録 (休止中は止まっていて正しい)
 TIME_COLS = ("time_utc", "time", "slot", "release_utc", "date", "opened")
 # 出来事が起きた時だけ増える記録 (決まった時刻に書く仕事が無い)。『いつも◯時台に増える』のくせは偶然なので見ず、間隔の長さだけで止まりを見る
 # (2026-12-12: notify_log.csv は点検の督促などがたまたま5日続けて01時台に出ていただけで、送る物が無い日に『止まった』と誤報していた)
