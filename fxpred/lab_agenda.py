@@ -32,6 +32,11 @@ SAVE = ["config/lab_agenda.jsonl", "journal/lab_agenda_trials.csv", "journal/lab
         "journal/ai_review.csv", "journal/groq_usage.csv", "journal/groq_tokens.csv", "journal/gemini_usage.csv", "journal/gemma_usage.csv"]
 
 
+def quota(cf, key, week):
+    """その週末の枠。連休など特別に増やす週は、設定の行の『連休の枠』で上書きする (増やした分だけ合格の線も自動で上がる)"""
+    return cf.get("連休の枠", {}).get(week, {}).get(key, cf[key])
+
+
 # ------------------------------------------------------------------ 課題のファイル
 def _new_id(have, head):
     n = 1
@@ -309,8 +314,8 @@ class Runner:
 
     def room(self, q):
         """この課題にまだ試せる数"""
-        cap = self.cf["1週末に試す数"] - (0 if q["持ち主"] == "利用者" else self.cf["利用者の課題のための残し"])
-        return cap - self.week_n() if q["持ち主"] == "利用者" else min(cap - self.week_n(), self.cf["1回に試す数"] - self.run_n)
+        cap = quota(self.cf, "1週末に試す数", self.week) - (0 if q["持ち主"] == "利用者" else self.cf["利用者の課題のための残し"])
+        return cap - self.week_n() if q["持ち主"] == "利用者" else min(cap - self.week_n(), quota(self.cf, "1回に試す数", self.week) - self.run_n)
 
     def px(self):
         if self._px is None:
@@ -450,7 +455,7 @@ class Runner:
                         m["分野"] = ""
                     qs.append(m); continue
             fk = [q for q in qs if q["持ち主"] == "偽の相場" and q.get("週") == self.week]
-            if len(fk) < self.cf["偽の相場の確かめ"] and self.left > 240 and self.cf["1週末に試す数"] - self.cf["利用者の課題のための残し"] - self.week_n() <= 5:
+            if len(fk) < self.cf["偽の相場の確かめ"] and self.left > 240 and quota(self.cf, "1週末に試す数", self.week) - self.cf["利用者の課題のための残し"] - self.week_n() <= 5:
                 q = {"id": _new_id({z["id"] for z in qs}, "F"), "状態": "未着手", "持ち主": "偽の相場", "分野": "", "週": self.week, "問い": f"偽の相場でも同じだけ見込みが出るか {self.week}の週末 {len(fk) + 1}回目"}
                 if self.do_fake(q):
                     qs.append(q); self.checkpoint(); continue
@@ -506,7 +511,7 @@ def write_report(cf, qs, now=None):
     L = [f"# 週末の研究所: 課題の列 ({now + pd.Timedelta(hours=9):%Y-%m-%d %H:%M} 日本時間)", "",
          "研究と記録だけ。合図・通知・売買の決まりは変えない。過去の成績で、この先の利益を約束するものではない。",
          "課題を足すには `config/lab_agenda.jsonl` の一番下に日本語で1行書く。または Claude に言う。", "",
-         f"- 試した数: この週末 {cnt(tr[tr.week == wk]) if len(tr) else 0} / 上限 {cf['1週末に試す数']}。これまで全部で {tot} ({'・'.join(f'{k} {v}' for k, v in past.items())}・この列 {cnt(tr)})",
+         f"- 試した数: この週末 {cnt(tr[tr.week == wk]) if len(tr) else 0} / 上限 {quota(cf, '1週末に試す数', wk)}。これまで全部で {tot} ({'・'.join(f'{k} {v}' for k, v in past.items())}・この列 {cnt(tr)})",
          f"- 合格の線: 力の目安 (t値) {lt.line_for(tot)}。試した全部がまぐれでも、1つでも通る確率が1割になる線。試すほど上がる",
          "- 使う期間: 作る 2004〜2015年、確かめる 2016〜2023年。2024年1月〜2026年11月19日は封印し、線を越えた作戦だけが1回ずつ開ける。ただし 12/21 までの研究ではこの期間も平均に混ざっていたので、完全な初見ではない", "",
          f"## この週末の答え ({wk}〜)", ""]

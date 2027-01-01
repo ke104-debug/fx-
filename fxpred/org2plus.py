@@ -67,11 +67,27 @@ ORGS = {"組織2": dict(name="前日の高値・安値抜け (流れの方向)",
 SWAP_SELL = 1.5    # 売りが払うスワップ (pips/日)。買いの受け取りは0とみなす (控えめ)
 
 
+def clean1(m1: pd.DataFrame, d15: pd.DataFrame | None = None) -> pd.DataFrame:
+    """15分足の高値・安値から 0.3円より外にある1分足を除く (2026-12-24〜25 に、取得元の1分足だけが約2円低い値を返した)。
+    本当の急変は同じ取得元の15分足にも出るので残る。15分足が無い時刻の足も残す。紙の記録だけで使う"""
+    try:
+        d15 = pd.read_pickle(SHARED) if d15 is None else d15
+        k = m1.index.floor("15min")
+        hi, lo = d15.High.reindex(k).values, d15.Low.reindex(k).values
+        bad = (m1.High.values > hi + 0.3) | (m1.Low.values < lo - 0.3)
+    except Exception as e:
+        print("(1分足の確かめ) できない:", type(e).__name__, e)
+        return m1
+    if bad.any():
+        print(f"(1分足の確かめ) 15分足と合わない {int(bad.sum())}本を除いた")
+    return m1[~bad]
+
+
 def _bars5() -> pd.DataFrame | None:
     """組織4 用の5分足。共有の1分足が無い・足りない・古い時は None (他の組織は続ける)"""
     try:
         from .org import scalper
-        d = scalper.bars5(pd.read_pickle(SHARED1))
+        d = scalper.bars5(clean1(pd.read_pickle(SHARED1)))
         return d if len(d) > scalper.WARM + 50 else None
     except Exception as e:
         print("(組織4) 5分足を作れない:", type(e).__name__, e)

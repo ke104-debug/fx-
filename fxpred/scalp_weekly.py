@@ -239,7 +239,9 @@ def record(now=None, m1=None, book=None, old=None, save=True) -> list[dict]:
     on = book[book.status.isin(ON)]
     if not len(on):
         return []
-    m1 = pd.read_pickle(SHARED1) if m1 is None else m1
+    if m1 is None:
+        from . import org2plus
+        m1 = org2plus.clean1(pd.read_pickle(SHARED1))      # 取得元の異常値を除く
     old = _read(PAPER, PCOLS) if old is None else old
     last = old.groupby("id").exit_utc.max().to_dict()
     BB, new = {}, []
