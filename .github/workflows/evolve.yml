@@ -45,6 +45,8 @@ jobs:
         run: python -m fxpred.shortlab paper
       - name: ユーロ円・ドル円の1時間足の紙の記録 (fxpred/eurpaper.py)
         run: python -m fxpred.eurpaper
+      - name: 期限切れの案と、だめな紙の作戦を閉じる (fxpred/cutoff.py)
+        run: python -m fxpred.cutoff
       - name: 研究の成果を Discord に報告 (fxpred/research_report.py)
         if: ${{ !cancelled() }}
         run: python -m fxpred.research_report
@@ -52,7 +54,7 @@ jobs:
         if: always()
         run: |
           git config user.name "ai-fx-bot"; git config user.email "ai-fx-bot@users.noreply.github.com"
-          bash tools/save.sh "作戦の進化 ($CMD) $(date -u +%Y-%m-%dT%H:%MZ)" journal/evolution.json journal/evolution_trades.csv journal/evolution_log.csv journal/evolution_bars.csv journal/shortlab_paper.csv journal/allocation.json journal/eur_paper.csv journal/research_report.json journal/notify_log.csv
+          bash tools/save.sh "作戦の進化 ($CMD) $(date -u +%Y-%m-%dT%H:%MZ)" journal/evolution.json journal/evolution_trades.csv journal/evolution_log.csv journal/evolution_bars.csv journal/shortlab_paper.csv journal/allocation.json journal/eur_paper.csv journal/cutoff.json journal/proposals.csv journal/lab_ideas.csv journal/research_report.json journal/notify_log.csv
       - name: 失敗したら Discord に知らせる
         if: failure()
         run: python -c "from fxpred import notify; notify.send('❌ AI_FX 作戦の進化が失敗しました', '通知・見張りには影響しません。詳細は GitHub Actions の『AI_FX 作戦の進化』', ops=True)"

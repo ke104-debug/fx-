@@ -409,6 +409,8 @@ def weekly(n=None, minutes=90.0, week=None):
     m1 = m1data.load()
     if m1.empty:
         raise SystemExit("1分足が無い")
+    from . import lab_tests
+    m1 = lab_tests.open_part(m1)      # 2027-01-01: 2024年からの足は研究に見せない。紙の運用の成績だけで判定する
     research(m1, week, n, minutes, now)
     added = add(m1, week)
     write_report(now)

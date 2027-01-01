@@ -79,6 +79,11 @@ def build(st):
             t, new["org_" + org] = _tally("研究室の作戦 (旧組織2)" if org == "組織2" else g.name.iloc[-1], g.R, seen.get("org_" + org)); L.append(t)
     for i, g in (_read(EUR).groupby("id") if len(_read(EUR)) else ()):
         t, new["eur_" + i] = _tally(g.name.iloc[-1], g.R, seen.get("eur_" + i)); L.append(t)
+    e_ = _read(EUR)
+    if len(e_):
+        from . import exposure
+        c_ = exposure.capped(e_.assign(pair=e_.id.map(lambda i: "EURJPY" if i.startswith("EJ") else "USDJPY")))
+        L.append(f"  上の1時間足の作戦を、円の向きの重なりを1枠にまとめると 合計 {(c_.R * c_['size']).sum():+.1f}R (別々に数えると {c_.R.sum():+.1f}R)")
     if cut:
         L.append(f"⚠ 値段の記録がおかしい {cut}回は数えていない")
     try:

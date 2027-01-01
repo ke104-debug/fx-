@@ -1,7 +1,8 @@
 """短い取引の研究所 (2026-12-30 利用者『運を切り離して、割と短いスパンで取引して利益を出せるように。取引が行えない期間は研究を徹底的にして、報告』)。
 市場が閉まっている間に、15分〜4時間で終わる取引を毎回新しく作り、23年で確かめ、Discord に報告する。AI は使わない。通知・売買の決まりは変えない。
 合格の線 (結果を見る前に固定。ゆるめない):
-  1. 〜2011 / 2012〜2019 / 2020〜 の3つすべてプラス   2. 上位5%の勝ちを除いてもプラス (大当たり頼みを落とす)   3. 勝った年が7割以上
+  0. 2024年からの足は研究に見せない (2027-01-01)。合格したものだけが、とっておいた期間を1回だけ開ける (lab_tests.open_once)
+  1. 〜2011 / 2012〜2019 / 2020〜2023 の3つすべてプラス   2. 上位5%の勝ちを除いてもプラス (大当たり頼みを落とす)   3. 勝った年が7割以上
   4. t が『これまでに試した数だけ偶然を引いた時の一番良い値』より上 (試すほど厳しくなる)   5. 五十日を除いた日だけでも t 2 以上 (今の F部の焼き直しを落とす)
   6. 200回以上
 通ったものは紙の上で、その後の足だけで記録する (paper)。日本時間 8:00〜24:00 だけ (早朝は売値だけの足で幻が出る)。費用 往復 8時台 1.2pips・ほか 0.7pips"""
@@ -127,6 +128,8 @@ def load():
 
 
 def research(raw, n=20000, now=None):
+    from . import lab_tests
+    full, raw = raw, lab_tests.open_part(raw)      # 2027-01-01: 2024年からは封印。合格したものだけが1回ずつ開ける
     now = pd.Timestamp(now or pd.Timestamp.now(tz="UTC")); st = load(); st["run"] += 1; stamp = f"{now:%Y-%m-%d %H:%M}"
     T, rng, seen, res = Table(raw), np.random.default_rng(77000 + st["run"]), set(), []
     while len(seen) < n:
@@ -143,6 +146,11 @@ def research(raw, n=20000, now=None):
             near.append((s["t"], g, s))
         if ok and len([p for p in st["paper"] if p["kind"] == "合格"]) + len(new) < 12:
             new.append((g, s))
+    if new:
+        F = Table(full); sealed = np.asarray((F.D >= lab_tests.SEAL0.tz_localize(None)) & (F.D < lab_tests.SEAL1.tz_localize(None)))
+        for g, s in new:
+            s["封印"] = lab_tests.open_once("短い取引|" + name(g), "shortlab", F.pips(g)[1][sealed], now)["verdict"]
+        new = [(g, s) for g, s in new if s["封印"] != "封印で落ちた"]
     for g, s in sorted(new, key=lambda v: -v[1]["t"]):
         st["paper"].append({"id": f"S{len(st['paper']) + 1:03d}", "gene": g, "kind": "合格", "born": stamp, "stat": s})
     near = [(name(g), s) for _, g, s in sorted(near, key=lambda v: -v[0])[:3]]
@@ -162,7 +170,11 @@ def paper(raw):
         return 0
     old = pd.read_csv(PAPER, dtype={"day": str}) if os.path.exists(PAPER) else pd.DataFrame(columns=["day", "id", "side", "pips"])
     have, T, add = set(zip(old.day, old.id)), Table(raw), []
+    from .cutoff import ended
+    off = ended()
     for p in st["paper"]:
+        if p["id"] in off:
+            continue
         g = p["gene"]; s, x = T.pips(g)
         for i in np.flatnonzero(np.isfinite(x)):
             at = (T.D[i] + pd.Timedelta(minutes=g["a"])).tz_localize("Asia/Tokyo")

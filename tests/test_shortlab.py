@@ -27,6 +27,8 @@ def test_no_future():
 
 
 def test_paper_after_birth_once():
+    from fxpred import lab_tests as lt
+    lt.SEAL0 = pd.Timestamp("2030-01-01", tz="UTC")      # この試験の足は全部 2026年なので、封印を外して動かす
     d = tempfile.mkdtemp(); s.STATE, s.LOG, s.PAPER = (os.path.join(d, x) for x in "abc")
     raw = _raw(); s.research(raw, 300, "2026-11-01")
     assert s.paper(raw) > 0 and s.paper(raw) == 0

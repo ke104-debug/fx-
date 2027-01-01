@@ -171,6 +171,34 @@ def _pre_notice(st, now_epoch, dry, price=None) -> list:
              "・日本時間 9:55 の直後にもう1通送りますが、それを待つと遅れます。時計を見て 9:55 に入ってください" + units, 3447003)]
 
 
+def _bar_at(bars, te):
+    """入る時刻の1分足。まだ届いていなければ、直前2分以内の足の終わりの値 (5分待つと得が減る。2026-12-29)"""
+    b = [x for x in bars if x[0] == te]
+    if not b or b[0][1] is None:
+        p_ = [x for x in bars if te - 120 <= x[0] < te and x[4] is not None]
+        b = [(te, p_[-1][4])] if p_ and bars[-1][0] < te else []
+    return b if b and b[0][1] is not None else []
+
+
+def _wait_bar(bars, te, now_epoch, fetch=None, sleep=None, tries=4, step=20):
+    """2026-12-30 の 9:55 の売りは、見張りが 9:55:46 に回った時に足が1本も届いておらず、次の回 (6分後) では期限の4分を過ぎて送れなかった。
+    その場で20秒おきに取り直す (最長80秒。五十日の入る時刻だけ)。最後まで届かなければ、5分以内の最後の値を使う。戻り値 (足, 待った秒)"""
+    import time
+    from . import quick
+    fetch, sleep, w = fetch or quick.fetch_1m, sleep or time.sleep, 0
+    for _ in range(tries):
+        sleep(step); w += step
+        try:
+            bars = fetch() or bars
+        except Exception as e:
+            print("(組織F) 1分足の取り直しに失敗:", type(e).__name__)
+        b = _bar_at(bars, te)
+        if b:
+            return b, w
+    p_ = [x for x in bars if te - 300 <= x[0] < te and x[4] is not None]
+    return ([(te, p_[-1][4])] if p_ else []), w
+
+
 def _leg(st, now_epoch, bars, dry, key, side, t0, t1, sk):
     now = pd.Timestamp(now_epoch, unit="s", tz="UTC").tz_convert("Asia/Tokyo")
     h = now.hour + now.minute / 60
@@ -183,11 +211,12 @@ def _leg(st, now_epoch, bars, dry, key, side, t0, t1, sk):
         st[sk] = today
         return
     te = int(now.replace(hour=t0[0], minute=t0[1], second=0, microsecond=0).timestamp())
-    b = [x for x in bars if x[0] == te]
-    if not b or b[0][1] is None:      # その1分足がまだ届いていなければ、直前の足の終わりの値で入る (5分待つと得が減る。2026-12-29)
-        p_ = [x for x in bars if te - 120 <= x[0] < te and x[4] is not None]
-        b = [(te, p_[-1][4])] if p_ and bars[-1][0] < te else []
-    if not b or b[0][1] is None:
+    b = _bar_at(bars, te)
+    import time as _time
+    if not b and not dry and 0 <= now_epoch - te < 120 and abs(_time.time() - now_epoch) < 120:      # 本番で、入る時刻の直後だけ
+        b, w_ = _wait_bar(bars, te, now_epoch)
+        now_epoch += w_
+    if not b:
         # 2026-12-10: 見張りは入る時刻の約40秒後に回るので、Yahoo にまだその1分足が無いことがある。
         # 前は ここで『今日は済み』にして二度と試さず、12/10 は GTB・GT とも記録も通知も出なかった → 済みにせず次の回 (5分後) にもう一度
         print(f"(組織F) {t0[0]}:{t0[1]:02d} の1分足がまだ無い。次の回にもう一度 ({key})")

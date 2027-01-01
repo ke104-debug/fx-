@@ -84,7 +84,11 @@ def fetch(sym):
 def main(get=fetch):
     old = pd.read_csv(LOG) if os.path.exists(LOG) else pd.DataFrame(columns=COLS)
     bars, add, bad = {}, [], []
+    from .cutoff import ended
+    off = ended()
     for k, p in PLANS.items():
+        if k in off:                            # 打ち切りの線に当たった (fxpred/cutoff.py)
+            continue
         try:
             if p["sym"] not in bars:
                 bars[p["sym"]] = get(p["sym"])

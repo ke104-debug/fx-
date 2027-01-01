@@ -33,7 +33,7 @@ jobs:
         if: always()
         run: |
           git config user.name "ai-fx-bot"; git config user.email "ai-fx-bot@users.noreply.github.com"
-          bash tools/save.sh "短い取引の研究 $(date -u +%Y-%m-%dT%H:%MZ)" journal/shortlab.json journal/shortlab_log.csv journal/shortlab_paper.csv journal/notify_log.csv
+          bash tools/save.sh "短い取引の研究 $(date -u +%Y-%m-%dT%H:%MZ)" journal/shortlab.json journal/shortlab_log.csv journal/shortlab_paper.csv journal/lab_reserve.csv journal/notify_log.csv
       - name: 失敗したら Discord に知らせる
         if: failure()
         run: python -c "from fxpred import notify; notify.send('❌ 短い取引の研究所が失敗しました', '通知・見張りには影響しません。詳細は GitHub Actions', ops=True)"

@@ -116,6 +116,27 @@ class Ctx:
         return self._a[tf]
 
 
+def need_t() -> tuple[int, float]:
+    """(何回目の開封か, 必要な t)。どの研究が開けても同じ帳簿で数え、開けるほど厳しくする"""
+    n = (len(pd.read_csv(RESERVE)) if os.path.exists(RESERVE) else 0) + 1
+    return n, round(Z(1 - ALPHA / (n * (n + 1))), 2)
+
+
+def open_once(key: str, who: str, x, now=None) -> dict:
+    """封印した期間の成績 x (1回ごと・費用込み) を1度だけ開けて帳簿に残す。同じ key は二度と計算せず、前の結果を返す (2027-01-01 から全部の研究で使う)"""
+    from . import jlog
+    if os.path.exists(RESERVE):
+        old = pd.read_csv(RESERVE)
+        if (old.key == key).any():
+            return old[old.key == key].iloc[-1].to_dict()
+    n, need = need_t(); x = np.asarray(x, float); x = x[np.isfinite(x)]
+    t = float(x.mean() / x.std() * len(x) ** .5) if len(x) >= 30 and x.std() > 0 else 0.
+    row = {"time_utc": f"{now or pd.Timestamp.now(tz='UTC'):%Y-%m-%d %H:%M}", "qid": who, "key": key, "opened": n, "need_t": need, "n": len(x), "R": round(float(x.mean()), 4) if len(x) else 0., "base": 0., "t_ex": round(t, 2),
+           "verdict": "回数不足" if len(x) < 30 else "封印でも通過" if t >= need else "封印で落ちた" if x.mean() <= 0 else "封印でははっきりしない"}
+    jlog.append(RESERVE, row)
+    return row
+
+
 def open_part(m1: pd.DataFrame) -> pd.DataFrame:
     """封印していない期間だけ"""
     return m1[m1.index < SEAL0]
