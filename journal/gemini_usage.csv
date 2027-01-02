@@ -4428,3 +4428,5 @@ time_utc,pt_day,job,model,outcome,code,tokens
 2027-01-02 07:46:45,2027-01-01,研究の点検,gemini-3.1-pro-preview,fail,429day,0
 2027-01-02 07:46:46,2027-01-01,研究の点検,gemini-3.8-flash,fail,503,0
 2027-01-02 07:47:26,2027-01-01,研究の点検,gemini-3.7-flash,fail,TimeoutError,0
+2027-01-02 09:33:00,2027-01-02,次の課題,gemini-3.7-flash,fail,TimeoutError,0
+2027-01-02 09:33:01,2027-01-02,次の課題,gemini-3.6-flash,fail,503,0
