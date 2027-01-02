@@ -1183,3 +1183,7 @@ time_utc,where,count,sample
 2027-01-02 07:24,org.groq:52,5,FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json
 2027-01-02 07:40,org.groq:52,5,FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json
 2027-01-02 07:40,specialists:34,6,HTTPError HTTP Error 503: Service Unavailable
+2027-01-02 07:47,org.gem:64,2,FileNotFoundError [Errno 2] No such file or directory: 'state/gemini_budget.js
+2027-01-02 07:47,org.gem:76,2,FileNotFoundError [Errno 2] No such file or directory: 'state/gemini_budget.js
+2027-01-02 07:47,org.gem:98,5,FileNotFoundError [Errno 2] No such file or directory: 'state/gemini_budget.js
+2027-01-02 07:47,org.groq:52,3,FileNotFoundError [Errno 2] No such file or directory: 'state/groq_budget.json
