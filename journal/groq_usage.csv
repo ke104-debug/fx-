@@ -16951,3 +16951,4 @@ time_utc,job,tier,model,outcome,remaining
 2027-01-02 07:45,論文の読み取り,2,openai/gpt-oss-20b,ok,95
 2027-01-02 07:46,週末のまとめ,2,openai/gpt-oss-20b,ok,94
 2027-01-02 07:47,研究の点検,2,-,fail,
+2027-01-02 07:54,見出しの分類,3,allam-2-7b,ok,89
